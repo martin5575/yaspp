@@ -5,7 +5,7 @@
 .yaspp-top .ms-auto{flex-shrink:0}
 .yaspp-top .tb-btn{margin-left:4px}
 
-@media (max-width: 576px){
+@media (max-width: 575.98px){
   .yaspp-top .ys-count{display:none}
   /* Phone: no room for season arrows - dropdown and swipe still work */
   .yaspp-top .year-selector > .tb-btn{display:none}

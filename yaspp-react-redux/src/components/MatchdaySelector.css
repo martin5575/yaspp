@@ -13,7 +13,7 @@
 .md-clear{border:none;background:transparent;font-size:18px;line-height:1;color:#666}
 .md-current-btn{border:1px dashed #e1e5ea;background:#fff;border-radius:8px;padding:4px 8px;font-size:12px;color:#333}
 
-@media (max-width: 400px) {
+@media (max-width: 420px) {
   .md-selector{gap:4px}
   .md-line1{font-size:13px}
   .md-count{padding:0 5px;font-size:11px}
@@ -32,6 +32,6 @@
 }
 
 /* Narrow phones: "12. Spieltag" already says it, hide the 12/34 badge */
-@media (max-width: 400px) {
+@media (max-width: 420px) {
   .md-count{display:none}
 }

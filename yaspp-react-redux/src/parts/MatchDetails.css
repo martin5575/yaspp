@@ -12,7 +12,7 @@
 .md-overview{display:grid;grid-template-columns:1fr;gap:12px}
 .md-two-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
 
-@media (max-width: 400px){
+@media (max-width: 420px){
 	.md-two-col{gap:8px}
 	.md-agent-badge{font-size:10px;padding:2px 6px}
 	.md-tab{padding:4px 8px;font-size:11px}
