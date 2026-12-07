@@ -50,12 +50,6 @@ export const existsMatchDay = (state, matchDayId) => {
   return !!matchDays.find((x) => x.id === matchDayId)
 }
 
-export const existLeagues = (state) => {
-  const allLeagues = getAllMatchs(state)
-  // @ts-ignore
-  return allLeagues && allLeagues.length > 0
-}
-
 export const existTeams = (state, selectedLeague, selectedYear) => {
   if (!state) throw new Error('state not defined')
   if (!selectedLeague) throw new Error('selectedLeague not defined')

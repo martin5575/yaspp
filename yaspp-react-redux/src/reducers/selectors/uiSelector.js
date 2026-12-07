@@ -47,10 +47,21 @@ export const getIsLoadingMatchDay = pipe(
   prop('isLoadingMatchDay')
 )
 
-export const getIsLoading =
-  getIsInitializing ||
-  getIsLoadingLeagues ||
-  getIsLoadingYears ||
-  getIsLoadingTeams ||
-  getIsLoadingAllMatchDays ||
-  getIsLoadingMatchDay
+export const getIsLoadingMatchs = pipe(
+  getUi,
+  prop('isLoadingMatchs')
+)
+
+export const getError = pipe(
+  getUi,
+  prop('error')
+)
+
+// Blocks the whole page only while the (synchronous) league/year setup runs;
+// match data is loaded in the background on top of cached data.
+export const getIsLoading = (state) =>
+  !!(
+    getIsInitializing(state) ||
+    getIsLoadingLeagues(state) ||
+    getIsLoadingYears(state)
+  )

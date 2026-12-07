@@ -20,7 +20,7 @@ function SingleMatchView(props) {
   const [visible, setVisible] = useState(false)
   const [matchNo, setMatchNo] = useState(0)
 
-  if (!props.relevantMatchs || props.relevantMatchs.length===0) return (<div>empty</div>) 
+  if (!props.relevantMatchs || props.relevantMatchs.length===0) return null
   const matchs = sortBy(sortBy(props.relevantMatchs, x=>x.id), x=>x.matchDateTime);
 
   const seasonInfo = props.seasonInfo;
@@ -36,7 +36,9 @@ function SingleMatchView(props) {
   const league = state.model.leagues.find(x=>x.id===selectedLeague);
   const matchDay = state.model.matchDays.find(x=>x.id===selectedMatchDay && x.year===selectedYear && x.league===selectedLeague );
 
-  const match = matchs[matchNo];
+  // a previous matchday may have had more matches than the current one
+  const matchIdx = Math.min(matchNo, matchs.length - 1)
+  const match = matchs[matchIdx];
   const teamHomeId = match.teamHomeId;
   const teamHome = teams[teamHomeId]
   const teamAwayId = match.teamAwayId;
@@ -70,10 +72,10 @@ function SingleMatchView(props) {
           <MatchdayNavigator store={store} />
         </ButtonToolbar>
         <div className="d-flex justify-content-center align-middle mt-3 mb-2">
-          <GameSelector matches={matchs} teams={teams} index={matchNo} onChange={setMatchNo} logoSize={logoSize} />
+          <GameSelector matches={matchs} teams={teams} index={matchIdx} onChange={setMatchNo} logoSize={logoSize} />
         </div>
         <div className="text-center"><small>{moment(match?.matchDateTime).format('LLLL')}</small></div>        
-        <MatchDetails className="p-1 mt-2" match={matchs[matchNo]} teams={teams} seasonInfo={seasonInfo} 
+        <MatchDetails className="p-1 mt-2" match={match} teams={teams} seasonInfo={seasonInfo} 
           selectedModelId={selectedModelId} stats={stats} previousMatchs={previousMatchs}/>
       </OffcanvasBody>
     </Offcanvas>

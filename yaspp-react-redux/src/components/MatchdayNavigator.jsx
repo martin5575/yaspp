@@ -66,7 +66,13 @@ function MatchdayNavigator({ store, hideActions }) {
         days={relevantMatchDays}
         index={index}
         onChange={onChangeIndex}
-        currentId={currentMatchDay?.id}
+        currentId={
+          currentMatchDay &&
+          currentMatchDay.league === getSelectedLeague(state) &&
+          currentMatchDay.year === getSelectedYear(state)
+            ? currentMatchDay.id
+            : undefined
+        }
       />
   <div className='btn-group' role='group' aria-label='Matchday actions' style={{ visibility: hideActions ? 'hidden' : 'visible' }}>
   <RefreshCurrentMatchDayButton className='tb-btn btn btn-sm' title='Refresh matches' />

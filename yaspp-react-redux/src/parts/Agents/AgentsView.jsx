@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import * as React from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Badge, Button, Label, Offcanvas, OffcanvasBody, OffcanvasHeader } from 'reactstrap'
@@ -109,7 +109,6 @@ function AgentsView(props) {
   const store = props.store;
   const triggerClass = props.triggerClass
   const state = store.getState()
-  console.log("AgentsView", state)
 
   const selectedLeague = state.ui.selectedLeague;
   const relevantYears = getSelectedYears(state)
@@ -129,10 +128,10 @@ function AgentsView(props) {
 
   // Fetch data when league/year changes
   useEffect(() => { 
-    if (selectedLeague && year &&  year!==state.model.currentMatchDay.year) {
+    if (selectedLeague && year && year!==state.model.currentMatchDay?.year) {
       const matchDays = state.model.matchDays?.filter(x => x.league === selectedLeague && x.year === year);
       const matchsPerMatchDay = groupBy(state.model.matchs?.filter(x=>x.league === selectedLeague && x.year === year), x=>x.matchDayId)
-      if (matchDays.length!= Object.keys(matchsPerMatchDay).length) {
+      if (matchDays.length !== Object.keys(matchsPerMatchDay).length) {
         dispatchFetchAllMatchs(props.store, selectedLeague, year)
       }
     }
@@ -144,10 +143,21 @@ function AgentsView(props) {
   const dynPreset = state.ui.dynPreset
 
   const league = state.model.leagues.find(x=>x.id===selectedLeague);
-  const matchs = state.model.matchs.filter(x=>x.league===selectedLeague && x.year===year && x.isFinished)
-  sortBy(matchs, x=>x.matchDateTime)
+  const matchs = sortBy(
+    state.model.matchs.filter(x=>x.league===selectedLeague && x.year===year && x.isFinished),
+    x=>x.matchDateTime
+  )
   const agents = [...getKeys()]
-  const performances = calculatePerformances(agents, matchs, dynParams, dynPreset)
+  // Expensive (re-simulates every matchday for every agent): only compute
+  // while the view is open. The component lives in the navbar and re-renders
+  // on every store change.
+  const allMatchs = state.model.matchs
+  const performances = useMemo(
+    () => visible
+      ? calculatePerformances(agents, matchs, dynParams, dynPreset)
+      : agents.map(agent => ({ agent, performance: [], sum: 0 })),
+    [visible, allMatchs, selectedLeague, year, dynParams, dynPreset]
+  )
 
   const barChartData = getBarChartData(performances);
   const dateValues = getDateValues(state, selectedLeague, year, performances);
@@ -174,7 +184,7 @@ function AgentsView(props) {
       .slice(0, 3)
       .map(x => x.name)
     setVisibleNames(new Set(nextTop3))
-  }, [selectedLeague, year])
+  }, [selectedLeague, year, visible])
 
   const toggleVisible = (name) => {
     setVisibleNames(prev => {
@@ -191,15 +201,24 @@ function AgentsView(props) {
   // Multi-season data: aggregate finished matches by year for current league
   const seasonsAll = [...new Set((state.model.matchDays||[]).filter(x=>x.league===selectedLeague).map(x=>x.year))].sort((a,b)=>a-b)
   const seasonsForLeague = seasonsAll.slice(-5)
-  const multiSeasonSeries = agents.map(agent => {
-    const perYear = seasonsForLeague.map(yr => {
-      const m = state.model.matchs.filter(x=>x.league===selectedLeague && seasonsForLeague.includes(x.year) && x.year===yr && x.isFinished)
-      // reuse existing calc pipeline
-      const perf = calculatePerformances([agent], m, dynParams, dynPreset)[0]
-      return perf?.sum || 0
-    })
-    return { name: getShort(agent), values: perYear }
-  })
+  const showMultiSeason = visible && viewModes[viewMode].id === 'multi-season'
+  const seasonsKey = seasonsForLeague.join(',')
+  const multiSeasonSeries = useMemo(() => {
+    if (!showMultiSeason) return []
+    const perYearMatchs = seasonsForLeague.map(yr =>
+      sortBy(
+        allMatchs.filter(x=>x.league===selectedLeague && x.year===yr && x.isFinished),
+        x=>x.matchDateTime
+      )
+    )
+    const perYearPerf = perYearMatchs.map(m =>
+      calculatePerformances(agents, m, dynParams, dynPreset)
+    )
+    return agents.map((agent, i) => ({
+      name: getShort(agent),
+      values: perYearPerf.map(perfs => perfs[i]?.sum || 0),
+    }))
+  }, [showMultiSeason, allMatchs, selectedLeague, seasonsKey, dynParams, dynPreset])
 
   // Ensure data is loaded for the 5 selected seasons when viewing multi-season
   useEffect(() => {

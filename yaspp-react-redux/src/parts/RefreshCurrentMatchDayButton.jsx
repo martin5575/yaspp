@@ -3,18 +3,13 @@ import { RefreshButton } from '../components/RefreshButton'
 import { refreshMatchs } from '../actions/ActionBuilder'
 
 const mapStateToProps = (state) => ({
-  disabled: false,
-  isUpdating: state.ui.isRefreshingMatchs,
-  state,
+  disabled: !!state.ui.isRefreshingMatchs,
+  isUpdating: !!state.ui.isRefreshingMatchs,
 })
 
-const mapDispatchToProps = (dispatch) => {
-  return {
-    onClick: (state) => {
-      dispatch(refreshMatchs(state))
-    },
-  }
-}
+const mapDispatchToProps = (dispatch) => ({
+  onClick: () => dispatch(refreshMatchs()),
+})
 
 export const RefreshCurrentMatchDayButton = connect(
   mapStateToProps,

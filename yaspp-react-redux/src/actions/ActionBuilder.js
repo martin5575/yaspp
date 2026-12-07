@@ -4,10 +4,9 @@ import * as service from '../services'
 import * as mapper from '../services/mapOpenLigaDB'
 import {
   existsMatchDay,
-  existLeagues,
   existTeams,
-  existMatchDays,
   getSelectedMatchDays,
+  existMatchDays,
   getSelectedMatchs,
   getLatestUpdate,
 } from '../utils/filter'
@@ -20,15 +19,37 @@ import {
   dictionarize
 } from '../utils/listUtils'
 import {
-  getAllLeagues,
-  getCurrentMatchDay
+  getAllMatchs,
+  getAllYearsByLeague,
+  getCurrentMatchDay,
 } from '../reducers/selectors/modelSelector'
+
+/******************* ERRORS ******************/
+
+// Resets the given loading flag and records a user-visible message, so a
+// failed request never leaves the UI stuck in a loading state.
+function fetchFailed(loadingFlag, what, error) {
+  console.error(`Laden fehlgeschlagen (${what}):`, error)
+  return {
+    type: actions.FetchFailed,
+    loadingFlag,
+    message: `${what} konnten nicht geladen werden. Bitte Verbindung prüfen und erneut versuchen.`,
+  }
+}
+
+const dismissError = () => ({ type: actions.DismissError })
 
 /******************* SELECT in UI ******************/
 
 function selectMatchDay(state, selectedMatchDay) {
-  if (!existsMatchDay(state, selectedMatchDay))
-    selectedMatchDay = getSelectedMatchDay(state)
+  if (!existsMatchDay(state, selectedMatchDay)) {
+    const days = getSelectedMatchDays(state)
+    selectedMatchDay = existsMatchDay(state, getSelectedMatchDay(state))
+      ? getSelectedMatchDay(state)
+      : days.length > 0
+        ? days[0].id
+        : getSelectedMatchDay(state)
+  }
   return {
     type: actions.SelectMatchDay,
     selectedMatchDay,
@@ -81,6 +102,9 @@ function fetchMatchDays(selectedLeague, selectedYear) {
       .then((json) =>
         dispatch(receiveMatchDays(selectedLeague, selectedYear, json))
       )
+      .catch((err) =>
+        dispatch(fetchFailed('isLoadingMatchDays', 'Spieltage', err))
+      )
   }
 }
 
@@ -110,6 +134,8 @@ function fetchCurrentMatchDay(selectedLeague, selectedYear) {
       .then((json) =>
         dispatch(receiveCurrentMatchDay(selectedLeague, selectedYear, json))
       )
+      // not critical: without it we simply don't jump to the current matchday
+      .catch((err) => console.warn('current matchday unavailable', err))
   }
 }
 
@@ -148,6 +174,7 @@ function fetchMatchs(selectedLeague, selectedYear, selectedMatchDay) {
           receiveMatchs(selectedLeague, selectedYear, selectedMatchDay, json)
         )
       )
+      .catch((err) => dispatch(fetchFailed('isLoadingMatchs', 'Spiele', err)))
   }
 }
 
@@ -178,32 +205,34 @@ function fetchAllMatchs(selectedLeague, selectedYear) {
     return service
       .getAllMatchs(selectedLeague, selectedYear)
       .then((json) =>
-        dispatch(
-          receiveAllMatchs(selectedLeague, selectedYear, json)
-        )
+        dispatch(receiveAllMatchs(selectedLeague, selectedYear, json))
       )
+      .catch((err) => dispatch(fetchFailed('isLoadingMatchs', 'Spiele', err)))
   }
 }
 
-function refreshMatchs(state) {
-  const selectedLeague = getSelectedLeague(state)
-  const selectedYear = getSelectedYear(state)
-  const selectedMatchDay = getSelectedMatchDay(state)
-  if (!selectedLeague || !selectedYear || !selectedYear) return
+// Re-fetches the selected matchday if OpenLigaDB reports newer data.
+function refreshMatchs() {
+  return function (dispatch, getState) {
+    const state = getState()
+    const selectedLeague = getSelectedLeague(state)
+    const selectedYear = getSelectedYear(state)
+    const selectedMatchDay = getSelectedMatchDay(state)
+    if (!selectedLeague || !selectedYear || !selectedMatchDay)
+      return Promise.resolve()
 
-  return function (dispatch) {
     dispatch(startRefreshMatchs())
     return service
       .getMatchsLastChangeDate(selectedLeague, selectedYear, selectedMatchDay)
-      .then((json) => {
-        if (updateMatchsRequired(state, json)) {
-          fetchMatchs(selectedLeague, selectedYear, selectedMatchDay)(
-            dispatch
-          ).then((x) => dispatch(endRefreshMatchs()))
-        } else {
-          dispatch(endRefreshMatchs())
+      .then((date) => {
+        if (updateMatchsRequired(getState(), date)) {
+          return dispatch(
+            fetchMatchs(selectedLeague, selectedYear, selectedMatchDay)
+          )
         }
       })
+      .catch((err) => dispatch(fetchFailed('isLoadingMatchs', 'Spiele', err)))
+      .finally(() => dispatch(endRefreshMatchs()))
   }
 }
 
@@ -260,17 +289,12 @@ function receiveTeams(selectedLeague, selectedYear, json) {
 function fetchTeams(selectedLeague, selectedYear) {
   return function (dispatch) {
     dispatch(requestTeams(selectedLeague, selectedYear))
-    const promise = service.getTeams(selectedLeague, selectedYear)
-    return (
-      promise
-      //.then(
-      // response => response.json()
-      //error => console.log('An error occurred.',   error)
-      //)
+    return service
+      .getTeams(selectedLeague, selectedYear)
       .then((json) =>
         dispatch(receiveTeams(selectedLeague, selectedYear, json))
       )
-    )
+      .catch((err) => dispatch(fetchFailed('isLoadingTeams', 'Teams', err)))
   }
 }
 
@@ -334,43 +358,72 @@ function fetchYears(selectedLeague) {
 
 /***************** INIT  *********************/
 
-function fetchInitial(store) {
-  return function (dispatch) {
+/***************** SEASON  *********************/
+
+const isLatestYear = (state, league, year) => {
+  const years = getAllYearsByLeague(state)[league] || []
+  return years.length > 0 && years[0].id === year
+}
+
+// Loads everything needed to show a season and selects a sensible matchday.
+// Cached data is shown immediately; the running season is always refreshed
+// in the background so returning visitors don't see stale results.
+function loadSeason(league, year) {
+  return async function (dispatch, getState) {
+    if (!league || !year) return
+    const state = getState()
+    const isCurrentSeason = isLatestYear(state, league, year)
+    const hasMatchs = getAllMatchs(state).some(
+      (x) => x.league === league && x.year === year
+    )
+
+    const pending = []
+    if (!existTeams(state, league, year))
+      pending.push(dispatch(fetchTeams(league, year)))
+    if (!existMatchDays(state, league, year))
+      pending.push(dispatch(fetchMatchDays(league, year)))
+    if (!hasMatchs || isCurrentSeason)
+      pending.push(dispatch(fetchAllMatchs(league, year)))
+    if (isCurrentSeason)
+      pending.push(dispatch(fetchCurrentMatchDay(league, year)))
+
+    // the user may have selected a matchday from cache in the meantime
+    const selectedBefore = getSelectedMatchDay(getState())
+    await Promise.all(pending)
+
+    const after = getState()
+    // the user moved on to another league/season while we were loading
+    if (getSelectedLeague(after) !== league || getSelectedYear(after) !== year)
+      return
+
+    const userPicked = getSelectedMatchDay(after) !== selectedBefore
+    const current = getCurrentMatchDay(after)
+    if (
+      !userPicked &&
+      isCurrentSeason &&
+      current &&
+      current.league === league &&
+      current.year === year &&
+      existsMatchDay(after, current.id)
+    ) {
+      dispatch(selectMatchDay(after, current.id))
+    } else if (!existsMatchDay(after, getSelectedMatchDay(after))) {
+      dispatch(selectMatchDay(after, 1))
+    }
+  }
+}
+
+/***************** INIT  *********************/
+
+function fetchInitial() {
+  return function (dispatch, getState) {
     dispatch(startInitializing())
-
     fetchLeagues()(dispatch)
-    let state = store.getState()
-
-    const selectedLeague = getSelectedLeague(state)
+    const selectedLeague = getSelectedLeague(getState())
     fetchYears(selectedLeague)(dispatch)
-    state = store.getState()
-
-    const selectedYear = getSelectedYear(state)
-    if (!existTeams(state, selectedLeague, selectedYear)) {
-      dispatch(fetchTeams(selectedLeague, selectedYear))
-    }
-
-
-    if (!existMatchDays(state, selectedLeague, selectedYear)) {
-      dispatch(fetchMatchDays(selectedLeague, selectedYear)).then(() => {
-        //let state = store.getState()
-        //const selectedMatchDay = getSelectedMatchDay(state)
-        //dispatch(fetchMatchs(selectedLeague, selectedYear, selectedMatchDay))
-        dispatch(fetchAllMatchs(selectedLeague, selectedYear))
-      })
-    } else {
-      const selectedMatchDay = getSelectedMatchDay(state)
-      if (!selectedMatchDay) {
-        dispatch(fetchCurrentMatchDay(selectedLeague, selectedYear)).then(() => {
-          console.log("here")
-          const matchDay = getCurrentMatchDay(state)
-          // const matchDay = getSelectedMatchDays(state)[0]
-          dispatch(selectMatchDay(state, matchDay.id))
-        })
-      }
-    }
-
+    const selectedYear = getSelectedYear(getState())
     dispatch(endInitializing())
+    return dispatch(loadSeason(selectedLeague, selectedYear))
   }
 }
 
@@ -432,6 +485,8 @@ const setDynPreset = (presetData) => ({
 })
 
 export {
+  dismissError,
+  loadSeason,
   clearAll,
   clearSeason,
   switchMenu,

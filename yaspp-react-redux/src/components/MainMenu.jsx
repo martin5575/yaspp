@@ -20,17 +20,20 @@ function MainMenu(props) {
   }
 
   function selectMenu(event) {
-    const store = props.store
-    dispatchSwitchMenu(store, event.target.id)
+    event.preventDefault()
+    dispatchSwitchMenu(props.store, event.target.id)
+    toggle()
   }
 
   function leagueChange(event) {
+    event.preventDefault()
     const store = props.store
+    const leagueId = event.target.id
     dispatchSwitchMenu(store, 'matchs')
-    dispatchSelectLeague(store, event.target.id)
-    dispatchFetchYears(store, event.target.id)
-
+    dispatchSelectLeague(store, leagueId)
+    dispatchFetchYears(store, leagueId)
     updateMatchDaysIfNecessary(store)
+    toggle()
   }
 
   const store = props.store

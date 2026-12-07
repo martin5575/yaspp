@@ -8,7 +8,11 @@ import MatchdayNavigator from '../components/MatchdayNavigator'
 
 import { dispatchFetchInitial } from '../actions/ActionBuilderWithStore'
 import { getSelectedMatchs } from '../utils/filter'
-import { getIsLoading } from '../reducers/selectors/uiSelector'
+import {
+  getIsLoading,
+  getIsLoadingMatchs,
+  getError,
+} from '../reducers/selectors/uiSelector'
 import { getAllTeams } from '../reducers/selectors/modelSelector'
 import { RefreshCurrentMatchDayButton } from './RefreshCurrentMatchDayButton'
 import { MatchDayOptionsButton } from './MatchDayOptionsButton'
@@ -21,7 +25,7 @@ import { getSeasonInfo, getPreviousMatchs } from '../stats/seasonInfo'
 import { PercentageButton } from '../components/PercentageButton'
 
 import * as actionBuilder from '../actions/ActionBuilder'
-import { ButtonGroup, ButtonToolbar } from 'reactstrap'
+import { Alert, ButtonToolbar } from 'reactstrap'
 
 function App({ store }) {
   const [, setTick] = useState(0)
@@ -48,6 +52,8 @@ function App({ store }) {
   const dynPreset = state.ui.dynPreset
 
   const onAgentInfo = () => store.dispatch(actionBuilder.switchMenu('agents'))
+  const error = getError(state)
+  const isLoadingMatchs = getIsLoadingMatchs(state)
 
   return (
     <div className="container.fluid">
@@ -56,6 +62,19 @@ function App({ store }) {
           <MatchdayNavigator store={store} hideActions={false} />
         </ButtonToolbar>
       </div>
+      {error && (
+        <Alert
+          color="warning"
+          className="m-2"
+          isOpen
+          toggle={() => store.dispatch(actionBuilder.dismissError())}
+        >
+          {error}
+        </Alert>
+      )}
+      {isLoadingMatchs && relevantMatchs.length === 0 && (
+        <div className="text-center text-muted p-3">Lade Spiele…</div>
+      )}
       <div className="container-fluid">
         <div className="row">
           <div className="col-md-8 no-pad-right">

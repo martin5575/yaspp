@@ -23,6 +23,9 @@ const initialState = {
   isLoadingAllMatchDays: false,
   isLoadingMatchDay: false,
   isRefreshingMatchs: false,
+  isLoadingMatchDays: false,
+  isLoadingMatchs: false,
+  error: null,
 
   showPercentage: false,
   selectedModelId: 0,
@@ -59,7 +62,7 @@ export const uiReducer = (state = initialState, action) => {
       }
     case actions.RequestLeagues:
       {
-        const isLoadingLeagues = action.isLoadingLeague
+        const isLoadingLeagues = action.isLoadingLeagues
         return { ...state,
           isLoadingLeagues
         }
@@ -95,7 +98,12 @@ export const uiReducer = (state = initialState, action) => {
     case actions.ReceiveLeagues:
       {
         const isLoadingLeagues = action.isLoadingLeagues
-        const selectedLeague = action.leagues[0].id
+        // keep the user's league if it still exists
+        const selectedLeague = action.leagues.some(
+          (l) => l.id === state.selectedLeague
+        )
+          ? state.selectedLeague
+          : action.leagues[0]?.id
         return {
           ...state,
           isLoadingLeagues,
@@ -124,12 +132,10 @@ export const uiReducer = (state = initialState, action) => {
       }
     case actions.ReceiveMatchDays:
       {
-        const isLoadingMatchDays = action.isLoadingMatchDays
-        const selectedMatchDay = action.matchDays[0].id
+        // matchday selection is handled by loadSeason once all data is in
         return {
           ...state,
-          isLoadingMatchDays,
-          selectedMatchDay,
+          isLoadingMatchDays: action.isLoadingMatchDays,
         }
       }
     case actions.ReceiveMatchs:
@@ -201,6 +207,18 @@ export const uiReducer = (state = initialState, action) => {
         return { ...state,
           dynParams: action.payload
         }
+      }
+    case actions.FetchFailed:
+      {
+        return {
+          ...state,
+          ...(action.loadingFlag ? { [action.loadingFlag]: false } : {}),
+          error: action.message,
+        }
+      }
+    case actions.DismissError:
+      {
+        return { ...state, error: null }
       }
     case actions.SetDynPreset:
       {

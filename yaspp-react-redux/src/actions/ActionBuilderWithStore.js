@@ -10,15 +10,11 @@ import {
   selectLeague,
   selectYear,
   switchMenu,
+  loadSeason,
 } from './ActionBuilder'
-import {
-  areSelectedMatchDaysPresent,
-  areSelectedMatchsPresent,
-} from '../utils/storeHelpers'
 import {
   getSelectedLeague,
   getSelectedYear,
-  getSelectedMatchDay,
 } from '../reducers/selectors/uiSelector'
 
 /******************* ActionBuilder with store ******************/
@@ -39,7 +35,7 @@ const dispatchFetchMatchDays = function(store, league, year) {
 }
 
 const dispatchFetchInitial = function(store) {
-  return store.dispatch(fetchInitial(store))
+  return store.dispatch(fetchInitial())
 }
 
 const dispatchFetchLeagues = function(store) {
@@ -62,30 +58,12 @@ const dispatchSelectYear = function(store, league, year) {
   return store.dispatch(selectYear(league, year))
 }
 
+// Loads (or refreshes) the currently selected league/season.
 const updateMatchDaysIfNecessary = (store) => {
-  let state = store.getState()
-  if (!areSelectedMatchDaysPresent(store)) {
-    state = store.getState()
-    dispatchFetchMatchDays(
-      store,
-      getSelectedLeague(state),
-      getSelectedYear(state)
-    )
-  }
-  state = store.getState()
-  let selectedMatchDay = getSelectedMatchDay(state)
-  selectedMatchDay = selectedMatchDay ? selectedMatchDay : 1
-  dispatchSelectMatchDay(store, selectedMatchDay)
-
-  if (!areSelectedMatchsPresent(store)) {
-    const state = store.getState()
-    dispatchFetchAllMatchs(
-      store,
-      getSelectedLeague(state),
-      getSelectedYear(state),
-      getSelectedMatchDay(state)
-    )
-  }
+  const state = store.getState()
+  return store.dispatch(
+    loadSeason(getSelectedLeague(state), getSelectedYear(state))
+  )
 }
 
 const dispatchSwitchMenu = (store, id) => store.dispatch(switchMenu(id))

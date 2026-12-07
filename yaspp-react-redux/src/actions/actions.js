@@ -36,3 +36,6 @@ export const SwitchModel = 'SwitchModel'
 export const ToggleProbabilityDetails = 'ToggleProbabilityDetails'
 export const SetDynParams = 'SetDynParams'
 export const SetDynPreset = 'SetDynPreset'
+
+export const FetchFailed = 'FetchFailed'
+export const DismissError = 'DismissError'

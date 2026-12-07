@@ -11,6 +11,18 @@ export const initialState = {
   teamsByLeagueAndYear: [],
 }
 
+/******************* Helpers ******************/
+
+const isOtherSeason = (league, year) => (x) =>
+  !(x.league === league && x.year === year)
+
+const mergeMatchs = (existing, incoming) => {
+  const matchDict = {}
+  for (const m of existing) matchDict[m.id] = m
+  for (const m of incoming) matchDict[m.id] = m
+  return Object.values(matchDict)
+}
+
 /******************* Reducer ******************/
 
 export const modelReducer = (state = initialState, action) => {
@@ -34,14 +46,22 @@ export const modelReducer = (state = initialState, action) => {
         ...state.teams,
         ...action.teams,
       }
+      // replace this season's entries instead of appending duplicates
       const teamsByLeagueAndYear = [
-        ...state.teamsByLeagueAndYear,
+        ...state.teamsByLeagueAndYear.filter(
+          isOtherSeason(action.selectedLeague, action.selectedYear)
+        ),
         ...action.teamsByLeagueAndYear,
       ]
       return { ...state, teams, teamsByLeagueAndYear }
     }
     case actions.ReceiveMatchDays: {
-      const matchDays = [...state.matchDays, ...action.matchDays]
+      const matchDays = [
+        ...state.matchDays.filter(
+          isOtherSeason(action.selectedLeague, action.selectedYear)
+        ),
+        ...action.matchDays,
+      ]
 
       return {
         ...state,
@@ -57,44 +77,12 @@ export const modelReducer = (state = initialState, action) => {
       }
       
     }
-    case actions.ReceiveMatchs: {
-      const teams = { ...state.teams, ...action.teams }
-
-      const matchDict = state.matchs.reduce((res,x) => {
-        res[x.id]=x
-        return res
-      }, {})
-      
-      for (let i=0;i<action.matchs.length;++i) {
-        const match = action.matchs[i]
-        matchDict[match.id]=match
-      }
-      const matchs = Object.values(matchDict)
-
-      return {
-        ...state,
-        matchs,
-        teams,
-      }
-    }
+    case actions.ReceiveMatchs:
     case actions.ReceiveAllMatchs: {
-      const teams = { ...state.teams, ...action.teams }
-
-      const matchDict = state.matchs.reduce((res,x) => {
-        res[x.id]=x
-        return res
-      }, {})
-      
-      for (let i=0;i<action.matchs.length;++i) {
-        const match = action.matchs[i]
-        matchDict[match.id]=match
-      }
-      const matchs = Object.values(matchDict)
-
       return {
         ...state,
-        matchs,
-        teams,
+        matchs: mergeMatchs(state.matchs, action.matchs),
+        teams: { ...state.teams, ...action.teams },
       }
     }
     case actions.clearAll: {

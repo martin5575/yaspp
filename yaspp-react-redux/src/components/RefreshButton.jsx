@@ -8,7 +8,7 @@ export const RefreshButton = ({ onClick, disabled, isUpdating, state, className,
       type="button"
   className={className || "btn btn-secondary"}
       onClick={() => onClick(state)}
-      disabled={disabled && !isUpdating}
+      disabled={disabled}
   title={title}
   aria-label={title}
     >

@@ -104,12 +104,6 @@ function MatchDetailsStats(props) {
     const modelKey = getKey(selectedModelId)
     if (!teams || !match || !seasonInfo) return <div>empty</div>
     
-    console.log('MatchDetailsStats - matches data:', {
-        matchesCount: matches.length,
-        matchesSample: matches.slice(0, 2),
-        teamHomeId: match.teamHomeId,
-        teamAwayId: match.teamAwayId
-    })
 
     const teamHome = teams[match.teamHomeId]
     const teamAway = teams[match.teamAwayId]
