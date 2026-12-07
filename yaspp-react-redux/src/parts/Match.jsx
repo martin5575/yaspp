@@ -19,7 +19,7 @@ const formatProbOrRate = (showPercentage, value) =>
   showPercentage ? formatPercentage(value) : formatRate(value)
 
 function Match(props) {
-  const logoSize = 20
+  const logoSize = 22
   const match = props.match
   const teams = props.teams
   const seasonInfo = props.seasonInfo
@@ -53,39 +53,28 @@ function Match(props) {
   return (
     <>
       <div
-        className={`row match-row align-items-baseline g-0${isProbabilityDetailsShown ? ' open' : ''}`}
-        key={match.id}
+        className={`match-grid match-row${isProbabilityDetailsShown ? ' open' : ''}`}
         onClick={toggleDetails}
         title={
           'aktualisiert: ' +
           moment(match.lastUpdate).format('DD.MM.YY HH:mm:ss')
         }
       >
-        <div className="col-2 p-0 match-logos">
-          <img
-            src={teamHome.iconUrl}
-            alt={teamHome.shortName}
-            height={logoSize}
-            width={logoSize}
-          />
-          <img
-            src={teamAway.iconUrl}
-            alt={teamAway.shortName}
-            height={logoSize}
-            width={logoSize}
-          />
+        <div className="mg-logos">
+          <img src={teamHome.iconUrl} alt={teamHome.shortName} height={logoSize} width={logoSize} />
+          <img src={teamAway.iconUrl} alt={teamAway.shortName} height={logoSize} width={logoSize} />
         </div>
-        <div className="col-1 p-0 match-half">
-          <small>
-            ({match.halfTimeHome}:{match.halfTimeAway})
-          </small>
+        <div className="mg-half">
+          ({match.halfTimeHome}:{match.halfTimeAway})
         </div>
-        <div className="col-1 p-0 match-final">
-          <small className={match.isFinished ? 'final ' : ''}>
-            {match.fullTimeHome}:{match.fullTimeAway}
-          </small>
+        <div className={`mg-final${match.isFinished ? ' final' : ''}`}>
+          {match.fullTimeHome}:{match.fullTimeAway}
         </div>
-  <div className="col-1 p-0 match-toggle">
+        <div className="mg-stats">{formatedStats}</div>
+        <div className="mg-prob">{formatProbOrRate(showPercentage, probs.win)}</div>
+        <div className="mg-prob">{formatProbOrRate(showPercentage, probs.tie)}</div>
+        <div className="mg-prob">{formatProbOrRate(showPercentage, probs.loss)}</div>
+        <div className="mg-toggle">
           <Button
             size='sm'
             color="link"
@@ -96,29 +85,9 @@ function Match(props) {
             <FontAwesomeIcon icon="angle-double-down" color="gray" />
           </Button>
         </div>
-        <div className="col-2 text-center p-0 match-stats">
-          <small>
-            <i>{formatedStats}</i>
-          </small>
-        </div>
-        <div className="col-1 text-center p-0 match-prob">
-          <small>
-            <i>{formatProbOrRate(showPercentage, probs.win)}</i>
-          </small>
-        </div>
-        <div className="col-1 text-center p-0 match-prob">
-          <small>
-            <i>{formatProbOrRate(showPercentage, probs.tie)}</i>
-          </small>
-        </div>
-        <div className="col-1 text-center p-0 match-prob">
-          <small>
-            <i>{formatProbOrRate(showPercentage, probs.loss)}</i>
-          </small>
-        </div>
       </div>
-      <div className="row">
-        <Collapse className='col-12' isOpen={isProbabilityDetailsShown}>
+      <div>
+        <Collapse isOpen={isProbabilityDetailsShown}>
           <MatchDetails className="p-1" match={match} teams={teams} seasonInfo={seasonInfo} 
             selectedModelId={selectedModelId} stats={stats} previousMatchs={previousMatchs} />
         </Collapse>

@@ -29,6 +29,8 @@ import { Alert, ButtonToolbar } from 'reactstrap'
 
 function App({ store }) {
   const [, setTick] = useState(0)
+  // phones only: show either the match list or the league table
+  const [mobileView, setMobileView] = useState('matchs')
 
   useEffect(() => {
     const unsubscribe = store.subscribe(() => setTick((t) => t + 1))
@@ -57,10 +59,27 @@ function App({ store }) {
 
   return (
     <div className="container-fluid px-0">
-      <div className="row m-0 p-0">
+      <div className="matchday-bar">
         <ButtonToolbar className='m-0 p-0 w-100 d-flex justify-content-center'>
           <MatchdayNavigator store={store} hideActions={false} />
         </ButtonToolbar>
+        <div className="view-switch d-md-none" role="tablist" aria-label="Ansicht">
+          {[
+            ['matchs', 'Spiele'],
+            ['table', 'Tabelle'],
+          ].map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={mobileView === id}
+              className={`view-switch-btn${mobileView === id ? ' active' : ''}`}
+              onClick={() => setMobileView(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
       {error && (
         <Alert
@@ -77,7 +96,7 @@ function App({ store }) {
       )}
       <div className="container-fluid">
         <div className="row">
-          <div className="col-md-8 no-pad-right">
+          <div className={`col-md-8 no-pad-right${mobileView === 'table' ? ' d-none d-md-block' : ''}`}>
             <Matchs
               matchs={relevantMatchs}
               teams={teams}
@@ -96,7 +115,7 @@ function App({ store }) {
               }}
             />
           </div>
-          <div className="col-md-3">
+          <div className={`col-md-3${mobileView === 'matchs' ? ' d-none d-md-block' : ''}`}>
             <Table
               teams={teams}
               seasonInfo={seasonInfo}

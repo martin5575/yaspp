@@ -35,8 +35,14 @@ hr {
 }
 
 /* ── Mobile layout fundamentals ── */
-html, body {
+/* "clip" instead of "hidden": hidden on <body> turns it into a scroll
+   container, which silently breaks position: sticky (e.g. matchday bar). */
+html {
   overflow-x: hidden;
+  overflow-x: clip;
+}
+body {
+  overflow-x: clip;
   max-width: 100%;
 }
 

@@ -14,3 +14,37 @@
 .no-pad-left {
   padding-left: 0;
 }
+/* Matchday toolbar stays at the top while scrolling */
+.matchday-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+  background-color: #fff;
+  padding: 4px 0;
+  border-bottom: 1px solid #eceff3;
+}
+
+/* Phones: segmented switch between match list and league table */
+.view-switch {
+  display: flex;
+  margin: 6px 8px 0;
+  padding: 3px;
+  background: #f2f3f5;
+  border: 1px solid #e1e5ea;
+  border-radius: 999px;
+}
+.view-switch-btn {
+  flex: 1;
+  min-height: 34px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #555;
+  font-size: 14px;
+}
+.view-switch-btn.active {
+  background: #fff;
+  color: #111;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .08);
+}

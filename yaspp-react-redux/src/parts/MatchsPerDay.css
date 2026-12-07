@@ -13,9 +13,6 @@
   margin: 0.15rem;
 }
 
-/* Compact header alignment */
-.match-header small{line-height:1.1;display:inline-block;height:1.1em}
-.match-header small, .match-header i, .match-header svg{vertical-align:baseline}
 /* Info icon as a real button with an enlarged (invisible) hit area */
 .info-btn{position:relative;border:0;background:transparent;padding:0;color:inherit;line-height:1;cursor:pointer}
 .info-btn::after{content:"";position:absolute;inset:-14px -12px}

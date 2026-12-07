@@ -33,6 +33,7 @@ function Table(props) {
     <table className="table table-striped table-sm league-table">
   <thead>
     <tr key="table-header">
+      <th scope="col" className='col-rank col-num'>#</th>
       <th scope="col" className='col-team'>Team</th>
       <th scope="col" className='col-s col-num'>S</th>
       <th scope="col" className='col-p col-num'>P</th>
@@ -43,13 +44,15 @@ function Table(props) {
   </thead>
   <tbody>
     {table.map((team, index) => (<tr key={"table-"+team.shortName}>
-      <td className='col-team'>          
+      <td className='col-rank col-num'>{index + 1}</td>
+      <td className='col-team'>
         <img
             src={team.iconUrl}
             alt={team.shortName}
             height={logoSize}
             width={logoSize}
         />
+        <span className='team-name'>{team.shortName}</span>
       </td>
       <td className='col-s col-num'>{team.tm}</td>
       <td className='col-p col-num'>{!showAvg ? team.tp : formatNumber(team.tp / team.tm, 1)}</td>

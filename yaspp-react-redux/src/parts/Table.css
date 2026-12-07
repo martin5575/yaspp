@@ -2,11 +2,14 @@
 .league-table .col-num{text-align:right;font-variant-numeric: tabular-nums}
 .league-table .col-team{width:40%;white-space:nowrap}
 .league-table img{width:20px;height:20px;margin-right:6px;vertical-align:middle}
+.league-table .col-rank{color:#6c757d}
+/* Desktop: the table sits in a narrow side column - logos only */
+.league-table .team-name{display:none}
 
-@media (max-width: 400px){
-  .league-table th, .league-table td{padding: .15rem .3rem}
-  .league-table{font-size: 12px}
-  .league-table img{width:18px;height:18px;margin-right:4px}
-  .league-table .col-team{width:auto}
-  .league-table thead th{position:sticky;top:0;background:#fff}
+/* Phones: the table gets the full width (Spiele | Tabelle switch) */
+@media (max-width: 767.98px){
+  .league-table{font-size:14px}
+  .league-table th, .league-table td{padding:.4rem .4rem}
+  .league-table .col-team{width:100%;max-width:0;overflow:hidden;text-overflow:ellipsis}
+  .league-table .team-name{display:inline}
 }
