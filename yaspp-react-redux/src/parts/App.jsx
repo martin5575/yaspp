@@ -56,7 +56,7 @@ function App({ store }) {
   const isLoadingMatchs = getIsLoadingMatchs(state)
 
   return (
-    <div className="container.fluid">
+    <div className="container-fluid px-0">
       <div className="row m-0 p-0">
         <ButtonToolbar className='m-0 p-0 w-100 d-flex justify-content-center'>
           <MatchdayNavigator store={store} hideActions={false} />

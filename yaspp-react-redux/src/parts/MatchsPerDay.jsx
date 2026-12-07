@@ -22,13 +22,19 @@ function MatchsPerDay(props) {
             <small>
               {statsTitle}
               &nbsp;
-              <FontAwesomeIcon
-                icon="info-circle"
-                size="sm"
-                onClick={onAgentInfo}
-                style={onAgentInfo ? { cursor: 'pointer' } : {}}
-                title="Agenten-Info & Einstellungen"
-              />
+              {onAgentInfo ? (
+                <button
+                  type="button"
+                  className="info-btn"
+                  onClick={onAgentInfo}
+                  title="Agenten-Info & Einstellungen"
+                  aria-label="Agenten-Info & Einstellungen"
+                >
+                  <FontAwesomeIcon icon="info-circle" size="sm" />
+                </button>
+              ) : (
+                <FontAwesomeIcon icon="info-circle" size="sm" />
+              )}
             </small>
           </div>
         )}

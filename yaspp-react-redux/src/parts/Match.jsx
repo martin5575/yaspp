@@ -48,12 +48,14 @@ function Match(props) {
   const probs = calcWinLossTieProbs(stats.home, stats.away)
   const formatedProbs = formatProbs(probs)
   const showPercentage = props.showPercentage
+  const toggleDetails = () =>
+    props.toggleProbabilityDetails(isProbabilityDetailsShown ? null : match.id)
   return (
     <>
       <div
-        className="row match-row align-items-baseline g-0"
+        className={`row match-row align-items-baseline g-0${isProbabilityDetailsShown ? ' open' : ''}`}
         key={match.id}
-        data-toggle="tooltip"
+        onClick={toggleDetails}
         title={
           'aktualisiert: ' +
           moment(match.lastUpdate).format('DD.MM.YY HH:mm:ss')
@@ -84,7 +86,13 @@ function Match(props) {
           </small>
         </div>
   <div className="col-1 p-0 match-toggle">
-          <Button size='sm' color="link" onClick={()=>props.toggleProbabilityDetails(isProbabilityDetailsShown ? null: match.id)}>
+          <Button
+            size='sm'
+            color="link"
+            aria-expanded={isProbabilityDetailsShown}
+            aria-label={isProbabilityDetailsShown ? 'Details ausblenden' : 'Details anzeigen'}
+            onClick={(e) => { e.stopPropagation(); toggleDetails() }}
+          >
             <FontAwesomeIcon icon="angle-double-down" color="gray" />
           </Button>
         </div>

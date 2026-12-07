@@ -12,6 +12,11 @@
 	.matchday-nav{gap:4px;flex-wrap:nowrap}
 }
 
+/* Touch devices: at least 40x40px tap targets */
+@media (pointer: coarse){
+	.tb-btn{min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;padding:4px 8px}
+}
+
 /* Default spacing for matchday-nav */
 .matchday-nav{gap:6px;flex-wrap:nowrap}
 /* Center variant when used standalone in App toolbar */

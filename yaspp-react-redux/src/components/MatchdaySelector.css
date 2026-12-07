@@ -22,3 +22,16 @@
   .md-menu{max-height:240px}
   .md-item-label{font-size:12px}
 }
+
+/* Touch devices: at least 40px high tap targets */
+@media (pointer: coarse) {
+  .md-btn{min-width:40px;min-height:40px}
+  .md-toggle{min-height:40px}
+  .md-menu .dropdown-item{padding-top:10px;padding-bottom:10px}
+  .md-current-btn{min-height:36px;padding:6px 10px}
+}
+
+/* Narrow phones: "12. Spieltag" already says it, hide the 12/34 badge */
+@media (max-width: 400px) {
+  .md-count{display:none}
+}

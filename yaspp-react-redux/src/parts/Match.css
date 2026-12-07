@@ -6,6 +6,15 @@
 .match-toggle .btn .svg-inline--fa{vertical-align:baseline;line-height:1}
 .match-logos img{margin-right:6px}
 .match-final .final{font-weight:700}
+.match-row{cursor:pointer}
+.match-toggle .svg-inline--fa{transition:transform .15s ease}
+.match-row.open .match-toggle .svg-inline--fa{transform:rotate(180deg)}
+
+/* Touch devices: whole row is the tap target, give it some height */
+@media (pointer: coarse){
+	.match-row{padding:6px 0;border-bottom:1px solid #f0f1f3;-webkit-tap-highlight-color:rgba(0,0,0,.05)}
+	.match-row:active{background-color:#f6f8fb}
+}
 
 @media (max-width: 400px){
 		.match-row small{font-size:11px}

@@ -17,3 +17,8 @@
 	.md-agent-badge{font-size:10px;padding:2px 6px}
 	.md-tab{padding:4px 8px;font-size:11px}
 }
+
+/* Touch devices: bigger tabs (wrapper scrolls horizontally if needed) */
+@media (pointer: coarse){
+	.md-tab{min-height:36px;padding:8px 12px;font-size:13px}
+}

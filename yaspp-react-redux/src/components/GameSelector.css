@@ -34,3 +34,11 @@
 	.gs-item-label{font-size:12px}
 	.gs-item-time{font-size:11px}
 }
+
+/* Touch devices: at least 40px high tap targets */
+@media (pointer: coarse) {
+	.gs-btn{min-width:40px;min-height:40px}
+	.gs-toggle,.gs-skip{min-height:40px}
+	.gs-menu .dropdown-item{padding-top:10px;padding-bottom:10px}
+	.gs-clear{min-width:40px;min-height:40px}
+}

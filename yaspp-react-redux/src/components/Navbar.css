@@ -7,4 +7,9 @@
 
 @media (max-width: 576px){
   .yaspp-top .ys-count{display:none}
+  /* Phone: no room for season arrows - dropdown and swipe still work */
+  .yaspp-top .year-selector > .tb-btn{display:none}
+  .yaspp-top .navbar-brand{margin-right:0}
+  .yaspp-top .navbar-toggler{padding:4px 8px;margin-right:0 !important}
+  .yaspp-top .navbar-toggler-icon{width:1.25em;height:1.25em}
 }
