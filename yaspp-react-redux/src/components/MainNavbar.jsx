@@ -3,16 +3,16 @@ import { lazy, useEffect, useRef, useState } from 'react'
 import {
   dispatchSelectYear,
   updateMatchDaysIfNecessary,
-} from '../actions/ActionBuilderWithStore'
-import * as actionBuilder from '../actions/ActionBuilder'
+} from '../store/withStore.ts'
+import * as actionBuilder from '../store/actions.ts'
 import { isTournamentLeague } from '../model'
 import ListNavigator from './ListNavigator'
 import YearSelector from './YearSelector'
-import { getSelectedYears, getSelectedMatchs } from '../utils/filter'
+import { getSelectedYears, getSelectedMatchs } from '../store/selectors.ts'
 import {
   getSelectedLeague,
   getSelectedYear,
-} from '../reducers/selectors/uiSelector'
+} from '../store/selectors.ts'
 import MainMenu from './MainMenu'
 import { Navbar, NavbarBrand } from 'reactstrap'
 import LazyTrigger from './LazyTrigger'
@@ -21,7 +21,7 @@ import LazyTrigger from './LazyTrigger'
 const SingleMatchView = lazy(() => import('../parts/SingleMatchView'))
 const AgentsView = lazy(() => import('../parts/Agents/AgentsView'))
 const SimulationView = lazy(() => import('../parts/SimulationView'))
-import { getAllTeams } from '../reducers/selectors/modelSelector'
+import { getAllTeams } from '../store/selectors.ts'
 import { getSeasonInfo, getPreviousMatchs } from '../stats/seasonInfo'
 import './TopbarButtons.css'
 import './Navbar.css'

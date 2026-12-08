@@ -4,6 +4,7 @@
  */
 
 const fs = require('fs')
+const path = require('path')
 const https = require('https')
 
 // FIFA World Cup 2026 qualified teams with country codes
@@ -157,8 +158,7 @@ async function main() {
   try {
     const data = await fetchMatches()
 
-    const outputPath =
-      '/home/martin/src/yaspp/yaspp-react-redux/wc26-matches.json'
+    const outputPath = path.join(__dirname, 'wc26-matches.json')
     fs.writeFileSync(outputPath, JSON.stringify(data, null, 2))
 
     console.log(`✓ Data saved to ${outputPath}`)

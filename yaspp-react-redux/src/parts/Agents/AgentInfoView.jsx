@@ -1,8 +1,8 @@
 import React, { useState } from 'react'
 import { getDefinitions, getParams, aggregateSeasonInfo } from '../../model'
-import * as actionBuilder from '../../actions/ActionBuilder'
-import { getAllLeagues, getAllTeams, getAllYearsByLeague, getAllMatchs } from '../../reducers/selectors/modelSelector'
-import { getSelectedLeague, getSelectedYear } from '../../reducers/selectors/uiSelector'
+import * as actionBuilder from '../../store/actions.ts'
+import { getAllLeagues, getAllTeams, getAllYearsByLeague, getAllMatchs } from '../../store/selectors.ts'
+import { getSelectedLeague, getSelectedYear } from '../../store/selectors.ts'
 
 function AgentInfoView({ store }) {
   const state = store.getState()

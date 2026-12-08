@@ -5,8 +5,8 @@ import {
     dispatchFetchYears,
     updateMatchDaysIfNecessary,
     dispatchSwitchMenu,
-  } from '../actions/ActionBuilderWithStore'
-import { getAllLeagues } from '../reducers/selectors/modelSelector'
+  } from '../store/withStore.ts'
+import { getAllLeagues } from '../store/selectors.ts'
 import { Icon } from './Icon'
   
 

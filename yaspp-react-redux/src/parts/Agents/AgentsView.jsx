@@ -12,9 +12,9 @@ import TotalPointsView from './TotalPointsView';
 import ChartDetailsView from './ChartDetailsView';
 import QualityView from './QualityView';
 import Legend from './Legend';
-import { getSelectedYears } from '../../utils/filter';
+import { getSelectedYears } from '../../store/selectors.ts';
 import ListNavigator from '../../components/ListNavigator';
-import { dispatchFetchAllMatchs } from '../../actions/ActionBuilderWithStore';
+import { dispatchFetchAllMatchs } from '../../store/withStore.ts';
 import { getMatchDays } from '../../services';
 
 const logoSize = 40

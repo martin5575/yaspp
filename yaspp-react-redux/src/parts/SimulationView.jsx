@@ -4,8 +4,8 @@ import {
   Button, Collapse, Offcanvas, OffcanvasBody, OffcanvasHeader,
   Progress, Table, Input, Label,
 } from 'reactstrap';
-import { getAllMatchs, getAllTeams } from '../reducers/selectors/modelSelector';
-import { getSelectedLeague, getSelectedYear } from '../reducers/selectors/uiSelector';
+import { getAllMatchs, getAllTeams } from '../store/selectors.ts';
+import { getSelectedLeague, getSelectedYear } from '../store/selectors.ts';
 import {
   simulationStrengths, getPresetEntry, getRemainingMatches, getCurrentPoints, getSeasonTeamIds,
   isTournamentLeague, detectHostNations, deriveGroups, getTournamentConfig, orderGroupsByKickoff,

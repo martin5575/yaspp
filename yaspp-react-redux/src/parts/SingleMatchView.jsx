@@ -8,7 +8,7 @@ import { IconButton } from '../components/IconButton';
 import { ButtonGroup, ButtonToolbar } from 'reactstrap';
 import  MatchdayNavigator  from '../components/MatchdayNavigator';
 import GameSelector from '../components/GameSelector';
-import * as actionBuilder from '../actions/ActionBuilder'
+import * as actionBuilder from '../store/actions.ts'
 import { formatLong } from '../utils/dates.ts';
 
 const logoSize = 40

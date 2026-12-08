@@ -7,8 +7,8 @@ import Table from './Table'
 const TournamentTable = lazy(() => import('./TournamentTable'))
 import MatchdayNavigator from '../components/MatchdayNavigator'
 
-import { dispatchFetchInitial } from '../actions/ActionBuilderWithStore'
-import { getSelectedMatchs, getSelectedMatchDays } from '../utils/filter'
+import { dispatchFetchInitial } from '../store/withStore.ts'
+import { getSelectedMatchs, getSelectedMatchDays } from '../store/selectors.ts'
 import {
   getIsLoading,
   getIsLoadingMatchs,
@@ -16,8 +16,8 @@ import {
   getSelectedLeague,
   getSelectedYear,
   getSelectedMatchDay,
-} from '../reducers/selectors/uiSelector'
-import { getAllTeams, getAllMatchs } from '../reducers/selectors/modelSelector'
+} from '../store/selectors.ts'
+import { getAllTeams, getAllMatchs } from '../store/selectors.ts'
 import { isTournamentLeague, getTournamentConfig, getKey } from '../model'
 import { RefreshCurrentMatchDayButton } from './RefreshCurrentMatchDayButton'
 import MatchdayCockpit from './MatchdayCockpit'
@@ -28,7 +28,7 @@ const AgentInfoView = lazy(() => import('./Agents/AgentInfoView'))
 import { getSeasonInfo, getPreviousMatchs } from '../stats/seasonInfo'
 import { PercentageButton } from '../components/PercentageButton'
 
-import * as actionBuilder from '../actions/ActionBuilder'
+import * as actionBuilder from '../store/actions.ts'
 import { Alert, ButtonToolbar } from 'reactstrap'
 
 function App({ store }) {

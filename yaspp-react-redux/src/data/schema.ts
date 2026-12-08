@@ -25,6 +25,8 @@ export interface StoredMatch extends Match {
   league: string
   year: number
   lastUpdate?: string
+  // OpenLigaDB league id
+  leagueKey?: number
   halfTimeHome?: number | string
   halfTimeAway?: number | string
   afterExtraTime?: boolean

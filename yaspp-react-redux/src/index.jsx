@@ -5,11 +5,7 @@ import { Provider } from 'react-redux'
 import { createRoot } from 'react-dom/client'
 import Root from './Root'
 
-import { createStore, applyMiddleware } from 'redux'
-import ReduxThunk from 'redux-thunk'
-
-import { reducer } from './reducers'
-import { initialState as initialModel } from './reducers/modelReducer'
+import { makeStore, persistSettings } from './store/index.ts'
 import { openSeasonDb } from './data/db.ts'
 import { loadModelData, createModelPersister } from './data/persist.ts'
 import throttle from 'lodash/throttle'
@@ -32,8 +28,8 @@ async function openPersistence() {
 
 async function start() {
   const persistence = await openPersistence()
-  const preloaded = persistence ? { model: { ...initialModel, ...persistence.loaded.data } } : undefined
-  const store = createStore(reducer, preloaded, applyMiddleware(ReduxThunk))
+  const store = makeStore(persistence ? { model: persistence.loaded.data } : undefined)
+  persistSettings(store)
 
   if (persistence) {
     const persist = createModelPersister(persistence.db, persistence.loaded.saved)
