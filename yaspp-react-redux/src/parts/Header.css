@@ -5,3 +5,9 @@ header > p {
 header {
   background-color: #f8f9fa;
 }
+
+/* Season dropdown / main menu must open above the sticky matchday bar (z-index 1020) */
+header {
+  position: relative;
+  z-index: 1030;
+}

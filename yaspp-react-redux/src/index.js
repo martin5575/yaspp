@@ -1,4 +1,5 @@
 import 'bootstrap/dist/css/bootstrap.min.css';
+import './index.css'
 import * as React from 'react'
 import { Provider } from 'react-redux'
 import { createRoot } from 'react-dom/client'
