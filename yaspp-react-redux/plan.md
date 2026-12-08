@@ -206,6 +206,7 @@ The WM26 OpenLigaDB data contains all 8 rounds (3 group + R32 + R16 + QF + SF + 
 ## 14. V2.3 Erklärung & Tabelle ✅
 
 - **„Warum?“** ist der erste Tab der Spieldetails (`parts/MatchDetailsWhy.jsx`, `model/explain.ts`): Tore pro Spiel in Saison und Vorsaison, Anteil der Vorsaison, Form der letzten N Spiele, daraus Angriff und Abwehr beider Teams, Heim- bzw. Gastgebervorteil, erwartete Tore λ, Dixon-Coles-Effekt aufs Unentschieden und warum der Tipp die meisten Punkte bringt. Ein Test stellt sicher, dass die Zerlegung genau die λ von `calcStats` ergibt.
+- **Warum-Tab freundlicher** (nachträglich in V2.4): oben die erwarteten Tore groß, der Tipp als Badge mit erwarteten Punkten, ein Balken für Sieg/Remis/Niederlage, „Kräfte im Vergleich“ (Angriff, Abwehr, Form) mit Wörtern wie *stark*, *sicher*, *im Aufwind* gemessen am Ligaschnitt, Heimvorteil und Vorsaison-Anteil in Sätzen. Die vollständige Rechnung ist unter „Rechnung im Detail“ eingeklappt.
 - **Saisonprognose in der Tabelle**: zuschaltbare Spalten „1.“, CL bzw. Aufstieg und Abstieg (aus den Tabellenzonen der Liga), simuliert im Worker mit den dyn-Standardwerten (5 000 Pfade, ≈ 1 s). Ergebnisse werden je Datenstand zwischengespeichert; der Schalter wird in den Einstellungen gespeichert.
 - **Code-Splitting und Bundle**: Agenten, Simulator, Einzelspiel, Spieldetails, Turniertabelle, Speicher- und Agenten-Info-Ansicht laden erst bei Bedarf. moment.js ist durch `utils/dates.ts` (Intl) ersetzt (aus V2.4 vorgezogen, ≈ 120 KB), FontAwesome durch eine eigene `Icon`-Komponente mit denselben Icon-Daten (≈ 40 KB, die `defaultProps`-Warnung ist weg), die reactstrap-Dropdowns durch `components/Dropdown.jsx` ohne Popper (≈ 30 KB), lodash im Hauptpfad durch eigene Zeilen. **Haupt-Bundle: 287 KB (90 KB gzip), vorher 729 KB** – Ziel < 300 KB erreicht.
 
@@ -216,6 +217,7 @@ The WM26 OpenLigaDB data contains all 8 rounds (3 group + R32 + R16 + QF + SF + 
 - **Abhängigkeiten raus**: ramda, redux, redux-thunk, axios (war ungenutzt), moment, @popperjs/core (kommt über reactstrap).
 - **`research/README.md`**: was in `research/` liegt, welche Skripte die Presets erzeugen und wie man sie startet. Die WM-Skripte heißen `.cjs` (das Projekt ist ESM), der feste Ausgabepfad in `fetch-wc26-data.cjs` ist relativ zum Skript.
 - Haupt-Bundle 294 KB (94 KB gzip), 106 Tests.
+- **Repo aufgeräumt**: Der alte Ordner `analysis/` (Abruf- und ML-Skripte von 2024, Quelle aller 38 Dependabot-Warnungen) ist gelöscht; vorher wurden axios und lodash dort aktualisiert. Dependabot meldet 0 offene Warnungen.
 
 ## 16. V2.5 Modellgüte ✅
 
