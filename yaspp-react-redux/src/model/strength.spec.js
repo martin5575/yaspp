@@ -5,6 +5,8 @@ import {
   aggregateSeasonInfo,
   calcStats,
   venueFactor,
+  dynLambda,
+  applyPrior,
   Dynamic,
 } from '.'
 
@@ -38,6 +40,9 @@ describe('simulator and match prediction use the same strengths', () => {
     ['with preset', { preset }],
     ['without preset', {}],
     ['other α / N', { preset, alpha: 0.6, recentN: 2 }],
+    ['shrink', { preset, shrink: 0.7 }],
+    ['shrink + preset shrink', { preset, shrink: 0.6, presetShrink: 0.8 }],
+    ['shrink without preset', { shrink: 0.7 }],
   ]
   for (const [name, opts] of cases) {
     test(name, () => {
@@ -54,14 +59,14 @@ describe('simulator and match prediction use the same strengths', () => {
 })
 
 test('team ids as strings match numeric match ids', () => {
-  const s = simulationStrengths(season, ['1', '2'], { alpha: 0 })
+  const s = simulationStrengths(season, ['1', '2'], { alpha: 0, shrink: 1 })
   // league avg 17 goals / 16 team games; team 1: 7 goals in 4 games
   expect(s.leagueAvg).toBeCloseTo(17 / 16, 10)
   expect(s.teamParams['1'].attack).toBeCloseTo(7 / 4 / (17 / 16), 10)
 })
 
 test('teams without games start from the preset, unknown ones from 1.0', () => {
-  const s = simulationStrengths([], ['1', '9'], { preset: { ...preset, promotedTeamTemplate: null } })
+  const s = simulationStrengths([], ['1', '9'], { preset: { ...preset, promotedTeamTemplate: null }, shrink: 1 })
   expect(s.leagueAvg).toBe(1.5)
   expect(s.teamParams['1'].attack).toBeCloseTo(1.4, 10)
   expect(s.teamParams['1'].defense).toBeCloseTo(0.7, 10)
@@ -101,4 +106,37 @@ test('groups ordered by first kickoff', () => {
     { teamHomeId: 1, teamAwayId: 2, matchDateTime: '2026-06-12T18:00' },
   ]
   expect(orderGroupsByKickoff([['1', '2'], ['5', '6']], gs)).toEqual([['5', '6'], ['1', '2']])
+})
+
+describe('dynLambda', () => {
+  const home = { attack: 2.0, defense: 0.8 }
+  const away = { attack: 1.0, defense: 1.25 }
+  test('shrink 1: attack × opponent defense × venue', () => {
+    const l = dynLambda(home, away, 1.5, 1.1, { shrink: 1 })
+    expect(l.home).toBeCloseTo(2.0 * 1.25 * 1.1, 10)
+    expect(l.away).toBeCloseTo((1.0 * 0.8) / 1.1, 10)
+  })
+  test('shrink < 1 pulls both teams towards the league average', () => {
+    const l = dynLambda(home, away, 1.5, 1, { shrink: 0.5 })
+    expect(l.home).toBeCloseTo(1.5 * Math.sqrt(2.0 / 1.5) * Math.sqrt(1.25), 10)
+    expect(l.home).toBeLessThan(2.0 * 1.25)
+    expect(l.away).toBeGreaterThan(1.0 * 0.8)
+  })
+  test('shrink 0: league average for everyone', () => {
+    const l = dynLambda(home, away, 1.5, 1.2, { shrink: 0 })
+    expect(l.home).toBeCloseTo(1.5 * 1.2, 10)
+    expect(l.away).toBeCloseTo(1.5 / 1.2, 10)
+  })
+  test('without defense factor only the attack counts', () => {
+    const l = dynLambda(home, away, 1.5, 1, { useDefenseFactor: false, shrink: 0.5 })
+    expect(l.home).toBeCloseTo(1.5 * Math.sqrt(2.0 / 1.5), 10)
+  })
+})
+
+test('preset shrink regresses last season towards the average', () => {
+  const full = applyPrior(undefined, 1, preset, 10)
+  const half = applyPrior(undefined, 1, preset, 10, null, 0.5)
+  expect(full.tgf / full.tm).toBeCloseTo(1.4 * 1.5, 10)
+  expect(half.tgf / half.tm).toBeCloseTo(Math.sqrt(1.4) * 1.5, 10)
+  expect(half.tdf).toBeCloseTo(Math.sqrt(0.7), 10)
 })

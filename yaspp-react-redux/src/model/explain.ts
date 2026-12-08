@@ -2,12 +2,14 @@
 // pieces that make up the expected goals λ. Uses the same functions as
 // calcStats, so the numbers add up to what the match list shows.
 import type { Match, OutcomeProbs, Preset, TeamId } from './types.ts'
-import { sameTeam, kickoff, goals } from './types.ts'
+import { sameTeam, kickoff, goals, hasResult } from './types.ts'
 import type { TeamSeasonInfo } from './seasonStats.ts'
 import { getParams, Dynamic } from './models.ts'
 import {
   applyPrior,
+  dynLambda,
   dynRating,
+  getLeagueAvg,
   getPresetEntry,
   getVenue,
   presetKey,
@@ -15,6 +17,8 @@ import {
   DEFAULT_PRIOR_WEIGHT,
   DEFAULT_ALPHA,
   DEFAULT_RECENT_N,
+  DEFAULT_SHRINK,
+  DEFAULT_PRESET_SHRINK,
 } from './strength.ts'
 import { calcResultProbs, calcWinLossTieProbs, calcTieProbs, DEFAULT_RHO } from './probs.ts'
 import type { PredictParams } from './predict.ts'
@@ -48,13 +52,20 @@ export interface DynExplanation {
   recentN: number
   priorWeight: number
   useDefenseFactor: boolean
+  // exponent pulling the ratings towards the league average (1 = none)
+  shrink: number
+  presetShrink: number
   home: TeamExplanation
   away: TeamExplanation
   venue: { kind: VenueKind; factor: number }
-  // λ = attack · defense(opponent) · venue factor (away: ÷ venue factor)
+  // attack · defense(opponent), before shrink and venue
+  raw: { home: number; away: number }
+  // after pulling towards the league average (= raw when shrink is 1)
+  damped: { home: number; away: number }
+  // λ = damped · venue factor (away: ÷ venue factor)
   lambda: { home: number; away: number }
   probs: OutcomeProbs
-  // goals per team and game in the league (preset, else this season, else 1.3)
+  // goals per team and game in the league so far (preset before the first game)
   leagueRate: number
   dixonColes: { rho: number; tie: number; tieWithout: number }
 }
@@ -68,9 +79,10 @@ function explainTeam(
   preset: Preset | null | undefined,
   k: number,
   alpha: number,
-  recentN: number
+  recentN: number,
+  presetShrink: number
 ): TeamExplanation | null {
-  const withPrior = applyPrior(raw, teamId, preset, k)
+  const withPrior = applyPrior(raw, teamId, preset, k, null, presetShrink)
   const rating = dynRating(withPrior, teamId, previousMatchs, { alpha, recentN })
   if (!withPrior || !rating) return null
   const entry = getPresetEntry(preset, raw?.team ?? teamId)
@@ -87,7 +99,7 @@ function explainTeam(
   return {
     played,
     seasonRate: raw ? rate(raw.tgf, raw.tm) : null,
-    presetRate: hasPreset ? entry!.attack * L! : null,
+    presetRate: hasPreset ? entry!.attack ** presetShrink * L! : null,
     presetShare: hasPreset ? k / (played + k) : 0,
     longTermRate: withPrior.tgf / withPrior.tm,
     formRate: recent.length
@@ -97,15 +109,8 @@ function explainTeam(
     attack: rating.attack,
     defense: rating.defense,
     seasonDefense: raw?.tdf ?? null,
-    presetDefense: hasPreset ? entry!.defense : null,
+    presetDefense: hasPreset ? entry!.defense ** presetShrink : null,
   }
-}
-
-function leagueRate(seasonInfo: TeamSeasonInfo[], preset: Preset | null | undefined): number {
-  if (preset?.leagueAvg) return preset.leagueAvg
-  const gf = seasonInfo.reduce((s, x) => s + x.tgf, 0)
-  const n = seasonInfo.reduce((s, x) => s + x.tm, 0)
-  return n > 0 ? gf / n : 1.3
 }
 
 // null when dyn has no prediction for the match (neither games nor preset)
@@ -122,11 +127,13 @@ export function explainDyn(
   const alpha = p.alpha ?? DEFAULT_ALPHA
   const recentN = p.recentN ?? DEFAULT_RECENT_N
   const useDefenseFactor = p.useDefenseFactor ?? true
+  const shrink = p.shrink ?? DEFAULT_SHRINK
+  const presetShrink = p.presetShrink ?? DEFAULT_PRESET_SHRINK
   const prev = previousMatchs || []
   const rawHome = seasonInfo.find((x) => sameTeam(x.team, teamHomeId))
   const rawAway = seasonInfo.find((x) => sameTeam(x.team, teamAwayId))
-  const home = explainTeam(rawHome, teamHomeId, prev, preset, k, alpha, recentN)
-  const away = explainTeam(rawAway, teamAwayId, prev, preset, k, alpha, recentN)
+  const home = explainTeam(rawHome, teamHomeId, prev, preset, k, alpha, recentN, presetShrink)
+  const away = explainTeam(rawAway, teamAwayId, prev, preset, k, alpha, recentN, presetShrink)
   if (!home || !away) return null
 
   const venue = getVenue(preset, prev)
@@ -141,21 +148,27 @@ export function explainDyn(
         ? 'host-away'
         : 'neutral'
 
-  const lambda = {
-    home: (useDefenseFactor && away.defense ? home.attack * away.defense : home.attack) * factor,
-    away: (useDefenseFactor && home.defense ? away.attack * home.defense : away.attack) / factor,
-  }
+  // same league average as calcStats / simulationStrengths
+  const leagueAvg = getLeagueAvg(prev.filter(hasResult), preset?.leagueAvg ?? 1.3)
+  const opts = { useDefenseFactor, shrink }
+  const raw = dynLambda(home, away, leagueAvg, 1, { useDefenseFactor, shrink: 1 })
+  const damped = dynLambda(home, away, leagueAvg, 1, opts)
+  const lambda = dynLambda(home, away, leagueAvg, factor, opts)
   return {
     alpha,
     recentN,
     priorWeight: k,
     useDefenseFactor,
+    shrink,
+    presetShrink,
     home,
     away,
     venue: { kind, factor },
+    raw,
+    damped,
     lambda,
     probs: calcWinLossTieProbs(lambda.home, lambda.away),
-    leagueRate: leagueRate(seasonInfo, preset),
+    leagueRate: leagueAvg,
     dixonColes: {
       rho: DEFAULT_RHO,
       tie: calcTieProbs(calcResultProbs(lambda.home, lambda.away)),

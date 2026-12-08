@@ -69,10 +69,11 @@ function Table(props) {
   const outlookKey = [
     league, year, seasonMatches.length, finished.length,
     finished.reduce((s, m) => (m.lastUpdate > s ? m.lastUpdate : s), ''),
-    preset ? 'p' : '-', dynParams?.alpha, dynParams?.recentN,
+    preset ? 'p' : '-', dynParams?.alpha, dynParams?.recentN, dynParams?.shrink, dynParams?.presetShrink,
   ].join('|')
   const outlook = useSeasonOutlook(showOutlook, outlookKey, seasonMatches, {
-    preset, alpha: dynParams?.alpha, recentN: dynParams?.recentN, teams,
+    preset, alpha: dynParams?.alpha, recentN: dynParams?.recentN,
+    shrink: dynParams?.shrink, presetShrink: dynParams?.presetShrink, teams,
   })
   const outlookCols = outlookColumns(zones, table.length)
   const showCols = showOutlook && outlook.status === 'done'

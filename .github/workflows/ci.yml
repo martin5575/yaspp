@@ -23,9 +23,13 @@ jobs:
       - run: npm ci
       - name: Typecheck (model core)
         run: npm run typecheck
-      - name: Unit tests
-        run: npm test
-      - name: Backtest (dyn must not get worse)
+      - name: Unit tests (model coverage ≥ 90 %)
+        run: npm run test:coverage
+      - name: Backtest (dyn must not get worse in log-loss, points, calibration)
         run: npm run backtest
+      - name: Simulator run time
+        run: npm run bench
+        env:
+          BENCH_BUDGET_MS: '4000'
       - name: Build
         run: npm run build

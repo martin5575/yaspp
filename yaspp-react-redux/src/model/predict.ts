@@ -1,10 +1,10 @@
 // Expected goals of a match for each model, computed only from the data
 // before the match (walk-forward).
 import type { ExpectedGoals, Match, Preset, TeamId } from './types.ts'
-import { sameTeam } from './types.ts'
+import { hasResult, sameTeam } from './types.ts'
 import type { TeamSeasonInfo } from './seasonStats.ts'
 import * as models from './models.ts'
-import { applyPrior, DEFAULT_PRIOR_WEIGHT, dynRating, getHomeFactor } from './strength.ts'
+import { applyPrior, DEFAULT_PRIOR_WEIGHT, dynLambda, dynRating, getHomeFactor, getLeagueAvg } from './strength.ts'
 
 type Info = TeamSeasonInfo | undefined
 
@@ -15,9 +15,9 @@ const getDynAvg = (
   params: models.ModelParams,
   teamHomeId: TeamId,
   teamAwayId: TeamId,
-  homeFactor: number
+  homeFactor: number,
+  leagueAvg: number
 ): ExpectedGoals => {
-  const { useDefenseFactor = true } = params
   // infoHome / infoAway already contain the preset prior (see applyPrior), so
   // teams without any game in this season still get a long-term value.
   const home = dynRating(infoHome, teamHomeId, previousMatchs, params)
@@ -27,10 +27,7 @@ const getDynAvg = (
     return { home: lt(infoHome), away: lt(infoAway) }
   }
   // Ratings are neutral rates; the venue effect is applied via homeFactor.
-  return {
-    home: (useDefenseFactor && away.defense ? home.attack * away.defense : home.attack) * homeFactor,
-    away: (useDefenseFactor && home.defense ? away.attack * home.defense : away.attack) / homeFactor,
-  }
+  return dynLambda(home, away, leagueAvg, homeFactor, params)
 }
 
 const getHG_AG_AVG = (infoHome: Info, infoAway: Info): ExpectedGoals => ({
@@ -67,7 +64,8 @@ const getStats = (
   params: models.ModelParams,
   teamHomeId: TeamId,
   teamAwayId: TeamId,
-  homeFactor: number
+  homeFactor: number,
+  leagueAvg: number
 ): ExpectedGoals => {
   switch (statsType) {
     case models.HomeGoalsVsAwayGoalsWithDefenseFactor:
@@ -79,7 +77,7 @@ const getStats = (
     case models.TotalGoalsVsTotalGoals:
       return getTG_TG_AVG(infoHome, infoAway)
     case models.Dynamic:
-      return getDynAvg(infoHome, infoAway, previousMatchs, params, teamHomeId, teamAwayId, homeFactor)
+      return getDynAvg(infoHome, infoAway, previousMatchs, params, teamHomeId, teamAwayId, homeFactor, leagueAvg)
     case models.TwoToOne:
       return { home: 2, away: 1, isFixed: true }
     case models.OneToZero:
@@ -119,11 +117,14 @@ export const calcStats = (
   const rawAway = seasonInfo.find((x) => sameTeam(x.team, teamAwayId))
   // Fixed models (2:1, p-p, …) work on the real table, not on goal rates
   const isFixed = models.isFixedModel(statsType)
-  const infoHome = isFixed ? rawHome : applyPrior(rawHome, teamHomeId, preset, priorWeight)
-  const infoAway = isFixed ? rawAway : applyPrior(rawAway, teamAwayId, preset, priorWeight)
-  const prev = previousMatchs || []
-  const homeFactor = getHomeFactor(preset, prev, teamHomeId, teamAwayId)
   // dyn tuning params (alpha, recentN, …) fall back to the model defaults
   const modelParams = { ...(models.getParams(statsType) || {}), ...resolvedParams }
-  return getStats(infoHome, infoAway, statsType, prev, modelParams, teamHomeId, teamAwayId, homeFactor)
+  const presetShrink = statsType === models.Dynamic ? modelParams.presetShrink : undefined
+  const infoHome = isFixed ? rawHome : applyPrior(rawHome, teamHomeId, preset, priorWeight, null, presetShrink)
+  const infoAway = isFixed ? rawAway : applyPrior(rawAway, teamAwayId, preset, priorWeight, null, presetShrink)
+  const prev = previousMatchs || []
+  const homeFactor = getHomeFactor(preset, prev, teamHomeId, teamAwayId)
+  // same league average as simulationStrengths, so simulator and prediction agree
+  const leagueAvg = statsType === models.Dynamic ? getLeagueAvg(prev.filter(hasResult), preset?.leagueAvg ?? 1.3) : 1
+  return getStats(infoHome, infoAway, statsType, prev, modelParams, teamHomeId, teamAwayId, homeFactor, leagueAvg)
 }

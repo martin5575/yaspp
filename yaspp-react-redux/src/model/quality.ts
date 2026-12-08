@@ -27,7 +27,8 @@ export interface QualityResult {
   brier: number | null
   hitRate: number | null
   points: number
-  calibration: { predicted: number; observed: number; n: number }[]
+  // bin: index of the 10-% probability range (0 = 0–10 %, …)
+  calibration: { bin: number; predicted: number; observed: number; n: number }[]
 }
 
 const emptyAcc = (): Acc => ({
@@ -64,8 +65,8 @@ const finish = (acc: Acc): QualityResult => ({
   hitRate: acc.n ? acc.hits / acc.n : null,
   points: acc.points,
   calibration: acc.bins
-    .filter((b) => b.n > 0)
-    .map((b) => ({ predicted: b.sumP / b.n, observed: b.hits / b.n, n: b.n })),
+    .map((b, bin) => ({ bin, predicted: b.n ? b.sumP / b.n : 0, observed: b.n ? b.hits / b.n : 0, n: b.n }))
+    .filter((b) => b.n > 0),
 })
 
 // Forecast quality of every agent over a season, walk-forward: each matchday

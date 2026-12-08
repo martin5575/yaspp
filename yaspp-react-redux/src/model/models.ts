@@ -1,10 +1,16 @@
 // Prediction models ("agents"). Every model turns the data before a match
 // into expected goals (see predict.ts).
+import { DEFAULT_SHRINK, DEFAULT_PRESET_SHRINK } from './strength.ts'
 
 export interface ModelParams {
   alpha?: number
   recentN?: number
   useDefenseFactor?: boolean
+  // dyn: exponent on the team ratings relative to the league average
+  // (1 = as measured, < 1 = pulled towards the average; see dynLambda)
+  shrink?: number
+  // dyn: exponent on the preset ratings (1 = last season as is, < 1 = regressed towards the average)
+  presetShrink?: number
 }
 
 export interface ModelDefinition {
@@ -63,11 +69,13 @@ const definitions: ModelDefinition[] = [
     {
         key: Dynamic,
         short: "dyn",
-        description: "Kombiniert den Saisondurchschnitt mit der aktuellen Form (gleitender Durchschnitt der letzten N Spiele). α gewichtet die Formstärke gegenüber dem Langzeitdurchschnitt. Zusätzlich werden die Defensivstärke des Gegners und der Heimvorteil berücksichtigt (bei Turnieren nur für Gastgeber).",
+        description: "Kombiniert den Saisondurchschnitt mit der aktuellen Form (gleitender Durchschnitt der letzten N Spiele). α gewichtet die Formstärke gegenüber dem Langzeitdurchschnitt. Zusätzlich werden die Defensivstärke des Gegners und der Heimvorteil berücksichtigt (bei Turnieren nur für Gastgeber). Die Stärken werden leicht zum Ligaschnitt hin gedämpft, weil einzelne Ergebnisse oft Zufall sind; so passen die Wahrscheinlichkeiten besser zur Wirklichkeit.",
         params: {
             alpha: 0.35,
             recentN: 6,
-            useDefenseFactor: true
+            useDefenseFactor: true,
+            shrink: DEFAULT_SHRINK,
+            presetShrink: DEFAULT_PRESET_SHRINK
         }
     },
     {

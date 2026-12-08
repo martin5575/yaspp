@@ -105,21 +105,25 @@ export const getHomeFactor = (
 // k = 10 from a backtest over BL1+BL2 2016–2025 (k = 3/6/10/15/20): best
 // Kicktipp points for dyn, log-loss gains flatten out beyond 10.
 export const DEFAULT_PRIOR_WEIGHT = 10
+// Exponent on the preset ratings: last season's strengths regressed towards
+// the league average (1 = taken as they are).
+export const DEFAULT_PRESET_SHRINK = 1
 
 export const applyPrior = (
   info: TeamSeasonInfo | undefined,
   teamId: TeamId,
   preset: Preset | null | undefined,
   priorWeight = DEFAULT_PRIOR_WEIGHT,
-  team?: { shortName?: string } | null
+  team?: { shortName?: string } | null,
+  presetShrink = DEFAULT_PRESET_SHRINK
 ): TeamSeasonInfo | undefined => {
   const entry = getPresetEntry(preset, info?.team ?? teamId, team)
   const L = preset?.leagueAvg
   const k = priorWeight
   if (!entry || !L || !(k > 0)) return info
   const ha = isTournament(preset) ? 1 : (preset!.homeAdvantage ?? DEFAULT_HOME_ADVANTAGE)
-  const a = entry.attack
-  const d = entry.defense
+  const a = entry.attack ** presetShrink
+  const d = entry.defense ** presetShrink
   const kh = k / 2
 
   const base: TeamSeasonInfo = {
@@ -152,6 +156,13 @@ export const applyPrior = (
 
 export const DEFAULT_ALPHA = 0.35
 export const DEFAULT_RECENT_N = 6
+// Exponent on the ratings relative to the league average (1 = as measured).
+// Measured ratings spread wider than the true strengths (noise), so values
+// below 1 pull the expected goals towards the average. Backtest BL1+BL2
+// 2016–2025 (scripts/tune.ts, plan.md §16): 0.7 is best for log-loss and
+// calibration, but Kicktipp points drop slightly; 0.9 keeps the points
+// (1.261) and still cuts log-loss from 1.0442 to 1.0381.
+export const DEFAULT_SHRINK = 0.9
 
 export interface DynOptions {
   alpha?: number
@@ -180,6 +191,25 @@ export const dynRating = (
     ? recent.reduce((s, m) => s + goals(sameTeam(m.teamHomeId, id) ? m.fullTimeHome : m.fullTimeAway), 0) / recent.length
     : longTerm
   return { attack: (1 - alpha) * longTerm + alpha * form, defense: info.tdf || null }
+}
+
+// Expected goals of a match from the two dyn ratings:
+//   λ_home = L · (attack_home / L)^s · defense_away^s · venue
+//   λ_away = L · (attack_away / L)^s · defense_home^s / venue
+// L = league average goals per team and game, s = shrink. With s = 1 this is
+// attack · defense · venue.
+export const dynLambda = (
+  home: { attack: number; defense: number | null },
+  away: { attack: number; defense: number | null },
+  leagueAvg: number,
+  homeFactor: number,
+  { useDefenseFactor = true, shrink = DEFAULT_SHRINK }: { useDefenseFactor?: boolean; shrink?: number } = {}
+): { home: number; away: number } => {
+  const rel = (attack: number, defense: number | null) =>
+    shrink === 1
+      ? attack * (useDefenseFactor && defense ? defense : 1)
+      : leagueAvg * (attack / leagueAvg) ** shrink * (useDefenseFactor && defense ? defense : 1) ** shrink
+  return { home: rel(home.attack, away.defense) * homeFactor, away: rel(away.attack, home.defense) / homeFactor }
 }
 
 // ── Strengths for the simulator ────────────────────────────────────────────
@@ -214,11 +244,15 @@ export const simulationStrengths = (
     alpha,
     recentN,
     useDefenseFactor = true,
+    shrink = DEFAULT_SHRINK,
+    presetShrink = DEFAULT_PRESET_SHRINK,
     teams = {},
   }: DynOptions & {
     preset?: Preset | null
     priorWeight?: number
     useDefenseFactor?: boolean
+    shrink?: number
+    presetShrink?: number
     teams?: Record<string, { shortName?: string }>
   } = {}
 ): SimulationStrengths => {
@@ -229,10 +263,10 @@ export const simulationStrengths = (
   const teamParams: Record<string, TeamStrength> = {}
   for (const id of teamIds) {
     const raw = seasonInfo.find((x) => sameTeam(x.team, id))
-    const info = applyPrior(raw, id, preset, k, teams[String(id)])
+    const info = applyPrior(raw, id, preset, k, teams[String(id)], presetShrink)
     const r = dynRating(info, id, played, { alpha, recentN })
     teamParams[String(id)] = r
-      ? { attack: r.attack / leagueAvg, defense: useDefenseFactor && r.defense ? r.defense : 1 }
+      ? { attack: (r.attack / leagueAvg) ** shrink, defense: (useDefenseFactor && r.defense ? r.defense : 1) ** shrink }
       : { attack: 1, defense: 1 }
   }
   const venue = getVenue(preset, played)

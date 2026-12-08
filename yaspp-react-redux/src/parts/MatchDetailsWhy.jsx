@@ -103,6 +103,7 @@ export function MatchDetailsWhy({ teams, match, seasonInfo, previousMatchs, para
   const tipp = advice?.tipp
   const pExact = tipp ? matrix[tipp.fullTimeHome]?.[tipp.fullTimeAway] : null
   const defenseTerm = (d) => (ex.useDefenseFactor && d ? ` × Abwehr ${num(d)}` : '')
+  const damped = ex.shrink !== 1
   const played = Math.min(home.played, away.played)
   const presetShare = Math.max(home.presetShare, away.presetShare)
 
@@ -167,6 +168,12 @@ export function MatchDetailsWhy({ teams, match, seasonInfo, previousMatchs, para
               : `Nach ${played} Spielen zählt die Vorsaison noch zu etwa ${pct(presetShare)}.`}
           </li>
         )}
+        {damped && (
+          <li>
+            <span className="why-icon" aria-hidden>🎯</span>
+            Die Stärken sind etwas zum Ligaschnitt hin gezogen: Einzelne Ergebnisse sind oft Zufall, so werden die Prozente realistischer.
+          </li>
+        )}
         <li>
           <span className="why-icon" aria-hidden>⚖️</span>
           Unentschieden sind im Fußball etwas häufiger, als die reinen Torerwartungen sagen ({pct(ex.dixonColes.tie)} statt{' '}
@@ -224,12 +231,20 @@ export function MatchDetailsWhy({ teams, match, seasonInfo, previousMatchs, para
         <ul className="why-steps">
           <li>
             <strong>{homeName}:</strong> Angriff {num(home.attack)}{defenseTerm(away.defense)} (Gegner)
+            {damped && <> = {num(ex.raw.home)}, gedämpft {num(ex.damped.home)}</>}
             {venue.factor !== 1 && <> × {num(venue.factor)}</>} = <strong>{num(lambda.home)}</strong> Tore
           </li>
           <li>
             <strong>{awayName}:</strong> Angriff {num(away.attack)}{defenseTerm(home.defense)} (Gegner)
+            {damped && <> = {num(ex.raw.away)}, gedämpft {num(ex.damped.away)}</>}
             {venue.factor !== 1 && <> ÷ {num(venue.factor)}</>} = <strong>{num(lambda.away)}</strong> Tore
           </li>
+          {damped && (
+            <li>
+              Dämpfung: L × (Wert / L)<sup>{num(ex.shrink)}</sup> mit Ligaschnitt L = {num(ex.leagueRate)} Tore. Einzelne Ergebnisse
+              sind oft Zufall; ohne Dämpfung wären die Prognosen zu sicher (siehe Modellgüte).
+            </li>
+          )}
           <li>Dixon-Coles-Korrektur ρ = {num(ex.dixonColes.rho, 3)}</li>
         </ul>
       </details>

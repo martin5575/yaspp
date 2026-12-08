@@ -20,13 +20,17 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
     "typecheck": "tsc -p .",
     "backtest": "node scripts/backtest.ts",
-    "check": "npm run typecheck && npm test && npm run backtest"
+    "tune": "node scripts/tune.ts",
+    "bench": "node scripts/bench-simulation.ts",
+    "check": "npm run typecheck && npm run test:coverage && npm run backtest && npm run bench"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
     "@vitejs/plugin-react": "^6.3.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "fake-indexeddb": "^6.2.9",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",

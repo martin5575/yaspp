@@ -25,6 +25,8 @@ describe('explanation adds up to the dyn prediction', () => {
     ['no preset', season, {}],
     ['other α / N', season, { preset, alpha: 0.7, recentN: 2 }],
     ['tournament host', season, { preset: tournamentPreset }],
+    ['shrink', season, { preset, shrink: 0.7, presetShrink: 0.8 }],
+    ['shrink, matchday 1', [], { preset, shrink: 0.5 }],
   ]
   for (const [name, prev, params] of cases) {
     test(name, () => {

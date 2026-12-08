@@ -352,6 +352,8 @@ export interface OutlookOptions {
   preset?: Preset | null
   alpha?: number
   recentN?: number
+  shrink?: number
+  presetShrink?: number
   teams?: Record<string, { shortName?: string }>
   nPaths?: number
 }
@@ -366,6 +368,8 @@ export function leagueOutlookInput(seasonMatches: Match[], opts: OutlookOptions 
     preset: opts.preset,
     alpha: opts.alpha,
     recentN: opts.recentN,
+    shrink: opts.shrink,
+    presetShrink: opts.presetShrink,
     teams: opts.teams,
   })
   return {

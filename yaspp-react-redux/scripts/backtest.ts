@@ -1,151 +1,74 @@
 // Backtest of all prediction models over BL1 + BL2, walk-forward per matchday,
-// with the previous season as preset (the same way research/bl1/calibrate.py
-// builds public/data/*-params.json).
+// with the previous season as preset (see backtest-lib.ts).
 //
 //   npm run backtest            → table + check against scripts/backtest-baseline.json
 //   npm run backtest -- --update → write the current values as the new baseline
 //
-// Fails (exit 1) when dyn gets worse than the baseline. Data:
-// research/data/matches-bl.json (scripts/fetch-backtest-data.mjs).
+// Fails (exit 1) when dyn gets worse than the baseline in log-loss, Kicktipp
+// points or calibration. Data: research/data/matches-bl.json
+// (scripts/fetch-backtest-data.mjs).
 import { readFileSync, writeFileSync } from 'node:fs'
-import { computeModelQuality, getKeys, getShort, BASE_RATE, Dynamic } from '../src/model/index.ts'
-import type { Match, Preset, PresetEntry, QualityResult } from '../src/model/index.ts'
+import { getKeys, getShort, BASE_RATE, Dynamic } from '../src/model/index.ts'
+import { evaluate, FIRST_YEAR, LAST_YEAR, LEAGUES, TRAIN_YEARS, TEST_YEARS, CALIBRATION_MIN_N, type Summary } from './backtest-lib.ts'
 
-const FIRST_YEAR = 2016
-const LAST_YEAR = 2025
-const LEAGUES = ['bl1', 'bl2']
-const HIGHER: Record<string, string | undefined> = { bl2: 'bl1' }
+// Allowed slack before the check fails (the data is fixed, so this only
+// absorbs rounding and floating-point differences between platforms)
+const TOLERANCE = { logLoss: 0.0005, pointsPerMatch: 0.002, calibrationError: 0.002 }
+// Targets from zielbild-v2.md §6 (reported, not enforced)
+const TARGET = { logLoss: 1.04, pointsPerMatch: 1.27, calibrationError: 0.03 }
 
-// Allowed noise before the check fails
-const TOLERANCE = { logLoss: 0.0005, pointsPerMatch: 0.002 }
-
-type Row = [number, number, string, number, number, number, number]
-const data = JSON.parse(readFileSync(new URL('../research/data/matches-bl.json', import.meta.url), 'utf8')) as {
-  seasons: Record<string, Row[]>
-}
 const baselineUrl = new URL('./backtest-baseline.json', import.meta.url)
 
-const season = (league: string, year: number): Match[] => {
-  const rows = data.seasons[`${league}-${year}`]
-  if (!rows) throw new Error(`no data for ${league} ${year} – run scripts/fetch-backtest-data.mjs`)
-  return rows.map(([id, matchDayId, matchDateTime, teamHomeId, teamAwayId, fullTimeHome, fullTimeAway]) => ({
-    id, matchDayId, matchDateTime, teamHomeId, teamAwayId, fullTimeHome, fullTimeAway, isFinished: true, league, year,
-  }))
-}
-
-const teamsOf = (matchs: Match[]) => new Set(matchs.flatMap((m) => [String(m.teamHomeId), String(m.teamAwayId)]))
-
-const geoMean = (xs: number[]) => Math.exp(xs.reduce((s, x) => s + Math.log(Math.max(x, 1e-9)), 0) / xs.length)
-
-// Port of research/bl1/calibrate.py
-function buildPreset(league: string, year: number): Preset {
-  const source = season(league, year - 1)
-  const targetTeams = teamsOf(season(league, year))
-  const st: Record<string, { scored: number; conceded: number; games: number }> = {}
-  let homeGoals = 0
-  let awayGoals = 0
-  for (const m of source) {
-    const h = String(m.teamHomeId)
-    const a = String(m.teamAwayId)
-    const hg = Number(m.fullTimeHome)
-    const ag = Number(m.fullTimeAway)
-    for (const t of [h, a]) st[t] ??= { scored: 0, conceded: 0, games: 0 }
-    st[h].scored += hg; st[h].conceded += ag; st[h].games++
-    st[a].scored += ag; st[a].conceded += hg; st[a].games++
-    homeGoals += hg
-    awayGoals += ag
-  }
-  const leagueAvg = (homeGoals + awayGoals) / (2 * source.length)
-  const homeAdvantage = Math.sqrt(homeGoals / awayGoals)
-
-  const raw: Record<string, PresetEntry> = {}
-  for (const [t, s] of Object.entries(st)) {
-    raw[t] = { attack: s.scored / s.games / leagueAvg, defense: s.conceded / s.games / leagueAvg }
-  }
-  const gmA = geoMean(Object.values(raw).map((p) => p.attack))
-  const gmD = geoMean(Object.values(raw).map((p) => p.defense))
-  for (const p of Object.values(raw)) {
-    p.attack /= gmA
-    p.defense /= gmD
-  }
-  const mean = (ids: string[]): PresetEntry | null => {
-    const ps = ids.filter((t) => raw[t]).map((t) => raw[t])
-    if (!ps.length) return null
-    return { attack: ps.reduce((s, p) => s + p.attack, 0) / ps.length, defense: ps.reduce((s, p) => s + p.defense, 0) / ps.length }
-  }
-
-  const sourceTeams = new Set(Object.keys(st))
-  const left = [...sourceTeams].filter((t) => !targetTeams.has(t))
-  const higher = HIGHER[league]
-  const wentUp = higher ? left.filter((t) => teamsOf(season(higher, year)).has(t)) : []
-  const wentDown = left.filter((t) => !wentUp.includes(t))
-  const fromAbove = higher
-    ? [...targetTeams].filter((t) => !sourceTeams.has(t) && teamsOf(season(higher, year - 1)).has(t))
-    : []
-
-  const teams: Record<string, PresetEntry> = { ...raw }
-  const relegated = higher ? mean(wentUp) : null
-  if (relegated) for (const t of fromAbove) teams[t] = relegated
-  return {
-    league, targetYear: year, sourceYear: year - 1, leagueAvg, homeAdvantage,
-    promotedTeamTemplate: mean(wentDown), teams,
-  }
-}
-
-// ── Run ─────────────────────────────────────────────────────────────────────
-
-const agents = getKeys()
-const total: Record<string, { n: number; logLoss: number; brier: number; hits: number; points: number }> = {}
-for (const a of [...agents, BASE_RATE]) total[a] = { n: 0, logLoss: 0, brier: 0, hits: 0, points: 0 }
-
-const add = (a: string, q: QualityResult) => {
-  const t = total[a]
-  t.n += q.n
-  t.logLoss += (q.logLoss ?? 0) * q.n
-  t.brier += (q.brier ?? 0) * q.n
-  t.hits += (q.hitRate ?? 0) * q.n
-  t.points += q.points
-}
-
 const started = Date.now()
-for (const league of LEAGUES) {
-  for (let year = FIRST_YEAR; year <= LAST_YEAR; year++) {
-    const preset = buildPreset(league, year)
-    const q = computeModelQuality(season(league, year), agents, () => ({ preset }))
-    for (const [a, r] of Object.entries(q)) add(a, r)
-  }
-}
-
-const summary = Object.fromEntries(
-  Object.entries(total).map(([a, t]) => [
-    a,
-    {
-      n: t.n,
-      logLoss: +(t.logLoss / t.n).toFixed(4),
-      brier: +(t.brier / t.n).toFixed(4),
-      hitRate: +(t.hits / t.n).toFixed(4),
-      pointsPerMatch: a === BASE_RATE ? null : +(t.points / t.n).toFixed(4),
-    },
-  ])
-)
+const summary = evaluate(getKeys())
+const seconds = ((Date.now() - started) / 1000).toFixed(1)
 
 const pad = (s: string | number, n: number) => String(s).padStart(n)
-console.log(`Backtest ${LEAGUES.join('+').toUpperCase()} ${FIRST_YEAR}–${LAST_YEAR}, ${summary[Dynamic].n} matches (${((Date.now() - started) / 1000).toFixed(1)} s)\n`)
-console.log(`${'Modell'.padEnd(8)}${pad('Log-Loss', 10)}${pad('Brier', 8)}${pad('Treffer', 9)}${pad('Pkt/Sp', 8)}`)
+const pctPt = (x: number) => `${(x * 100).toFixed(1)} pp`
+console.log(`Backtest ${LEAGUES.join('+').toUpperCase()} ${FIRST_YEAR}–${LAST_YEAR}, ${summary[Dynamic].n} matches (${seconds} s)\n`)
+console.log(`${'Modell'.padEnd(8)}${pad('Log-Loss', 10)}${pad('Brier', 8)}${pad('Treffer', 9)}${pad('Pkt/Sp', 8)}${pad('Kalib.', 9)}`)
 for (const [a, s] of Object.entries(summary)) {
   const name = a === BASE_RATE ? 'Basis' : getShort(a)
   console.log(
-    `${name.padEnd(8)}${pad(s.logLoss.toFixed(4), 10)}${pad(s.brier.toFixed(4), 8)}${pad((s.hitRate * 100).toFixed(1) + ' %', 9)}${pad(s.pointsPerMatch?.toFixed(3) ?? '–', 8)}`
+    `${name.padEnd(8)}${pad(s.logLoss.toFixed(4), 10)}${pad(s.brier.toFixed(4), 8)}${pad((s.hitRate * 100).toFixed(1) + ' %', 9)}${pad(s.pointsPerMatch?.toFixed(3) ?? '–', 8)}${pad(pctPt(s.calibrationError), 9)}`
   )
 }
 
+const d = summary[Dynamic]
+console.log(`\nKalibrierung dyn (Bereiche mit ≥ ${CALIBRATION_MIN_N} Prognosen):`)
+for (const b of d.calibration) {
+  const mark = b.n < CALIBRATION_MIN_N ? '  (zu wenige)' : ''
+  console.log(`  ${pad(b.bin * 10, 3)}–${pad((b.bin + 1) * 10, 3)} %  vorhergesagt ${pad((b.predicted * 100).toFixed(1), 5)} %  eingetreten ${pad((b.observed * 100).toFixed(1), 5)} %  n = ${b.n}${mark}`)
+}
+
+const split = (years: number[]) => evaluate([Dynamic], { years })[Dynamic]
+const train = split(TRAIN_YEARS)
+const test = split(TEST_YEARS)
+const line = (label: string, s: Summary) =>
+  `  ${label.padEnd(22)}${pad(s.logLoss.toFixed(4), 8)}${pad(s.pointsPerMatch!.toFixed(3), 8)}${pad(pctPt(s.calibrationError), 9)}`
+console.log(`\ndyn nach Saisons${pad('Log-Loss', 16)}${pad('Pkt/Sp', 8)}${pad('Kalib.', 9)}`)
+console.log(line(`Training ${TRAIN_YEARS[0]}–${TRAIN_YEARS.at(-1)}`, train))
+console.log(line(`Prüfung ${TEST_YEARS[0]}–${TEST_YEARS.at(-1)}`, test))
+
+const target = (ok: boolean) => (ok ? '✓' : '✗')
+console.log(
+  `\nZiele V2: Log-Loss ≤ ${TARGET.logLoss} ${target(d.logLoss <= TARGET.logLoss)}, ` +
+    `Punkte ≥ ${TARGET.pointsPerMatch} ${target((d.pointsPerMatch ?? 0) >= TARGET.pointsPerMatch)}, ` +
+    `Kalibrierung ≤ ${pctPt(TARGET.calibrationError)} ${target(d.calibrationError <= TARGET.calibrationError)}`
+)
+
+const forBaseline = Object.fromEntries(Object.entries(summary).map(([a, { calibration, ...s }]) => [a, s]))
+
 if (process.argv.includes('--update')) {
-  writeFileSync(baselineUrl, JSON.stringify({ firstYear: FIRST_YEAR, lastYear: LAST_YEAR, leagues: LEAGUES, models: summary }, null, 2) + '\n')
+  writeFileSync(
+    baselineUrl,
+    JSON.stringify({ firstYear: FIRST_YEAR, lastYear: LAST_YEAR, leagues: LEAGUES, models: forBaseline }, null, 2) + '\n'
+  )
   console.log('\nBaseline updated.')
   process.exit(0)
 }
 
-let baseline: { models: Record<string, { logLoss: number; pointsPerMatch: number | null }> }
+let baseline: { models: Record<string, { logLoss: number; pointsPerMatch: number | null; calibrationError?: number }> }
 try {
   baseline = JSON.parse(readFileSync(baselineUrl, 'utf8'))
 } catch {
@@ -153,13 +76,17 @@ try {
   process.exit(1)
 }
 const b = baseline.models[Dynamic]
-const d = summary[Dynamic]
 const failures: string[] = []
 if (d.logLoss > b.logLoss + TOLERANCE.logLoss) failures.push(`log-loss ${d.logLoss} > baseline ${b.logLoss}`)
 if ((d.pointsPerMatch ?? 0) < (b.pointsPerMatch ?? 0) - TOLERANCE.pointsPerMatch)
   failures.push(`points/match ${d.pointsPerMatch} < baseline ${b.pointsPerMatch}`)
+if (b.calibrationError != null && d.calibrationError > b.calibrationError + TOLERANCE.calibrationError)
+  failures.push(`calibration error ${d.calibrationError} > baseline ${b.calibrationError}`)
 if (failures.length) {
   console.error(`\n✗ dyn got worse: ${failures.join(', ')}`)
   process.exit(1)
 }
-console.log(`\n✓ dyn: log-loss ${d.logLoss} (baseline ${b.logLoss}), points/match ${d.pointsPerMatch} (baseline ${b.pointsPerMatch})`)
+console.log(
+  `\n✓ dyn: log-loss ${d.logLoss} (baseline ${b.logLoss}), points/match ${d.pointsPerMatch} (baseline ${b.pointsPerMatch}), ` +
+    `calibration ${d.calibrationError} (baseline ${b.calibrationError ?? '–'})`
+)

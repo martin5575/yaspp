@@ -11,9 +11,13 @@ Zielbild: [zielbild-v2.md](zielbild-v2.md) · Feature-Historie: [plan.md](plan.m
 npm install
 npm start          # Dev-Server (Vite)
 npm test           # Unit-Tests (Vitest)
-npm run typecheck  # TypeScript-Prüfung des Modellkerns
+npm run test:coverage  # dazu Testabdeckung src/model (mindestens 90 %)
+npm run typecheck  # TypeScript-Prüfung
 npm run backtest   # Backtest BL1+BL2 2016–2025, schlägt fehl, wenn dyn schlechter wird
-npm run check      # alles drei
+                   # (Log-Loss, Punkte, Kalibrierung)
+npm run tune       # Parametersuche für dyn auf den Trainingssaisons 2016–2020
+npm run bench      # Laufzeit Simulator, 10 000 Pfade
+npm run check      # Typen, Tests mit Abdeckung, Backtest, Simulator-Zeit
 npm run build      # Produktions-Build nach build/
 ```
 
@@ -34,4 +38,4 @@ Deploy: Push auf `master` → GitHub Actions baut und veröffentlicht auf GitHub
 - `research/` – Kalibrierung der Presets (`public/data/*-params.json`), siehe `research/README.md`
 
 Nach einer abgeschlossenen Saison: `node scripts/fetch-backtest-data.mjs 2015 <jahr>`,
-Backtest-Jahre in `scripts/backtest.ts` anpassen, `npm run backtest -- --update`.
+Backtest-Jahre in `scripts/backtest-lib.ts` anpassen, `npm run backtest -- --update`.

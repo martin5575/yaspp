@@ -16,5 +16,12 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     include: ['src/**/*.spec.{js,jsx}', 'scripts/**/*.spec.js'],
+    // npm run test:coverage – model core must stay at ≥ 90 % (zielbild-v2.md §6)
+    coverage: {
+      provider: 'v8',
+      include: ['src/model/**/*.ts'],
+      reporter: ['text-summary'],
+      thresholds: { lines: 90, statements: 90, functions: 90 },
+    },
   },
 })

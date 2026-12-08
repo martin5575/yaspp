@@ -162,6 +162,7 @@ import {
   estimateHomeAdvantage,
   presetFitsSeason,
   DEFAULT_HOME_ADVANTAGE,
+  DEFAULT_SHRINK,
 } from '.'
 import { Dynamic, TotalGoalsVsTotalGoals, HomeGoalsVsAwayGoals, TotalPointsVsTotalPoints } from '.'
 
@@ -183,7 +184,7 @@ test('dyn: home advantage favours the home team for otherwise equal teams', () =
     { teamHomeId: 2, teamAwayId: 1, fullTimeHome: 1, fullTimeAway: 1, matchDayId: 2, league: 'bl1' },
   ]
   const info = aggregateSeasonInfo(ms)
-  const s = calcStats(info, 1, 2, Dynamic, ms, { preset: { homeAdvantage: 1.2 } })
+  const s = calcStats(info, 1, 2, Dynamic, ms, { preset: { homeAdvantage: 1.2 }, shrink: 1 })
   expect(s.home).toBeCloseTo(1.2, 6)
   expect(s.away).toBeCloseTo(1 / 1.2, 6)
 })
@@ -214,9 +215,14 @@ test('prior: matchday 1 uses the preset for all goal-based models', () => {
   expect(ha.home).toBeCloseTo(1.4 * 1.5 * 1.2, 6)
   expect(ha.away).toBeCloseTo(0.9 * 1.5 / 1.2, 6)
 
-  const dyn = calcStats([], 1, 2, Dynamic, [], { preset: leaguePreset })
+  const dyn = calcStats([], 1, 2, Dynamic, [], { preset: leaguePreset, shrink: 1 })
   expect(dyn.home).toBeCloseTo(1.4 * 1.5 * 1.1 * 1.2, 6)
   expect(dyn.away).toBeCloseTo(0.9 * 1.5 * 0.7 / 1.2, 6)
+
+  // default shrink pulls the ratings towards the league average (1.5)
+  const damped = calcStats([], 1, 2, Dynamic, [], { preset: leaguePreset })
+  expect(damped.home).toBeCloseTo(1.5 * (1.4 * 1.1) ** DEFAULT_SHRINK * 1.2, 6)
+  expect(damped.away).toBeCloseTo((1.5 * (0.9 * 0.7) ** DEFAULT_SHRINK) / 1.2, 6)
 })
 
 test('prior: unknown (promoted) team falls back to the template', () => {

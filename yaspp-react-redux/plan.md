@@ -216,3 +216,33 @@ The WM26 OpenLigaDB data contains all 8 rounds (3 group + R32 + R16 + QF + SF + 
 - **Abhängigkeiten raus**: ramda, redux, redux-thunk, axios (war ungenutzt), moment, @popperjs/core (kommt über reactstrap).
 - **`research/README.md`**: was in `research/` liegt, welche Skripte die Presets erzeugen und wie man sie startet. Die WM-Skripte heißen `.cjs` (das Projekt ist ESM), der feste Ausgabepfad in `fetch-wc26-data.cjs` ist relativ zum Skript.
 - Haupt-Bundle 294 KB (94 KB gzip), 106 Tests.
+
+## 16. V2.5 Modellgüte ✅
+
+- **Alle Ziele aus zielbild-v2.md §6 werden gemessen**:
+  - Der Backtest zeigt jetzt die Kalibrierung: die größte Abweichung über die 10-%-Bereiche mit mindestens 100 Prognosen.
+  - Er trennt die Saisons in Training (2016–2020) und Prüfung (2021–2025).
+  - Er schlägt fehl, wenn sich dyn bei Log-Loss, Punkten oder Kalibrierung verschlechtert.
+  - `npm run test:coverage` prüft, dass die Testabdeckung von `src/model` bei mindestens 90 % liegt; erreicht sind 96 %.
+  - `npm run bench` misst den Simulator: 10 000 Pfade für die Rückrunde der BL1 dauern ≈ 0,6 s am PC, geschätzt ≈ 2 s auf dem Handy.
+  - Die CI führt alle drei Prüfungen aus.
+- **Befund: dyn war zu selbstsicher.** Die Kalibrierung lag bei 11 Prozentpunkten: Sagte dyn 74 %, trat das Ergebnis nur in 63 % der Fälle ein. Die gemessenen Teamstärken streuen breiter als die wahren, weil einzelne Ergebnisse oft Zufall sind.
+- **Dämpfung** (`shrink` in `model/strength.ts`, `dynLambda`):
+  - Formel: λ = L · (Angriff / L)^s · Abwehr(Gegner)^s · Heimvorteil, mit L = Ligaschnitt.
+  - Prognose, Simulator, Saisonprognose und Warum-Tab rechnen alle damit; Tests sichern ab, dass sie übereinstimmen.
+  - Zusätzlich ist eine Dämpfung der Vorsaison (`presetShrink`) einstellbar. Sie bringt nichts und bleibt bei 1.
+- **Parametersuche** (`npm run tune`, nur auf den Trainingssaisons):
+
+  | s | Log-Loss | Pkt/Spiel | Kalibrierung |
+  |---|---|---|---|
+  | 1 (V2.4) | 1,0442 | 1,261 | 11,0 pp |
+  | **0,9 (neu)** | **1,0381** | **1,261** | **7,1 pp** |
+  | 0,8 | 1,0339 | 1,251 | 4,9 pp |
+  | 0,7 | 1,0317 | 1,250 | 2,1 pp |
+
+  Werte über BL1+BL2 2016–2025. Mit 0,7 sind Log-Loss und Kalibrierung am besten. Die Kicktipp-Punkte sinken dann um 0,011 ± 0,008 pro Spiel (gepaart, nicht signifikant). 0,9 ist der Kompromiss: Die Punkte bleiben gleich, und der Log-Loss erreicht das V2-Ziel ≤ 1,040.
+- Andere Parameter (Gewicht der Vorsaison k, Formanteil α, Formfenster N) bringen bei gedämpften Stärken nur noch ≈ 0,001 Log-Loss und bleiben deshalb unverändert.
+- **Offen:**
+  - Punkte ≥ 1,27: Keine der getesteten Varianten verbessert die Punkte verlässlich.
+  - Kalibrierung ≤ 3 pp: nur mit s ≈ 0,7 erreichbar.
+  - Ideen für später: gegnerbereinigte Stärken und ein eigener Heimvorteil je Team. Außerdem wird die Torzahl der Gäste leicht überschätzt (λ 1,37 statt 1,34 tatsächlich).
