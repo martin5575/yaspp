@@ -9,6 +9,8 @@ export const initialState = {
   matchDays: [],
   matchs: [],
   teamsByLeagueAndYear: [],
+  // last complete fetch per season ("bl1-2026": ms), see data/refresh.ts
+  fetchedAt: {},
 }
 
 /******************* Helpers ******************/
@@ -83,6 +85,9 @@ export const modelReducer = (state = initialState, action) => {
         ...state,
         matchs: mergeMatchs(state.matchs, action.matchs),
         teams: { ...state.teams, ...action.teams },
+        ...(action.fetchedAt
+          ? { fetchedAt: { ...state.fetchedAt, [`${action.selectedLeague}-${action.selectedYear}`]: action.fetchedAt } }
+          : {}),
       }
     }
     case actions.clearAll: {
@@ -100,6 +105,9 @@ export const modelReducer = (state = initialState, action) => {
         ),
         teamsByLeagueAndYear: state.teamsByLeagueAndYear.filter(
           (x) => !(x.league === league && x.year === year)
+        ),
+        fetchedAt: Object.fromEntries(
+          Object.entries(state.fetchedAt || {}).filter(([k]) => k !== `${league}-${year}`)
         ),
       }
     }

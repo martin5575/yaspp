@@ -2,6 +2,9 @@ import * as actions from './actions'
 import * as statsType from '../model'
 import * as service from '../services'
 import * as mapper from '../services/mapOpenLigaDB'
+import { updateSettings } from '../data/settings.ts'
+import { planSeasonRefresh } from '../data/refresh.ts'
+import { seasonKey } from '../data/schema.ts'
 import {
   existsMatchDay,
   existTeams,
@@ -196,6 +199,7 @@ function receiveAllMatchs(selectedLeague, selectedYear, json) {
     selectedYear,
     matchs: json.map((x) => mapper.mapMatch(x, selectedLeague, selectedYear)),
     teams,
+    fetchedAt: Date.now(),
   }
 }
 
@@ -372,20 +376,22 @@ function loadSeason(league, year) {
   return async function (dispatch, getState) {
     if (!league || !year) return
     const state = getState()
-    const isCurrentSeason = isLatestYear(state, league, year)
-    const hasMatchs = getAllMatchs(state).some(
-      (x) => x.league === league && x.year === year
-    )
+    const plan = planSeasonRefresh({
+      matchs: getAllMatchs(state).filter((x) => x.league === league && x.year === year),
+      hasTeams: existTeams(state, league, year),
+      hasMatchDays: existMatchDays(state, league, year),
+      isCurrentSeason: isLatestYear(state, league, year),
+      fetchedAt: state.model.fetchedAt?.[seasonKey(league, year)] ?? null,
+      now: Date.now(),
+    })
 
     const pending = []
-    if (!existTeams(state, league, year))
-      pending.push(dispatch(fetchTeams(league, year)))
-    if (!existMatchDays(state, league, year))
-      pending.push(dispatch(fetchMatchDays(league, year)))
-    if (!hasMatchs || isCurrentSeason)
-      pending.push(dispatch(fetchAllMatchs(league, year)))
-    if (isCurrentSeason)
-      pending.push(dispatch(fetchCurrentMatchDay(league, year)))
+    if (plan.teams) pending.push(dispatch(fetchTeams(league, year)))
+    if (plan.matchDays) pending.push(dispatch(fetchMatchDays(league, year)))
+    if (plan.all) pending.push(dispatch(fetchAllMatchs(league, year)))
+    for (const day of plan.days) pending.push(dispatch(fetchMatchs(league, year, day)))
+    if (plan.currentMatchDay) pending.push(dispatch(fetchCurrentMatchDay(league, year)))
+    const isCurrentSeason = plan.currentMatchDay
 
     // the user may have selected a matchday from cache in the meantime
     const selectedBefore = getSelectedMatchDay(getState())
@@ -459,27 +465,19 @@ const clearSeason = (league, year) => ({
 
 /* ----------- Visualize ----------- */
 
-const showPercentage = (flag) => ({
-  type: actions.ShowPercentage,
-  payload: flag
-})
-
-// Tipp settings (model and points scheme) survive a reload
-const TIPP_SETTINGS_KEY = 'yaspp_tipp_settings'
-const saveTippSettings = (patch) => {
-  try {
-    const saved = JSON.parse(localStorage.getItem(TIPP_SETTINGS_KEY) || '{}')
-    localStorage.setItem(TIPP_SETTINGS_KEY, JSON.stringify({ ...saved, ...patch }))
-  } catch {}
+const showPercentage = (flag) => {
+  updateSettings({ showPercentage: flag })
+  return { type: actions.ShowPercentage, payload: flag }
 }
 
+// Settings survive a reload (data/settings.ts)
 const selectModel = (modelKey) => {
-  saveTippSettings({ modelKey })
+  updateSettings({ modelKey })
   return { type: actions.SelectModel, payload: statsType.getId(modelKey) }
 }
 
 const setPointsScheme = (scheme) => {
-  saveTippSettings({ scheme })
+  updateSettings({ scheme })
   return { type: actions.SetPointsScheme, payload: scheme }
 }
 
@@ -489,7 +487,7 @@ const toggleProbabilityDetails = (matchId) => ({
 })
 
 const setDynParams = (params) => {
-  try { localStorage.setItem('yaspp_dyn_params', JSON.stringify(params)) } catch {}
+  updateSettings({ dynParams: params })
   return { type: actions.SetDynParams, payload: params }
 }
 

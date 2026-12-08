@@ -194,3 +194,11 @@ The WM26 OpenLigaDB data contains all 8 rounds (3 group + R32 + R16 + QF + SF + 
 - **Knappe Tipps**: Liegt der zweitbeste Tipp höchstens 0,01 erwartete Punkte zurück, steht er klein unter dem Tipp (≈ 2:1), das Cockpit zählt sie. Die Schwelle kommt aus dem Backtest: Der Abstand ist im Median 0,024; mit 0,01 ist etwa jeder fünfte Tipp knapp, 0,05 hätte 85 % markiert.
 - **Punkteschema einstellbar** (Ergebnis / Tordifferenz / Tendenz): Vorgaben 4/3/2, 3/2/1, 3/1, 5/3/2 oder eigene Werte. Gilt für Tipp-Empfehlung, Färbung, Top-3, Cockpit, Agenten und Modellgüte. Der Backtest in CI bleibt bei 4/3/2.
 - **dyn ist Standardmodell**: Der Knopf zum Durchschalten der Modelle ist weg; Modell und Schema stellt man im Cockpit ein (nur zielbasierte Modelle, feste Modelle bleiben Vergleich unter Agenten). Beides wird in `localStorage` (`yaspp_tipp_settings`) gespeichert.
+
+## 13. V2.2 Daten ✅
+
+- **IndexedDB statt localStorage** für Spieldaten (`src/data/`, TypeScript): je Liga-Saison ein Eintrag (`bl1-2026`) mit Spielen, Spieltagen, Teams und Zeitpunkt des letzten vollständigen Abrufs. Kein 5-MB-Limit mehr; gespeichert werden nur Saisons, deren Signatur (Ergebnisse, Updates, Spieltage, Teams) sich geändert hat.
+- **Schema-Version** (`SCHEMA_VERSION` in `data/schema.ts`): Einträge mit anderer Version oder kaputter Form werden beim Start verworfen und die Saison neu geladen. Der alte Stand aus `localStorage` (`yaspp_state`) wird einmalig übernommen und dann gelöscht.
+- **Einstellungen getrennt** (`data/settings.ts`): ein versionierter Eintrag `yaspp_settings` mit Modell, Punkteschema, dyn-Parametern und Prozentanzeige; jedes Feld wird einzeln geprüft. Die V2.1-Schlüssel werden übernommen.
+- **Nachladen optimiert** (`data/refresh.ts`): Die laufende Saison wird nur noch alle 12 h komplett geladen; dazwischen nur Spieltage mit angepfiffenen Spielen ohne Endergebnis (bei mehr als 3 doch die ganze Saison). Neuladen der App mit frischem Cache: nur noch `getcurrentgroup` statt der ganzen Saison.
+- Ohne IndexedDB (manche private Modi) läuft die App weiter, nur ohne Cache. Die Speicher-Ansicht zeigt den belegten Platz.

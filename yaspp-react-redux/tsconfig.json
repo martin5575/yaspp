@@ -12,5 +12,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["src/model/**/*.ts", "scripts/**/*.ts"]
+  "include": ["src/model/**/*.ts", "src/data/**/*.ts", "scripts/**/*.ts"]
 }

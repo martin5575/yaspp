@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useEffect, useState } from 'react'
 import { connect } from 'react-redux'
 import ClearAllButton from './ClearAllButton'
 import ClearSeasonButton from './ClearSeasonButton'
@@ -12,7 +13,19 @@ const renderSeasonRow = (league, year, count) => {
   )
 }
 
+// Space used by this site (IndexedDB) and the browser's quota for it
+function useStorageEstimate() {
+  const [estimate, setEstimate] = useState(null)
+  useEffect(() => {
+    navigator.storage?.estimate?.().then(setEstimate).catch(() => setEstimate(null))
+  }, [])
+  return estimate
+}
+
+const mb = (bytes) => `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB`
+
 const StorageTemplate = ({ teamCount, leagues }) => {
+  const estimate = useStorageEstimate()
   return (
     <div>
       <h3>
@@ -20,6 +33,11 @@ const StorageTemplate = ({ teamCount, leagues }) => {
       </h3>
       <div className="storage-header">Allgemeine Informationen</div>
       <div className="storage-row">Mannschaften ({teamCount})</div>
+      {estimate && (
+        <div className="storage-row">
+          Belegt {mb(estimate.usage || 0)} von {mb(estimate.quota || 0)} (IndexedDB, je Saison ein Eintrag)
+        </div>
+      )}
       <div className="storage-header">Ligen</div>
       <div>{leagues.count}</div>
       {leagues.map((l) => (

@@ -1,23 +1,9 @@
 import * as actions from '../actions/actions'
-import { getParams, getId, DEFAULT_MODEL, DEFAULT_SCHEME, isValidScheme, isFixedModel } from '../model'
+import { getId } from '../model'
+import { loadSettings } from '../data/settings.ts'
 
-const loadDynParams = () => {
-  try {
-    const saved = localStorage.getItem('yaspp_dyn_params')
-    return saved ? JSON.parse(saved) : null
-  } catch { return null }
-}
-
-// model and points scheme for tips, saved by selectModel / setPointsScheme
-const loadTippSettings = () => {
-  let saved = {}
-  try { saved = JSON.parse(localStorage.getItem('yaspp_tipp_settings') || '{}') || {} } catch {}
-  const modelKey = saved.modelKey && !isFixedModel(saved.modelKey) ? saved.modelKey : DEFAULT_MODEL
-  return {
-    selectedModelId: getId(modelKey),
-    pointsScheme: isValidScheme(saved.scheme) ? saved.scheme : DEFAULT_SCHEME,
-  }
-}
+// model, points scheme, dyn tuning and display options (see data/settings.ts)
+const settings = loadSettings()
 
 /******************* State ******************/
 
@@ -38,9 +24,10 @@ const initialState = {
   isLoadingMatchs: false,
   error: null,
 
-  showPercentage: false,
-  ...loadTippSettings(),
-  dynParams: loadDynParams() || getParams('dyn'),
+  showPercentage: settings.showPercentage,
+  selectedModelId: getId(settings.modelKey),
+  pointsScheme: settings.scheme,
+  dynParams: settings.dynParams,
   dynPreset: null,
 }
 

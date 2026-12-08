@@ -23,6 +23,8 @@ Deploy: Push auf `master` → GitHub Actions baut und veröffentlicht auf GitHub
 
 - `src/model/` – Modellkern (TypeScript, ohne React/Redux): Teamstärken, Prognose,
   Kicktipp-Tipp, Modellgüte, Turnierformate, Simulation. Einzige Stelle, an der gerechnet wird.
+- `src/data/` – Speicherung (TypeScript): Spieldaten je Saison in IndexedDB mit Schema-Version,
+  Einstellungen in `localStorage`, Plan fürs Nachladen
 - `src/parts/`, `src/components/` – UI (React)
 - `src/stats/` – Ansichtsdaten (Tabelle, direkter Vergleich, Turniertabellen)
 - `src/simulation/simulationWorker.js` – Web Worker für den Simulator
