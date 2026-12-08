@@ -108,7 +108,7 @@
 }
 
 /* Keep side-by-side on small screens, but condense spacing and fonts */
-@media (max-width: 400px){
+@media (max-width: 420px){
     .match-stats-cards{gap:8px}
     .team-card{padding:8px 10px}
     .team-head{margin-bottom:4px}

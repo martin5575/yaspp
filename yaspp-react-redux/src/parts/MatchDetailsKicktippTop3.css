@@ -24,7 +24,7 @@
 .kicktipp-bar-fill{height:100%;background:linear-gradient(90deg,#9ca3af,#6b7280);border-radius:999px}
 .kicktipp-note{text-align:center;color:#777;font-size:11px;margin-top:4px}
 
-@media (max-width: 400px){
+@media (max-width: 420px){
     .kicktipp-card{padding:6px 8px}
     .kicktipp-header{font-size:11px;margin-bottom:4px}
     .kicktipp-item{grid-template-columns:18px 1fr 50px;gap:6px}

@@ -20,7 +20,7 @@
 .gs-group-label{font-size:12px;color:#888;padding:4px 12px}
 .gs-skip{background:#fff;border:1px dashed #e1e5ea;color:#333}
 
-@media (max-width: 390px) { /* iPhone 12/13 mini width */
+@media (max-width: 420px) {
 	.game-selector{gap:6px}
 	.gs-logo{height:22px;width:22px}
 	.gs-labels{min-width:100px}
@@ -33,4 +33,12 @@
 	.gs-item{grid-template-columns:20px 1fr auto 20px}
 	.gs-item-label{font-size:12px}
 	.gs-item-time{font-size:11px}
+}
+
+/* Touch devices: at least 40px high tap targets */
+@media (pointer: coarse) {
+	.gs-btn{min-width:40px;min-height:40px}
+	.gs-toggle,.gs-skip{min-height:40px}
+	.gs-menu .dropdown-item{padding-top:10px;padding-bottom:10px}
+	.gs-clear{min-width:40px;min-height:40px}
 }

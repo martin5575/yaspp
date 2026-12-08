@@ -11,44 +11,33 @@ function MatchsPerDay(props) {
   const onAgentInfo = props.onAgentInfo
   return (
     <>
-  <div className="row match-header align-items-baseline g-0" key="this.props.date">
-        <div scope="col" className="col-5 match-date">
-          <small>
-            {moment(props.date).format('ddd DD.MM HH:mm')}
-          </small>
+      <div className="match-grid match-header">
+        <div className="mg-date">
+          {moment(props.date).format('ddd DD.MM HH:mm')}
         </div>
         {statsTitle && (
-          <div scope="col" className="col-2 text-center p-0 match-title">
-            <small>
+          <>
+            <div className="mg-stats">
               {statsTitle}
               &nbsp;
-              <FontAwesomeIcon
-                icon="info-circle"
-                size="sm"
-                onClick={onAgentInfo}
-                style={onAgentInfo ? { cursor: 'pointer' } : {}}
-                title="Agenten-Info & Einstellungen"
-              />
-            </small>
-          </div>
-        )}
-        {statsTitle && (
-          <div scope="col" className="col-1 text-center p-0 match-col-head">
-            <small>1</small>
-          </div>
-        )}
-        {statsTitle && (
-          <div scope="col" className="col-1 text-center p-0 match-col-head">
-            <small>0</small>
-          </div>
-        )}
-        {statsTitle && (
-          <div scope="col" className="col-1 text-center p-0 match-col-head">
-            <small>2</small>
-          </div>
-        )}
-        {statsTitle && (
-          <div scope="col" className="col-1 text-center p-0 match-col-head" />
+              {onAgentInfo ? (
+                <button
+                  type="button"
+                  className="info-btn"
+                  onClick={onAgentInfo}
+                  title="Agenten-Info & Einstellungen"
+                  aria-label="Agenten-Info & Einstellungen"
+                >
+                  <FontAwesomeIcon icon="info-circle" size="sm" />
+                </button>
+              ) : (
+                <FontAwesomeIcon icon="info-circle" size="sm" />
+              )}
+            </div>
+            <div className="mg-prob">1</div>
+            <div className="mg-prob">0</div>
+            <div className="mg-prob">2</div>
+          </>
         )}
       </div>
       {props.matchs.map((m) => (

@@ -10,4 +10,11 @@
 .ys-input{flex:1;border:1px solid #e1e5ea;border-radius:6px;padding:6px 8px;font-size:13px}
 .ys-clear{border:none;background:transparent;font-size:18px;line-height:1;color:#666}
 .ys-latest-btn{border:1px dashed #e1e5ea;background:#fff;border-radius:8px;padding:4px 8px;font-size:12px;color:#333}
-@media (max-width:390px){.ys-count{padding:1px 5px;font-size:11px}.ys-item-label{font-size:12px}}
+@media (max-width: 420px){.ys-count{padding:1px 5px;font-size:11px}.ys-item-label{font-size:12px}}
+/* Touch devices: at least 40px high tap targets */
+@media (pointer: coarse){
+  .ys-toggle{min-height:40px}
+  .ys-menu .dropdown-item{padding-top:10px;padding-bottom:10px}
+  .ys-latest-btn{min-height:36px;padding:6px 10px}
+  .ys-clear{min-width:40px;min-height:40px}
+}

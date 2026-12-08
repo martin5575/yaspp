@@ -42,20 +42,22 @@ const AboutInfo = () => {
 const FooterTemplate = ({ lastUpdate }) => (
   <footer>
     <hr />
+    <div className="container-fluid">
     <div className="row">
-      <div className="col self-align-start">
+      <div className="col">
         <small>
           <i>aktualisiert</i> {formatUpdateDate(lastUpdate)}
         </small>
       </div>
       <AboutInfo />
-      <div className="col self-align-end text-right">
+      <div className="col text-end">
         <small>
           <i>
             powered by <a href="https://www.openligadb.de">Openliga DB</a>
           </i>
         </small>
       </div>
+    </div>
     </div>
   </footer>
 )

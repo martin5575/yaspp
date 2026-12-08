@@ -6,10 +6,15 @@
 .tb-btn .svg-inline--fa{vertical-align:-0.125em}
 
 /* Condense on small screens (e.g., iPhone 12 width ~390px) */
-@media (max-width: 400px){
+@media (max-width: 420px){
 	.tb-btn{padding:2px 6px}
 	.btn-group{gap:4px}
 	.matchday-nav{gap:4px;flex-wrap:nowrap}
+}
+
+/* Touch devices: at least 40x40px tap targets */
+@media (pointer: coarse){
+	.tb-btn{min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;padding:4px 8px}
 }
 
 /* Default spacing for matchday-nav */
