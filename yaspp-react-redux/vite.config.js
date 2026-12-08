@@ -1,0 +1,20 @@
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+
+export default defineConfig({
+  // Relative asset paths: the app is served from /yaspp-react-redux/build/ on GitHub Pages
+  base: './',
+  plugins: [react()],
+  envPrefix: ['VITE_', 'REACT_APP_'],
+  build: {
+    outDir: 'build',
+  },
+  worker: {
+    format: 'es',
+  },
+  test: {
+    globals: true,
+    environment: 'node',
+    include: ['src/**/*.spec.{js,jsx}', 'scripts/**/*.spec.js'],
+  },
+})

@@ -8,8 +8,8 @@ const mapStateToProps = (state) => ({
   lastUpdate: getLatestUpdate(getSelectedMatchs(state)),
 })
 
-const commitSha = process.env.REACT_APP_COMMIT_SHA
-const buildDate = process.env.REACT_APP_BUILD_DATE
+const commitSha = import.meta.env.REACT_APP_COMMIT_SHA
+const buildDate = import.meta.env.REACT_APP_BUILD_DATE
 
 const AboutInfo = () => {
   if (!commitSha && !buildDate) return null

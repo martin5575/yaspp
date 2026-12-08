@@ -171,7 +171,7 @@ export default function SimulationView({ store, triggerClass }) {
     const tournamentCfg   = getTournamentConfig(selectedLeague);
 
     workerRef.current?.terminate();
-    const worker = new Worker(new URL('../simulation/simulationWorker.js', import.meta.url));
+    const worker = new Worker(new URL('../simulation/simulationWorker.js', import.meta.url), { type: 'module' });
     workerRef.current = worker;
     setSimState('running'); setProgress(0); setResults(null);
 
