@@ -144,3 +144,13 @@ The WM26 OpenLigaDB data contains all 8 rounds (3 group + R32 + R16 + QF + SF + 
 | t-t* | 1.225 / 1.164 | 1.050 / 1.225 |
 | h-a | 1.269 / 1.150 | 1.039 / 1.225 |
 | h-a* | 1.358 / 1.146 | 1.047 / 1.233 |
+
+---
+
+## 8. Tipp-Spalte und WM-Tabelle ✅
+
+- **Tipp in der Spielzeile**: Neue Spalte „Tipp“ mit dem empfohlenen Kicktipp-Tipp (höchste erwartete Punkte, bei festen Modellen deren Ergebnis). Tooltip zeigt die erwarteten Punkte. Nach Spielende eingefärbt: 4 P dunkelgrün, 3 P grün, 2 P hellgrün, 0 P durchgestrichen. Auf Handys ≤ 400 px entfällt dafür die Halbzeit-Spalte. Logik: `getRecommendedTipp`, `getEarnedPoints` in `src/kicktipp/index.js`.
+- **WM-Tabelle** (`src/parts/TournamentTable.jsx`, `src/stats/tournamentTable.js`): Statt einer Tabelle mit 48 Teams gibt es 12 Gruppentabellen (Stand vor dem gewählten Spieltag; Markierung für die ersten zwei und die 8 besten Dritten) und den K.-o.-Baum. Der Baum wird vom Finale rückwärts über die Sieger geordnet, sodass Spiel 2i und 2i+1 jeweils Spiel i der nächsten Runde speisen; das Spiel um Platz 3 steht separat. Umschalter „Gruppen | K.-o.-Runde“, Standard je nach Spieltag.
+  - OpenLigaDB liefert keine Gruppenbuchstaben → Gruppen sind nach ihrem ersten Anstoß nummeriert (Gruppe 1 … 12).
+  - Reihenfolge nur nach Punkten, Tordifferenz, Toren (FIFA zieht zusätzlich direkten Vergleich und Fair Play heran).
+- **Elfmeterschießen**: OpenLigaDB speichert das Ergebnis des Elfmeterschießens als „Endergebnis“ (z. B. 4:5 statt 1:1). `mapMatch` nimmt jetzt das Ergebnis nach Verlängerung als Endstand und legt das Elfmeterschießen in `penaltyHome/penaltyAway` ab (`afterExtraTime` für n.V.). Bereits im localStorage gespeicherte Spiele behalten das alte Format, bis sie neu geladen werden.

@@ -1,8 +1,8 @@
 /* Match list: one shared grid for header and rows so columns always line up.
-   Columns: logos | half time | full time | model stats | 1 | 0 | 2 | toggle */
+   Columns: logos | half time | full time | model stats | 1 | 0 | 2 | tip | toggle */
 .match-grid{
 	display:grid;
-	grid-template-columns:minmax(48px,2fr) minmax(36px,1.2fr) minmax(32px,1fr) minmax(64px,2.4fr) repeat(3,minmax(30px,1fr)) 32px;
+	grid-template-columns:minmax(48px,2fr) minmax(36px,1.2fr) minmax(32px,1fr) minmax(64px,2.4fr) repeat(3,minmax(30px,1fr)) minmax(34px,1.2fr) 32px;
 	column-gap:2px;
 	align-items:center;
 	font-size:13px;
@@ -10,16 +10,24 @@
 	font-variant-numeric:tabular-nums;
 }
 .match-grid > div{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mg-half,.mg-final,.mg-stats,.mg-prob{text-align:center}
+.mg-half,.mg-final,.mg-stats,.mg-prob,.mg-tip{text-align:center}
 .mg-half{color:#6c757d}
 .mg-stats,.mg-prob{font-style:italic}
 .mg-final.final{font-weight:700}
+.mg-final sup{font-size:8px;font-weight:400;color:#6c757d;margin-left:1px}
+
+/* recommended tip; after the match coloured by the Kicktipp points earned */
+.tip-pill{display:inline-block;min-width:28px;padding:1px 4px;border-radius:4px;font-weight:600;color:#212529}
+.tip-p4{background:#2e7d32;color:#fff}
+.tip-p3{background:#66bb6a;color:#fff}
+.tip-p2{background:#c8e6c9}
+.tip-p0{color:#adb5bd;font-weight:400;text-decoration:line-through}
 .mg-toggle{text-align:right}
 
 /* header row */
 .match-header{margin-top:6px;color:#495057;font-size:12px}
 .match-header .mg-date{grid-column:span 3}
-.match-header .mg-stats,.match-header .mg-prob{font-style:normal;font-weight:600}
+.match-header .mg-stats,.match-header .mg-prob,.match-header .mg-tip{font-style:normal;font-weight:600}
 .match-header .mg-stats{overflow:visible} /* keep the info button hit area usable */
 
 /* match row */
@@ -34,4 +42,11 @@
 @media (pointer: coarse){
 	.match-row{padding:7px 0;border-bottom:1px solid #f0f1f3;-webkit-tap-highlight-color:rgba(0,0,0,.05)}
 	.match-row:active,.match-row:active > div{background-color:#f6f8fb}
+}
+
+/* Narrow phones: drop the half-time column to make room for the tip */
+@media (max-width: 400px){
+	.match-grid{grid-template-columns:minmax(48px,2fr) minmax(32px,1fr) minmax(60px,2.4fr) repeat(3,minmax(28px,1fr)) minmax(34px,1.2fr) 28px}
+	.mg-half{display:none}
+	.match-header .mg-date{grid-column:span 2}
 }
