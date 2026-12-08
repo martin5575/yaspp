@@ -476,6 +476,11 @@ const selectModel = (modelKey) => {
   return { type: actions.SelectModel, payload: statsType.getId(modelKey) }
 }
 
+const setTableOutlook = (flag) => {
+  updateSettings({ tableOutlook: flag })
+  return { type: actions.SetTableOutlook, payload: flag }
+}
+
 const setPointsScheme = (scheme) => {
   updateSettings({ scheme })
   return { type: actions.SetPointsScheme, payload: scheme }
@@ -516,6 +521,7 @@ export {
   showPercentage,
   selectModel,
   setPointsScheme,
+  setTableOutlook,
   toggleProbabilityDetails,
   setDynParams,
   setDynPreset,

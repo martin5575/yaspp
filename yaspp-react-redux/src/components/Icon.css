@@ -1,0 +1,7 @@
+/* what @fortawesome/fontawesome-svg-core used to inject */
+.svg-inline--fa{display:inline-block;height:1em;overflow:visible;vertical-align:-.125em;font-size:inherit}
+.svg-inline--fa.fa-sm{font-size:.875em}
+.svg-inline--fa.fa-lg{font-size:1.3333em;line-height:.75em;vertical-align:-.0667em}
+.svg-inline--fa.fa-2x{font-size:2em}
+.svg-inline--fa.fa-spin{animation:fa-spin 2s linear infinite}
+@keyframes fa-spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}

@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import * as React from 'react'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { Icon } from '../../components/Icon'
 import { Badge, Button, Label, Offcanvas, OffcanvasBody, OffcanvasHeader } from 'reactstrap'
 import { presetFitsSeason, getKeys, getShort, computeModelQuality, computeAgentPoints } from '../../model'
 import { IconButton } from '../../components/IconButton';
@@ -214,7 +214,7 @@ function AgentsView(props) {
       title='Open Agents view'
       aria-label='Open Agents view'
     >
-      <FontAwesomeIcon icon="robot" />
+      <Icon icon="robot" />
     </Button>
     <Offcanvas fade isOpen={visible} toggle={() => setVisible(!visible)} direction='top' backdrop={false} style={{'height': "100%"}}>
       <OffcanvasHeader toggle={() => setVisible(!visible)}>

@@ -5,6 +5,7 @@ import { MatchDetailsKicktippTop3 } from './MatchDetailsKicktippTop3'
 import { MatchDetailsPlusMinus } from './MatchDetailsPlusMinus'
 import MatchDetailsStats from './MatchDetailsStats'
 import { MatchDetailsFacts } from './MatchDetailsFacts'
+import { MatchDetailsWhy } from './MatchDetailsWhy'
 import { getKey, getShort, getDescription } from '../model'
 import './MatchDetails.css'
 
@@ -17,15 +18,16 @@ export function MatchDetails(props) {
     const stats = props.stats;
     const selectedModelId = props.selectedModelId;
     const previousMatchs = props.previousMatchs;
+  const [activeView, setActiveView] = useState('why')
     if (!teams || !match || !seasonInfo) return <div>empty</div>
 
   const views = [
+    { id: 'why', label: 'Warum?' },
     { id: 'overview', label: 'Overview' },
     { id: 'plusminus', label: '+/-' },
     { id: 'heatmap', label: 'Heatmap' },
     { id: 'fakten', label: 'Fakten' },
   ]
-  const [activeView, setActiveView] = useState('overview')
 
   const modelShortDescription = getShort(getKey(selectedModelId))
 
@@ -95,6 +97,18 @@ export function MatchDetails(props) {
       </div>
 
       <div className='md-panel'>
+        {activeView==='why' && (
+          <MatchDetailsWhy
+            teams={teams}
+            match={match}
+            seasonInfo={seasonInfo}
+            previousMatchs={previousMatchs}
+            params={props.params}
+            modelKey={getKey(selectedModelId)}
+            scheme={props.scheme}
+            stats={stats}
+          />
+        )}
         {activeView==='overview' && Overview}
         {activeView==='plusminus' && PlusMinus}
         {activeView==='heatmap' && Heatmap}

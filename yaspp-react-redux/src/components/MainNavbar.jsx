@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { useEffect, useRef, useState } from 'react'
+import { lazy, useEffect, useRef, useState } from 'react'
 import {
   dispatchSelectYear,
   updateMatchDaysIfNecessary,
@@ -15,9 +15,12 @@ import {
 } from '../reducers/selectors/uiSelector'
 import MainMenu from './MainMenu'
 import { Navbar, NavbarBrand } from 'reactstrap'
-import SingleMatchView from '../parts/SingleMatchView'
-import AgentsView from '../parts/Agents/AgentsView'
-import SimulationView from '../parts/SimulationView'
+import LazyTrigger from './LazyTrigger'
+
+// code splitting: these views (with d3 and the simulator UI) load on their own
+const SingleMatchView = lazy(() => import('../parts/SingleMatchView'))
+const AgentsView = lazy(() => import('../parts/Agents/AgentsView'))
+const SimulationView = lazy(() => import('../parts/SimulationView'))
 import { getAllTeams } from '../reducers/selectors/modelSelector'
 import { getSeasonInfo, getPreviousMatchs } from '../stats/seasonInfo'
 import './TopbarButtons.css'
@@ -74,6 +77,7 @@ function MainNavbar({ store }) {
       <div className='ms-auto d-flex align-items-center' style={{ gap: 4, whiteSpace: 'nowrap' }}>
         {/* Quick access buttons to open views */}
         <div className='d-flex align-items-center' style={{ gap: 4, visibility: menuOpen ? 'hidden' : 'visible' }}>
+          <LazyTrigger icon="futbol" className="tb-btn btn btn-sm" title="Open Single Match view">
           <SingleMatchView
             store={store}
             teams={teams}
@@ -83,8 +87,13 @@ function MainNavbar({ store }) {
             selectedModelId={selectedModelId}
             triggerClass={'tb-btn btn btn-sm'}
           />
-          <AgentsView store={store} triggerClass={'tb-btn btn btn-sm'} />
-          <SimulationView store={store} triggerClass={'tb-btn btn btn-sm'} />
+          </LazyTrigger>
+          <LazyTrigger icon="robot" className="tb-btn btn btn-sm" title="Open Agents view">
+            <AgentsView store={store} triggerClass={'tb-btn btn btn-sm'} />
+          </LazyTrigger>
+          <LazyTrigger icon="chart-bar" className="tb-btn btn btn-sm" title="Saison-Simulation">
+            <SimulationView store={store} triggerClass={'tb-btn btn btn-sm'} />
+          </LazyTrigger>
         </div>
         <MainMenu store={store} onOpenChange={setMenuOpen} />
       </div>

@@ -1,11 +1,12 @@
-import React from 'react'
-import moment from 'moment'
+import React, { Suspense, lazy } from 'react'
+import { formatTimestamp } from '../utils/dates.ts'
 import './Match.css'
 import { calcStats, presetFitsSeason, calcWinLossTieProbs, getKey, getTippAdvice, getEarnedPoints } from '../model'
 import { formatStats, formatProbs, formatRate, formatPercentage, getProbDescription } from '../utils/format'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { Icon } from '../components/Icon'
 import { Button, Collapse } from 'reactstrap'
-import { MatchDetails } from './MatchDetails'
+// details (tabs, heatmap, facts) are a separate chunk and only rendered when open
+const MatchDetails = lazy(() => import('./MatchDetails'))
 
 
 // colour class of the earned points: exact / difference / tendency / none
@@ -77,7 +78,7 @@ function Match(props) {
         onClick={toggleDetails}
         title={
           'aktualisiert: ' +
-          moment(match.lastUpdate).format('DD.MM.YY HH:mm:ss')
+          formatTimestamp(match.lastUpdate)
         }
       >
         <div className="mg-logos">
@@ -114,14 +115,18 @@ function Match(props) {
             aria-label={isProbabilityDetailsShown ? 'Details ausblenden' : 'Details anzeigen'}
             onClick={(e) => { e.stopPropagation(); toggleDetails() }}
           >
-            <FontAwesomeIcon icon="angle-double-down" color="gray" />
+            <Icon icon="angle-double-down" color="gray" />
           </Button>
         </div>
       </div>
       <div>
         <Collapse isOpen={isProbabilityDetailsShown}>
+          {isProbabilityDetailsShown && (
+          <Suspense fallback={<div className="p-2 text-muted small">Lade Details…</div>}>
           <MatchDetails className="p-1" match={match} teams={teams} seasonInfo={seasonInfo} 
-            selectedModelId={selectedModelId} stats={stats} previousMatchs={previousMatchs} scheme={scheme} />
+            selectedModelId={selectedModelId} stats={stats} previousMatchs={previousMatchs} scheme={scheme} params={effectiveDynParams} />
+          </Suspense>
+          )}
         </Collapse>
       </div>
   </>

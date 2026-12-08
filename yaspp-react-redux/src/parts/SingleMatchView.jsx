@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import * as React from 'react'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { Icon } from '../components/Icon'
 import { Badge, Button, Offcanvas, OffcanvasBody, OffcanvasHeader } from 'reactstrap'
 import { calcStats, presetFitsSeason, getKey } from '../model'
 import { MatchDetails } from './MatchDetails';
@@ -9,8 +9,7 @@ import { ButtonGroup, ButtonToolbar } from 'reactstrap';
 import  MatchdayNavigator  from '../components/MatchdayNavigator';
 import GameSelector from '../components/GameSelector';
 import * as actionBuilder from '../actions/ActionBuilder'
-import { sortBy } from 'lodash';
-import moment from 'moment';
+import { formatLong } from '../utils/dates.ts';
 
 const logoSize = 40
 
@@ -20,7 +19,7 @@ function SingleMatchView(props) {
   const [matchNo, setMatchNo] = useState(0)
 
   if (!props.relevantMatchs || props.relevantMatchs.length===0) return null
-  const matchs = sortBy(sortBy(props.relevantMatchs, x=>x.id), x=>x.matchDateTime);
+  const matchs = [...props.relevantMatchs].sort((a, b) => String(a.matchDateTime).localeCompare(String(b.matchDateTime)) || a.id - b.id);
 
   const seasonInfo = props.seasonInfo;
   const teams = props.teams;
@@ -61,7 +60,7 @@ function SingleMatchView(props) {
       title='Open Single Match view'
       aria-label='Open Single Match view'
     >
-      <FontAwesomeIcon icon="futbol" />
+      <Icon icon="futbol" />
     </Button>
     <Offcanvas fade isOpen={visible} toggle={() => setVisible(!visible)} direction='top' backdrop={false} style={{'height': "100%"}}>
       <OffcanvasHeader toggle={() => setVisible(!visible)}>
@@ -76,9 +75,9 @@ function SingleMatchView(props) {
         <div className="d-flex justify-content-center align-middle mt-3 mb-2">
           <GameSelector matches={matchs} teams={teams} index={matchIdx} onChange={setMatchNo} logoSize={logoSize} />
         </div>
-        <div className="text-center"><small>{moment(match?.matchDateTime).format('LLLL')}</small></div>        
+        <div className="text-center"><small>{formatLong(match?.matchDateTime)}</small></div>        
         <MatchDetails className="p-1 mt-2" match={match} teams={teams} seasonInfo={seasonInfo} 
-          selectedModelId={selectedModelId} stats={stats} previousMatchs={previousMatchs} scheme={state.ui.pointsScheme}/>
+          selectedModelId={selectedModelId} stats={stats} previousMatchs={previousMatchs} scheme={state.ui.pointsScheme} params={effectiveDynParams}/>
       </OffcanvasBody>
     </Offcanvas>
   </div>

@@ -1,10 +1,10 @@
 import * as React from 'react'
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import './App.css'
 
 import Matchs from './Matchs'
 import Table from './Table'
-import TournamentTable from './TournamentTable'
+const TournamentTable = lazy(() => import('./TournamentTable'))
 import MatchdayNavigator from '../components/MatchdayNavigator'
 
 import { dispatchFetchInitial } from '../actions/ActionBuilderWithStore'
@@ -20,12 +20,11 @@ import {
 import { getAllTeams, getAllMatchs } from '../reducers/selectors/modelSelector'
 import { isTournamentLeague, getTournamentConfig, getKey } from '../model'
 import { RefreshCurrentMatchDayButton } from './RefreshCurrentMatchDayButton'
-import  SingleMatchView  from './SingleMatchView'
 import MatchdayCockpit from './MatchdayCockpit'
 
 import LoadingPage from './LoadingPage'
-import Storage from './Storage'
-import AgentInfoView from './Agents/AgentInfoView'
+const Storage = lazy(() => import('./Storage'))
+const AgentInfoView = lazy(() => import('./Agents/AgentInfoView'))
 import { getSeasonInfo, getPreviousMatchs } from '../stats/seasonInfo'
 import { PercentageButton } from '../components/PercentageButton'
 
@@ -45,8 +44,8 @@ function App({ store }) {
 
   const state = store.getState()
   if (getIsLoading(state)) return <LoadingPage store={store} />
-  if (state.ui.menuId === 'storage') return <Storage />
-  if (state.ui.menuId === 'agents') return <AgentInfoView store={store} />
+  if (state.ui.menuId === 'storage') return <Suspense fallback={<LoadingPage store={store} />}><Storage /></Suspense>
+  if (state.ui.menuId === 'agents') return <Suspense fallback={<LoadingPage store={store} />}><AgentInfoView store={store} /></Suspense>
 
   const relevantMatchs = getSelectedMatchs(state)
   const teams = getAllTeams(state)
@@ -63,9 +62,7 @@ function App({ store }) {
   const selectedLeague = getSelectedLeague(state)
   const selectedYear = getSelectedYear(state)
   const tournamentCfg = isTournamentLeague(selectedLeague) ? getTournamentConfig(selectedLeague) : null
-  const seasonMatchs = tournamentCfg
-    ? (allMatchs || []).filter((m) => m.league === selectedLeague && m.year === selectedYear)
-    : []
+  const seasonMatchs = (allMatchs || []).filter((m) => m.league === selectedLeague && m.year === selectedYear)
 
   const onAgentInfo = () => store.dispatch(actionBuilder.switchMenu('agents'))
   const error = getError(state)
@@ -150,6 +147,7 @@ function App({ store }) {
           </div>
           <div className={`col-md-3${mobileView === 'matchs' ? ' d-none d-md-block' : ''}`}>
             {tournamentCfg ? (
+              <Suspense fallback={null}>
               <TournamentTable
                 teams={teams}
                 seasonMatches={seasonMatchs}
@@ -158,6 +156,7 @@ function App({ store }) {
                 selectedMatchDay={getSelectedMatchDay(state)}
                 cfg={tournamentCfg}
               />
+              </Suspense>
             ) : (
               <Table
                 teams={teams}
@@ -170,6 +169,9 @@ function App({ store }) {
                 dynPreset={dynPreset}
                 selectedModelId={selectedModelId}
                 showAvg={showPercentage}
+                seasonMatches={seasonMatchs}
+                showOutlook={state.ui.tableOutlook}
+                onToggleOutlook={() => store.dispatch(actionBuilder.setTableOutlook(!state.ui.tableOutlook))}
               />
             )}
           </div>

@@ -1,11 +1,11 @@
 import * as React from 'react'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { Icon } from './Icon'
 import { Button } from 'reactstrap'
 
 export const IconButton = ({ icon, disabled, handleClick }) => {
   return (
     <Button color='link' onClick={handleClick} disabled={disabled}>
-      <FontAwesomeIcon icon={icon} />
+      <Icon icon={icon} />
     </Button>
   )
 }

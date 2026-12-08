@@ -1,0 +1,12 @@
+.why{font-size:13px;line-height:1.35;font-variant-numeric:tabular-nums}
+.why-summary{margin:0 0 8px}
+.why-note{color:#6c757d;margin:0}
+.why-table{width:100%;max-width:420px;border-collapse:collapse;margin-bottom:8px}
+.why-table th,.why-table td{padding:2px 6px;border-bottom:1px solid #f0f1f3}
+.why-table thead th{font-weight:600;text-align:right;border-bottom:1px solid #dee2e6}
+.why-table tbody th{font-weight:400;color:#495057;text-align:left;white-space:nowrap}
+.why-table th[title]{text-decoration:underline dotted #adb5bd;text-underline-offset:3px;cursor:help}
+.why-table td{text-align:right}
+.why-strong th,.why-strong td{font-weight:600}
+.why-steps{margin:0;padding-left:18px;color:#343a40}
+.why-steps li{margin:2px 0}

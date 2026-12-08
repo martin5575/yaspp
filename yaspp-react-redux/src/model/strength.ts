@@ -22,7 +22,7 @@ export const getPresetEntry = (
 }
 
 // Key of a team in preset.teams / preset.hosts
-const presetKey = (preset: Preset | null | undefined, teamId: TeamId, team?: { shortName?: string } | null): string =>
+export const presetKey = (preset: Preset | null | undefined, teamId: TeamId, team?: { shortName?: string } | null): string =>
   preset?.teamIdMap?.[String(teamId)] ||
   (team?.shortName ? preset?.codeMap?.[team.shortName] || team.shortName : undefined) ||
   String(teamId)

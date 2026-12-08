@@ -3,10 +3,10 @@
 // predictions; team strengths come from simulationStrengths (strength.ts).
 // After every simulated match both teams' strengths move towards the result
 // (EMA with rate γ), so hot and cold streaks carry through a path.
-import type { Match, TeamId } from './types.ts'
+import type { Match, Preset, TeamId } from './types.ts'
 import { goals, hasResult, kickoff } from './types.ts'
 import { DEFAULT_RHO, sampleScore, samplePoisson, type Rng } from './probs.ts'
-import { venueFactor, type TeamStrength, type Venue } from './strength.ts'
+import { venueFactor, simulationStrengths, type TeamStrength, type Venue } from './strength.ts'
 import type { TournamentConfig } from './tournament.ts'
 
 export interface SimulationSettings {
@@ -341,4 +341,49 @@ export function simulateTournament(
   const results: Record<string, TournamentTeamResult> = {}
   for (const id of allTeamIds) results[id] = { groupPos: groupPos[id], rounds: rounds[id] }
   return results
+}
+
+// ── Season outlook for the league table ───────────────────────────────────
+
+// Strength update after each simulated match (see SimulationView "γ")
+export const DEFAULT_GAMMA = 0.08
+
+export interface OutlookOptions {
+  preset?: Preset | null
+  alpha?: number
+  recentN?: number
+  teams?: Record<string, { shortName?: string }>
+  nPaths?: number
+}
+
+// Worker input for simulating the rest of a league season with the dyn
+// defaults, or null when the season is over (or has no matches).
+export function leagueOutlookInput(seasonMatches: Match[], opts: OutlookOptions = {}) {
+  const teamIds = getSeasonTeamIds(seasonMatches)
+  const remainingMatches = getRemainingMatches(seasonMatches)
+  if (!teamIds.length || !remainingMatches.length) return null
+  const { teamParams, leagueAvg, venue } = simulationStrengths(seasonMatches, teamIds, {
+    preset: opts.preset,
+    alpha: opts.alpha,
+    recentN: opts.recentN,
+    teams: opts.teams,
+  })
+  return {
+    isTournament: false as const,
+    teamParams,
+    leagueAvg,
+    venue,
+    gamma: DEFAULT_GAMMA,
+    nPaths: opts.nPaths ?? 5000,
+    remainingMatches,
+    currentPoints: getCurrentPoints(seasonMatches, teamIds),
+  }
+}
+
+// Share of the paths in which a team finished on a rank in from…to
+export const rankShare = (r: LeagueTeamResult | undefined, from: number, to: number, nPaths: number): number => {
+  if (!r || !nPaths) return 0
+  let n = 0
+  for (let p = from; p <= to; p++) n += r.positionCounts[p] || 0
+  return n / nPaths
 }

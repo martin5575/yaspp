@@ -162,7 +162,7 @@ Regeln:
 | **V2.1 Spieltag-Cockpit** | Cockpit-Ansicht, knappe Tipps, Kopieren, Punkteschema einstellbar, `dyn` als Standard | Kernnutzen von V2 sichtbar |
 | **V2.2 Daten** | IndexedDB mit Schema-Version, Einstellungen getrennt, Nachladen optimiert | Kein Speicherlimit, keine Altformate |
 | **V2.3 Erklärung & Tabelle** | „Warum dieser Tipp?“, Simulator-Spalten in der Tabelle, Code-Splitting | Bundle-Ziel erreicht |
-| **V2.4 TypeScript & Aufräumen** | TS für `data/` und `store/`, Redux Toolkit, moment/ramda raus, `research/README.md` | Technik auf Stand |
+| **V2.4 TypeScript & Aufräumen** | TS für `data/` und `store/`, Redux Toolkit, moment/ramda raus (moment schon in V2.3 fürs Bundle-Ziel), `research/README.md` | Technik auf Stand |
 
 V2.0 zuerst, weil jede spätere Etappe auf dem gemeinsamen Modellkern und dem Backtest in CI aufbaut. Die Reihenfolge von V2.2–V2.4 ist flexibel.
 

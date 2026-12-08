@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { Icon } from '../components/Icon'
 import { Button } from 'reactstrap'
 import {
   calcStats,
@@ -195,7 +195,7 @@ function MatchdayCockpit({
         disabled={lines.length === 0}
         title={`Tipps des Spieltags kopieren:\n${formatTippsForCopy(lines)}`}
       >
-        <FontAwesomeIcon icon={copied === 'ok' ? 'check' : 'copy'} />{' '}
+        <Icon icon={copied === 'ok' ? 'check' : 'copy'} />{' '}
         {copied === 'ok' ? 'Kopiert' : copied === 'error' ? 'Fehler' : 'Tipps kopieren'}
       </Button>
       <div className="cockpit-settings-anchor" ref={settingsRef}>
@@ -207,7 +207,7 @@ function MatchdayCockpit({
           aria-haspopup="dialog"
           onClick={() => setSettingsOpen((o) => !o)}
         >
-          {getShort(modelKey)} · {schemeLabel(scheme)} <FontAwesomeIcon icon="sliders-h" size="sm" />
+          {getShort(modelKey)} · {schemeLabel(scheme)} <Icon icon="sliders-h" size="sm" />
         </button>
         {settingsOpen && (
           <div className="cockpit-panel" role="dialog" aria-label="Modell und Punkteschema">

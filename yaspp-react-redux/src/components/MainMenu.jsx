@@ -7,7 +7,7 @@ import {
     dispatchSwitchMenu,
   } from '../actions/ActionBuilderWithStore'
 import { getAllLeagues } from '../reducers/selectors/modelSelector'
-  import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { Icon } from './Icon'
   
 
 
@@ -48,7 +48,7 @@ function MainMenu(props) {
         <div className='vw-100'>
         <Nav navbar vertical="sm" fill={false}>
             <NavbarText>
-                <FontAwesomeIcon icon="futbol" />
+                <Icon icon="futbol" />
                 &nbsp;
                 <b>Fußball</b>
             </NavbarText>

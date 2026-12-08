@@ -21,6 +21,8 @@ export interface Settings {
   scheme: PointsScheme
   dynParams: DynParams
   showPercentage: boolean
+  // simulated end-of-season columns in the league table
+  tableOutlook: boolean
 }
 
 type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
@@ -39,6 +41,7 @@ export const defaultSettings = (): Settings => ({
   scheme: DEFAULT_SCHEME,
   dynParams: { ...(getParams(DEFAULT_MODEL) as DynParams) },
   showPercentage: false,
+  tableOutlook: false,
 })
 
 const parse = (raw: string | null): Record<string, unknown> | null => {
@@ -65,6 +68,7 @@ export function normalizeSettings(raw: Record<string, unknown> | null): Settings
   if (isValidScheme(raw.scheme)) s.scheme = { ...raw.scheme }
   if (isValidDyn(raw.dynParams)) s.dynParams = { ...s.dynParams, ...raw.dynParams }
   if (typeof raw.showPercentage === 'boolean') s.showPercentage = raw.showPercentage
+  if (typeof raw.tableOutlook === 'boolean') s.tableOutlook = raw.tableOutlook
   return s
 }
 

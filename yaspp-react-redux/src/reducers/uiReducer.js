@@ -27,6 +27,7 @@ const initialState = {
   showPercentage: settings.showPercentage,
   selectedModelId: getId(settings.modelKey),
   pointsScheme: settings.scheme,
+  tableOutlook: settings.tableOutlook,
   dynParams: settings.dynParams,
   dynPreset: null,
 }
@@ -186,6 +187,12 @@ export const uiReducer = (state = initialState, action) => {
       {
         return { ...state,
           showPercentage: action.payload
+        }
+      }
+    case actions.SetTableOutlook:
+      {
+        return { ...state,
+          tableOutlook: action.payload
         }
       }
     case actions.SetPointsScheme:

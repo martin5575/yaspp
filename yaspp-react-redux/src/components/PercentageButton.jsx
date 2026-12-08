@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { Icon } from './Icon'
 import { Button } from 'reactstrap'
 
 export const PercentageButton = ({ onClick, disabled, state, className, title }) => {
@@ -14,7 +14,7 @@ export const PercentageButton = ({ onClick, disabled, state, className, title })
   title={title}
   aria-label={title}
     >
-      <FontAwesomeIcon icon="percentage" />
+      <Icon icon="percentage" />
     </Button>
   )
 }

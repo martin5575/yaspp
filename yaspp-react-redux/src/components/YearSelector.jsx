@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react'
 import './YearSelector.css'
-import { Dropdown, DropdownToggle, DropdownMenu, DropdownItem, Button } from 'reactstrap'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { Button } from 'reactstrap'
+import { Dropdown, DropdownToggle, DropdownMenu, DropdownItem } from './Dropdown'
+import { Icon } from './Icon'
 
 // years: array of { id, name }
 // selectedId: number|string
@@ -53,7 +54,7 @@ export default function YearSelector({ years = [], selectedId, onSelect }) {
   return (
     <div className='year-selector' role='group' aria-label='Season selector' onKeyDown={onKey} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <Button className='tb-btn btn btn-sm' disabled={!count} onClick={()=>go(-1)} aria-label='Previous season'>
-        <FontAwesomeIcon icon='caret-left' />
+        <Icon icon='caret-left' />
       </Button>
       <Dropdown isOpen={open} toggle={toggle} direction='down'>
         <DropdownToggle className='ys-toggle' caret disabled={!count} title={count ? `Season ${index+1} of ${count}` : ''}>
@@ -82,7 +83,7 @@ export default function YearSelector({ years = [], selectedId, onSelect }) {
         </DropdownMenu>
       </Dropdown>
       <Button className='tb-btn btn btn-sm' disabled={!count} onClick={()=>go(1)} aria-label='Next season'>
-        <FontAwesomeIcon icon='caret-right' />
+        <Icon icon='caret-right' />
       </Button>
     </div>
   )

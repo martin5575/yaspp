@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { Icon } from './Icon'
 import { Button } from 'reactstrap'
 
 export const RefreshButton = ({ onClick, disabled, isUpdating, state, className, title }) => {
@@ -12,7 +12,7 @@ export const RefreshButton = ({ onClick, disabled, isUpdating, state, className,
   title={title}
   aria-label={title}
     >
-      <FontAwesomeIcon icon="sync" spin={isUpdating} />
+      <Icon icon="sync" spin={isUpdating} />
     </Button>
   )
 }
