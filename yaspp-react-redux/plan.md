@@ -289,3 +289,12 @@ Entwurf: zielbild-v2.md §9. Umgesetzt sind Modellkern, Daten und Kalibrierung. 
   - Die Effekte sind echt und folgen der fachlichen Annahme. Die Vorhersage des Endstands verbessern sie aber nur wenig: etwa 0,0015 Log-Loss und leicht mehr Unentschieden (24,6 % statt 23,9 %, tatsächlich 25,2 %).
   - Für die Prognose vor dem Spiel ersetzt das Modell im Wesentlichen die Dixon-Coles-Korrektur.
   - Seine Stärke liegt in der **Live-Prognose** während des Spiels. Dort wirken Spielstand und Nachspielzeit direkt.
+- **Teams in bestimmten Situationen** (`npm run flow:teams`): Gibt es Teams, die bei Rückstand, bei Führung oder ab der 76. Minute verlässlich mehr oder weniger leisten, als das Modell erwartet?
+  - **Methode:** tatsächliche gegen erwartete Tore je Team und Saison, BL1+BL2 2016–2025, 339 Team-Saisons. Die Erwartung ist bereinigt um die Gesamtleistung des Teams in der Saison, sonst sähe ein unterschätzter Meister in jeder Lage stark aus.
+  - **Signifikanz:** Nur 5–10 von etwa 335 Team-Saisons weichen je Kennzahl mit |z| > 1,96 ab. Bei reinem Zufall wären es etwa 17. Keine Abweichung übersteht die Korrektur für die vielen Tests (Bonferroni).
+  - **Stabilität:** Die Abweichungen wiederholen sich in der Folgesaison nicht. Die Korrelation liegt bei r = −0,01 bis 0,09, keine ist signifikant.
+  - **Über alle Saisons:** Die stärksten Teams liegen bei |z| ≈ 2, zum Beispiel Mainz mit 0,80× Toren bei Rückstand oder Stuttgart mit 1,20× Toren ab der 76. Minute. Bei etwa 40 Teams und 4 Kennzahlen ist das zufällig zu erwarten.
+  - **Leverkusen 2023/24:** insgesamt 1,13× Tore und nur 0,64× Gegentore, also viel stärker, als dyn erwartete. Die Situationen selbst sind unauffällig: 10 statt 7,5 Tore bei Rückstand (z 0,9), 22 statt 20,5 Tore ab der 76. Minute (z 0,3). Die späten Tore erklärt das allgemeine Modell, also viele Tore in der Schlussphase und häufige Gleichstände.
+  - **Bayern:** keine Saison mit |z| ≥ 2. 2025/26 kam am nächsten: 23 statt 15,2 Tore bei Rückstand (z 2,0).
+  - **Folgerung:** Die Effekte von Spielstand und Spielzeit gelten für die ganze Liga. Teamspezifische Faktoren würden nur Rauschen anpassen.
+

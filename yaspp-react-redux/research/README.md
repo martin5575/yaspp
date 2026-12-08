@@ -76,6 +76,8 @@ und Nachspielzeit) und rechnet die Ergebnisverteilung Abschnitt für Abschnitt.
 npm run flow                 # Faktoren auf 2016–2020 schätzen, mit dyn vergleichen
 npm run flow -- --write      # zusätzlich flow/flow-params.json schreiben
 npm run flow -- shrink=0.8   # mit anderer Dämpfung der dyn-Basis
+npm run flow:teams           # Teams in Situationen (Rückstand, Führung, ab 76.)
+npm run flow:teams -- Mainz  # einzelne Teams je Saison
 ```
 
 Spiele mit fehlenden Torminuten werden beim Schätzen weggelassen (BL1: wenige,

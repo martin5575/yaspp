@@ -26,6 +26,7 @@
     "tune": "node scripts/tune.ts",
     "bench": "node scripts/bench-simulation.ts",
     "flow": "node scripts/flow-calibrate.ts",
+    "flow:teams": "node scripts/flow-teams.ts",
     "check": "npm run typecheck && npm run test:coverage && npm run backtest && npm run bench"
   },
   "devDependencies": {

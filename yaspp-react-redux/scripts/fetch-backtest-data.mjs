@@ -10,6 +10,9 @@ const first = Number(process.argv[2] ?? 2015)
 const last = Number(process.argv[3] ?? 2025)
 const out = new URL('../research/data/matches-bl.json', import.meta.url)
 const outGoals = new URL('../research/data/goals-bl.json', import.meta.url)
+const outTeams = new URL('../research/data/teams-bl.json', import.meta.url)
+// team id → short name (the latest name wins)
+const teams = {}
 
 const fullTime = (m) => m.matchResults.find((r) => r.resultTypeID === 2 || r.resultName === 'Endergebnis')
 const halfTime = (m) => m.matchResults.find((r) => r.resultTypeID === 1 || r.resultName === 'Halbzeit')
@@ -28,6 +31,7 @@ for (const league of LEAGUES) {
     if (!res.ok) throw new Error(`${league} ${year}: HTTP ${res.status}`)
     const finished = (await res.json()).filter((m) => m.matchIsFinished && fullTime(m))
     for (const m of finished) {
+      for (const t of [m.team1, m.team2]) teams[t.teamId] = t.shortName || t.teamName
       const ht = halfTime(m)
       goalData.matches[m.matchID] = {
         halfTime: ht ? [ht.pointsTeam1, ht.pointsTeam2] : null,
@@ -48,4 +52,5 @@ for (const league of LEAGUES) {
   }
 }
 writeFileSync(out, JSON.stringify(data).replace(/\],\[/g, '],\n['))
+writeFileSync(outTeams, JSON.stringify(Object.fromEntries(Object.entries(teams).sort(([a], [b]) => a - b)), null, 1) + '\n')
 writeFileSync(outGoals, JSON.stringify(goalData).replace(/\},"/g, '},\n"'))
