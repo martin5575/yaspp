@@ -26,7 +26,7 @@ Usage
 python3 research/calibrate-rho.py [first_year] [last_year]
   default: 2015 … 2025, leagues bl1 + bl2
 
-The resulting value is used as DEFAULT_RHO in src/maths/probabilities.js.
+The resulting value is used as DEFAULT_RHO in src/model/probs.ts.
 """
 
 import sys, json, math

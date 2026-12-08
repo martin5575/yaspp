@@ -1,8 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
 import * as React from 'react'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { Icon } from '../../components/Icon'
 import { Badge, Button, Label, Offcanvas, OffcanvasBody, OffcanvasHeader } from 'reactstrap'
-import { calcStats, aggregateSeasonInfo, presetFitsSeason, getKeys, getShort, getTopTippResult, getPointsForTipp, computeModelQuality } from '../../model'
+import { presetFitsSeason, getKeys, getShort, computeModelQuality, computeAgentPoints } from '../../model'
 import { IconButton } from '../../components/IconButton';
 import { ButtonGroup, ButtonToolbar } from 'reactstrap';
 import _, { groupBy, sortBy } from 'lodash';
@@ -12,66 +12,26 @@ import TotalPointsView from './TotalPointsView';
 import ChartDetailsView from './ChartDetailsView';
 import QualityView from './QualityView';
 import Legend from './Legend';
-import { getSelectedYears } from '../../utils/filter';
+import { getSelectedYears } from '../../store/selectors.ts';
 import ListNavigator from '../../components/ListNavigator';
-import { dispatchFetchAllMatchs } from '../../actions/ActionBuilderWithStore';
+import { dispatchFetchAllMatchs } from '../../store/withStore.ts';
 import { getMatchDays } from '../../services';
 
 const logoSize = 40
-const numberOfGoals = [0,1,2,3,4,5,6]
 
-function getDataForSimulation(matchs) {
-  const matchDays = [...new Set(matchs.map(x=>x.matchDayId))]
-  const matchDaysSorted = sortBy(matchDays, x=>x)
-
-  return matchDaysSorted.map(matchDayId => {
-    const matchsUntilMatchDay = matchs.filter(x=>x.matchDayId<matchDayId)
-    const seasonInfoUntilMatchDay = aggregateSeasonInfo(matchsUntilMatchDay)
-    const matchsOfMatchDay = matchs.filter(x=>x.matchDayId===matchDayId);
-    return {
-      matchDayId: matchDayId,
-      matchs: matchsOfMatchDay,
-      simulationData: {
-        matchsUntil: matchsUntilMatchDay,
-        seasonInfo: seasonInfoUntilMatchDay
-      }
-    }
-  })
-}
-
-function calculatePerformances(agents, matchs, dynParams, dynPreset) {
-  const data = getDataForSimulation(matchs)
+// Kicktipp points per agent and matchday (walk-forward, see model/matchday.ts)
+function calculatePerformances(agents, matchs, dynParams, dynPreset, scheme) {
   const first = matchs[0]
   const preset = first && presetFitsSeason(dynPreset, first.league, first.year) ? dynPreset : null
+  const ap = computeAgentPoints(
+    matchs,
+    agents,
+    (agent) => (agent === 'dyn' ? { ...(dynParams || {}), preset } : { preset }),
+    scheme
+  )
   return agents.map(agent => {
-    const agentParams = agent === 'dyn'
-      ? { ...(dynParams || {}), preset }
-      : { preset }
-    const performance = data.map(simulationDay => {
-      const tippPoints = simulationDay.matchs.map(match => {
-      const stats = calcStats(
-        simulationDay.simulationData.seasonInfo,
-        match.teamHomeId,
-        match.teamAwayId,
-        agent,
-        simulationDay.simulationData.matchsUntil,
-        agentParams
-      )
-      const topTipp = stats.isFixed ? {
-          fullTimeHome: stats.home,
-          fullTimeAway: stats.away
-      } : getTopTippResult(stats.home, stats.away, numberOfGoals)
-
-        return getPointsForTipp(match.fullTimeHome, match.fullTimeAway, topTipp.fullTimeHome, topTipp.fullTimeAway)
-      });
-      const sum = _.sum(tippPoints)
-      return { points: sum, matchDayId: simulationDay.matchDayId }
-    });
-    return {
-      agent: agent,
-      performance: performance,
-      sum: _.sum(performance.map(x=>x.points))
-    }
+    const performance = ap.days.map(matchDayId => ({ points: ap.points[agent][matchDayId], matchDayId }))
+    return { agent, performance, sum: _.sum(performance.map(x => x.points)) }
   })
 }
 
@@ -143,6 +103,7 @@ function AgentsView(props) {
 
   const dynParams = state.ui.dynParams
   const dynPreset = state.ui.dynPreset
+  const scheme = state.ui.pointsScheme
 
   const league = state.model.leagues.find(x=>x.id===selectedLeague);
   const matchs = sortBy(
@@ -156,9 +117,9 @@ function AgentsView(props) {
   const allMatchs = state.model.matchs
   const performances = useMemo(
     () => visible
-      ? calculatePerformances(agents, matchs, dynParams, dynPreset)
+      ? calculatePerformances(agents, matchs, dynParams, dynPreset, scheme)
       : agents.map(agent => ({ agent, performance: [], sum: 0 })),
-    [visible, allMatchs, selectedLeague, year, dynParams, dynPreset]
+    [visible, allMatchs, selectedLeague, year, dynParams, dynPreset, scheme]
   )
 
   // Forecast quality (log-loss, Brier, calibration): only while that view is shown
@@ -169,8 +130,8 @@ function AgentsView(props) {
     const preset = first && presetFitsSeason(dynPreset, first.league, first.year) ? dynPreset : null
     return computeModelQuality(matchs, agents, (agent) =>
       agent === 'dyn' ? { ...(dynParams || {}), preset } : { preset }
-    )
-  }, [showQuality, allMatchs, selectedLeague, year, dynParams, dynPreset])
+    , scheme)
+  }, [showQuality, allMatchs, selectedLeague, year, dynParams, dynPreset, scheme])
 
   const barChartData = getBarChartData(performances);
   const dateValues = getDateValues(state, selectedLeague, year, performances);
@@ -225,13 +186,13 @@ function AgentsView(props) {
       )
     )
     const perYearPerf = perYearMatchs.map(m =>
-      calculatePerformances(agents, m, dynParams, dynPreset)
+      calculatePerformances(agents, m, dynParams, dynPreset, scheme)
     )
     return agents.map((agent, i) => ({
       name: getShort(agent),
       values: perYearPerf.map(perfs => perfs[i]?.sum || 0),
     }))
-  }, [showMultiSeason, allMatchs, selectedLeague, seasonsKey, dynParams, dynPreset])
+  }, [showMultiSeason, allMatchs, selectedLeague, seasonsKey, dynParams, dynPreset, scheme])
 
   // Ensure data is loaded for the 5 selected seasons when viewing multi-season
   useEffect(() => {
@@ -253,7 +214,7 @@ function AgentsView(props) {
       title='Open Agents view'
       aria-label='Open Agents view'
     >
-      <FontAwesomeIcon icon="robot" />
+      <Icon icon="robot" />
     </Button>
     <Offcanvas fade isOpen={visible} toggle={() => setVisible(!visible)} direction='top' backdrop={false} style={{'height': "100%"}}>
       <OffcanvasHeader toggle={() => setVisible(!visible)}>

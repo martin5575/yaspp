@@ -36,6 +36,7 @@ function Matchs(props) {
           onAgentInfo={i === 0 ? onAgentInfo : undefined}
           dynParams={dynParams}
           dynPreset={dynPreset}
+          scheme={props.scheme}
         />
       ))}
     </div>

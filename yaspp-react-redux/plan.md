@@ -186,3 +186,33 @@ The WM26 OpenLigaDB data contains all 8 rounds (3 group + R32 + R16 + QF + SF + 
 - **Fehler behoben**: In der Liga-Simulation wurden ab dem zweiten Pfad die Punkte den falschen Teams zugeordnet (Puffer wurde in-place sortiert und per Index befüllt). Platzierungs-Wahrscheinlichkeiten aus V1 waren dadurch verwaschen. Gleichstand nach Punkten wird jetzt zufällig aufgelöst.
 - **Turnierformate als Konfiguration**: `TOURNAMENTS` / `FORMATS` in `model/tournament.ts` (WM 48 Teams, WM 32 Teams, EM 24 Teams); K.-o.-Runden werden aus der Teilnehmerzahl abgeleitet, die Simulator-Tabellen daraus erzeugt. Gastgeber-Namen stehen in der Konfiguration.
 - **Backtest in CI**: `scripts/backtest.ts` (Daten: `research/data/matches-bl.json`, Presets wie `calibrate.py` aus der Vorsaison) reproduziert Abschnitt 7 exakt (dyn 1,0442 / 1,261). `.github/workflows/ci.yml` prüft Typen, Tests, Backtest (Toleranz 0,0005 Log-Loss / 0,002 Punkte) und Build.
+
+## 12. V2.1 Spieltag-Cockpit ✅
+
+- **Cockpit-Leiste** über der Spieleliste (`parts/MatchdayCockpit.jsx`): „Tipps kopieren“ legt alle Tipps des Spieltags in Anstoßreihenfolge als Text in die Zwischenablage (`Heim – Gast  2:1`, eine Zeile pro Spiel). Tippen = App öffnen, ein Klick.
+- **Punkte nach dem Spieltag**: Punkte des gewählten Modells am Spieltag und in der Saison bis dahin, jeweils mit dem Durchschnitt aller Modelle (Platz unter den Modellen im Tooltip). Walk-forward wie in der Spieleliste (`model/matchday.ts`, `computeAgentPoints`); die Agenten-Ansicht nutzt dieselbe Funktion.
+- **Knappe Tipps**: Liegt der zweitbeste Tipp höchstens 0,01 erwartete Punkte zurück, steht er klein unter dem Tipp (≈ 2:1), das Cockpit zählt sie. Die Schwelle kommt aus dem Backtest: Der Abstand ist im Median 0,024; mit 0,01 ist etwa jeder fünfte Tipp knapp, 0,05 hätte 85 % markiert.
+- **Punkteschema einstellbar** (Ergebnis / Tordifferenz / Tendenz): Vorgaben 4/3/2, 3/2/1, 3/1, 5/3/2 oder eigene Werte. Gilt für Tipp-Empfehlung, Färbung, Top-3, Cockpit, Agenten und Modellgüte. Der Backtest in CI bleibt bei 4/3/2.
+- **dyn ist Standardmodell**: Der Knopf zum Durchschalten der Modelle ist weg; Modell und Schema stellt man im Cockpit ein (nur zielbasierte Modelle, feste Modelle bleiben Vergleich unter Agenten). Beides wird in `localStorage` (`yaspp_tipp_settings`) gespeichert.
+
+## 13. V2.2 Daten ✅
+
+- **IndexedDB statt localStorage** für Spieldaten (`src/data/`, TypeScript): je Liga-Saison ein Eintrag (`bl1-2026`) mit Spielen, Spieltagen, Teams und Zeitpunkt des letzten vollständigen Abrufs. Kein 5-MB-Limit mehr; gespeichert werden nur Saisons, deren Signatur (Ergebnisse, Updates, Spieltage, Teams) sich geändert hat.
+- **Schema-Version** (`SCHEMA_VERSION` in `data/schema.ts`): Einträge mit anderer Version oder kaputter Form werden beim Start verworfen und die Saison neu geladen. Der alte Stand aus `localStorage` (`yaspp_state`) wird einmalig übernommen und dann gelöscht.
+- **Einstellungen getrennt** (`data/settings.ts`): ein versionierter Eintrag `yaspp_settings` mit Modell, Punkteschema, dyn-Parametern und Prozentanzeige; jedes Feld wird einzeln geprüft. Die V2.1-Schlüssel werden übernommen.
+- **Nachladen optimiert** (`data/refresh.ts`): Die laufende Saison wird nur noch alle 12 h komplett geladen; dazwischen nur Spieltage mit angepfiffenen Spielen ohne Endergebnis (bei mehr als 3 doch die ganze Saison). Neuladen der App mit frischem Cache: nur noch `getcurrentgroup` statt der ganzen Saison.
+- Ohne IndexedDB (manche private Modi) läuft die App weiter, nur ohne Cache. Die Speicher-Ansicht zeigt den belegten Platz.
+
+## 14. V2.3 Erklärung & Tabelle ✅
+
+- **„Warum?“** ist der erste Tab der Spieldetails (`parts/MatchDetailsWhy.jsx`, `model/explain.ts`): Tore pro Spiel in Saison und Vorsaison, Anteil der Vorsaison, Form der letzten N Spiele, daraus Angriff und Abwehr beider Teams, Heim- bzw. Gastgebervorteil, erwartete Tore λ, Dixon-Coles-Effekt aufs Unentschieden und warum der Tipp die meisten Punkte bringt. Ein Test stellt sicher, dass die Zerlegung genau die λ von `calcStats` ergibt.
+- **Saisonprognose in der Tabelle**: zuschaltbare Spalten „1.“, CL bzw. Aufstieg und Abstieg (aus den Tabellenzonen der Liga), simuliert im Worker mit den dyn-Standardwerten (5 000 Pfade, ≈ 1 s). Ergebnisse werden je Datenstand zwischengespeichert; der Schalter wird in den Einstellungen gespeichert.
+- **Code-Splitting und Bundle**: Agenten, Simulator, Einzelspiel, Spieldetails, Turniertabelle, Speicher- und Agenten-Info-Ansicht laden erst bei Bedarf. moment.js ist durch `utils/dates.ts` (Intl) ersetzt (aus V2.4 vorgezogen, ≈ 120 KB), FontAwesome durch eine eigene `Icon`-Komponente mit denselben Icon-Daten (≈ 40 KB, die `defaultProps`-Warnung ist weg), die reactstrap-Dropdowns durch `components/Dropdown.jsx` ohne Popper (≈ 30 KB), lodash im Hauptpfad durch eigene Zeilen. **Haupt-Bundle: 287 KB (90 KB gzip), vorher 729 KB** – Ziel < 300 KB erreicht.
+
+## 15. V2.4 TypeScript & Aufräumen ✅
+
+- **Redux Toolkit** statt redux + redux-thunk + ramda (`src/store/`, TypeScript): `modelSlice` und `uiSlice` (`createSlice`), Thunks in `store/actions.ts`, alle Selektoren in `store/selectors.ts` (ersetzt `reducers/selectors`, `utils/filter`, `utils/storeHelpers`). `makeStore` in `store/index.ts`; die alten Reducer-Tests laufen in `store/store.spec.js` weiter.
+- **Services in TypeScript** (`services/index.ts`, `mapOpenLigaDB.ts`, `leagues.ts`): Typen für die OpenLigaDB-Antworten und die Liga-Konfiguration; `tsc` prüft jetzt `src/model`, `src/data`, `src/store`, `src/services` und `src/utils`.
+- **Abhängigkeiten raus**: ramda, redux, redux-thunk, axios (war ungenutzt), moment, @popperjs/core (kommt über reactstrap).
+- **`research/README.md`**: was in `research/` liegt, welche Skripte die Presets erzeugen und wie man sie startet. Die WM-Skripte heißen `.cjs` (das Projekt ist ESM), der feste Ausgabepfad in `fetch-wc26-data.cjs` ist relativ zum Skript.
+- Haupt-Bundle 294 KB (94 KB gzip), 106 Tests.

@@ -6,6 +6,9 @@ import {
   getTournamentConfig,
   knockoutRoundNames,
   detectHostNations,
+  leagueOutlookInput,
+  rankShare,
+  DEFAULT_GAMMA,
 } from '.'
 
 // deterministic RNG (mulberry32)
@@ -81,4 +84,27 @@ test('tournament: EURO format with 6 groups and 4 best thirds', () => {
   expect(sum('R16')).toBe(8 * nPaths)
   expect(sum('Final')).toBe(nPaths)
   expect(res['1'].groupPos).toHaveLength(4)
+})
+
+describe('season outlook', () => {
+  const mk = (id, day, h, a, hg, ag, fin) => ({
+    id, matchDayId: day, teamHomeId: h, teamAwayId: a, fullTimeHome: fin ? hg : '-', fullTimeAway: fin ? ag : '-',
+    isFinished: fin, matchDateTime: `2025-08-${String(day).padStart(2, '0')}T15:30`, league: 'bl1', year: 2025,
+  })
+  const season = [mk(1, 1, 1, 2, 2, 0, true), mk(2, 1, 3, 4, 1, 1, true), mk(3, 2, 2, 3, 0, 0, false), mk(4, 2, 4, 1, 0, 0, false)]
+
+  test('input from the dyn defaults; null when the season is over', () => {
+    const input = leagueOutlookInput(season, { nPaths: 100 })
+    expect(input.remainingMatches).toHaveLength(2)
+    expect(input.currentPoints).toEqual({ 1: 3, 2: 0, 3: 1, 4: 1 })
+    expect(input.gamma).toBe(DEFAULT_GAMMA)
+    expect(leagueOutlookInput(season.slice(0, 2))).toBeNull()
+  })
+
+  test('rank shares sum to 1 per team', () => {
+    const input = leagueOutlookInput(season, { nPaths: 200 })
+    const res = simulateLeague(input, Math.random)
+    for (const id of ['1', '2', '3', '4']) expect(rankShare(res[id], 1, 4, 200)).toBeCloseTo(1, 10)
+    expect(rankShare(undefined, 1, 1, 200)).toBe(0)
+  })
 })

@@ -1,14 +1,14 @@
 import * as React from 'react'
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import './App.css'
 
 import Matchs from './Matchs'
 import Table from './Table'
-import TournamentTable from './TournamentTable'
+const TournamentTable = lazy(() => import('./TournamentTable'))
 import MatchdayNavigator from '../components/MatchdayNavigator'
 
-import { dispatchFetchInitial } from '../actions/ActionBuilderWithStore'
-import { getSelectedMatchs, getSelectedMatchDays } from '../utils/filter'
+import { dispatchFetchInitial } from '../store/withStore.ts'
+import { getSelectedMatchs, getSelectedMatchDays } from '../store/selectors.ts'
 import {
   getIsLoading,
   getIsLoadingMatchs,
@@ -16,20 +16,19 @@ import {
   getSelectedLeague,
   getSelectedYear,
   getSelectedMatchDay,
-} from '../reducers/selectors/uiSelector'
-import { getAllTeams, getAllMatchs } from '../reducers/selectors/modelSelector'
-import { isTournamentLeague, getTournamentConfig } from '../model'
+} from '../store/selectors.ts'
+import { getAllTeams, getAllMatchs } from '../store/selectors.ts'
+import { isTournamentLeague, getTournamentConfig, getKey } from '../model'
 import { RefreshCurrentMatchDayButton } from './RefreshCurrentMatchDayButton'
-import { MatchDayOptionsButton } from './MatchDayOptionsButton'
-import  SingleMatchView  from './SingleMatchView'
+import MatchdayCockpit from './MatchdayCockpit'
 
 import LoadingPage from './LoadingPage'
-import Storage from './Storage'
-import AgentInfoView from './Agents/AgentInfoView'
+const Storage = lazy(() => import('./Storage'))
+const AgentInfoView = lazy(() => import('./Agents/AgentInfoView'))
 import { getSeasonInfo, getPreviousMatchs } from '../stats/seasonInfo'
 import { PercentageButton } from '../components/PercentageButton'
 
-import * as actionBuilder from '../actions/ActionBuilder'
+import * as actionBuilder from '../store/actions.ts'
 import { Alert, ButtonToolbar } from 'reactstrap'
 
 function App({ store }) {
@@ -45,8 +44,8 @@ function App({ store }) {
 
   const state = store.getState()
   if (getIsLoading(state)) return <LoadingPage store={store} />
-  if (state.ui.menuId === 'storage') return <Storage />
-  if (state.ui.menuId === 'agents') return <AgentInfoView store={store} />
+  if (state.ui.menuId === 'storage') return <Suspense fallback={<LoadingPage store={store} />}><Storage /></Suspense>
+  if (state.ui.menuId === 'agents') return <Suspense fallback={<LoadingPage store={store} />}><AgentInfoView store={store} /></Suspense>
 
   const relevantMatchs = getSelectedMatchs(state)
   const teams = getAllTeams(state)
@@ -57,13 +56,13 @@ function App({ store }) {
   const probabilityDetailsMatchId = state.ui.probabilityDetailsMatchId
   const dynParams = state.ui.dynParams
   const dynPreset = state.ui.dynPreset
+  const pointsScheme = state.ui.pointsScheme
+  const allMatchs = getAllMatchs(state)
 
   const selectedLeague = getSelectedLeague(state)
   const selectedYear = getSelectedYear(state)
   const tournamentCfg = isTournamentLeague(selectedLeague) ? getTournamentConfig(selectedLeague) : null
-  const seasonMatchs = tournamentCfg
-    ? (getAllMatchs(state) || []).filter((m) => m.league === selectedLeague && m.year === selectedYear)
-    : []
+  const seasonMatchs = (allMatchs || []).filter((m) => m.league === selectedLeague && m.year === selectedYear)
 
   const onAgentInfo = () => store.dispatch(actionBuilder.switchMenu('agents'))
   const error = getError(state)
@@ -109,6 +108,24 @@ function App({ store }) {
       <div className="container-fluid">
         <div className="row">
           <div className={`col-md-8 no-pad-right${mobileView === 'table' ? ' d-none d-md-block' : ''}`}>
+            {relevantMatchs.length > 0 && (
+              <MatchdayCockpit
+                matchs={relevantMatchs}
+                allMatchs={allMatchs}
+                teams={teams}
+                seasonInfo={seasonInfo}
+                previousMatchs={previousMatchs}
+                league={selectedLeague}
+                year={selectedYear}
+                matchDay={getSelectedMatchDay(state)}
+                modelKey={getKey(selectedModelId)}
+                scheme={pointsScheme}
+                dynParams={dynParams}
+                dynPreset={dynPreset}
+                onSelectModel={(key) => store.dispatch(actionBuilder.selectModel(key))}
+                onSetScheme={(scheme) => store.dispatch(actionBuilder.setPointsScheme(scheme))}
+              />
+            )}
             <Matchs
               matchs={relevantMatchs}
               teams={teams}
@@ -119,6 +136,7 @@ function App({ store }) {
               probabilityDetailsMatchId={probabilityDetailsMatchId}
               dynParams={dynParams}
               dynPreset={dynPreset}
+              scheme={pointsScheme}
               onAgentInfo={onAgentInfo}
               toggleProbabilityDetails={(matchId) => {
                 store.dispatch(
@@ -129,6 +147,7 @@ function App({ store }) {
           </div>
           <div className={`col-md-3${mobileView === 'matchs' ? ' d-none d-md-block' : ''}`}>
             {tournamentCfg ? (
+              <Suspense fallback={null}>
               <TournamentTable
                 teams={teams}
                 seasonMatches={seasonMatchs}
@@ -137,6 +156,7 @@ function App({ store }) {
                 selectedMatchDay={getSelectedMatchDay(state)}
                 cfg={tournamentCfg}
               />
+              </Suspense>
             ) : (
               <Table
                 teams={teams}
@@ -149,6 +169,9 @@ function App({ store }) {
                 dynPreset={dynPreset}
                 selectedModelId={selectedModelId}
                 showAvg={showPercentage}
+                seasonMatches={seasonMatchs}
+                showOutlook={state.ui.tableOutlook}
+                onToggleOutlook={() => store.dispatch(actionBuilder.setTableOutlook(!state.ui.tableOutlook))}
               />
             )}
           </div>

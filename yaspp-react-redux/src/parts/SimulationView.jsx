@@ -1,15 +1,15 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { Icon } from '../components/Icon'
 import {
   Button, Collapse, Offcanvas, OffcanvasBody, OffcanvasHeader,
   Progress, Table, Input, Label,
 } from 'reactstrap';
-import { getAllMatchs, getAllTeams } from '../reducers/selectors/modelSelector';
-import { getSelectedLeague, getSelectedYear } from '../reducers/selectors/uiSelector';
+import { getAllMatchs, getAllTeams } from '../store/selectors.ts';
+import { getSelectedLeague, getSelectedYear } from '../store/selectors.ts';
 import {
   simulationStrengths, getPresetEntry, getRemainingMatches, getCurrentPoints, getSeasonTeamIds,
   isTournamentLeague, detectHostNations, deriveGroups, getTournamentConfig, orderGroupsByKickoff,
-  DEFAULT_ALPHA, DEFAULT_RECENT_N, DEFAULT_HOME_ADVANTAGE, DEFAULT_HOST_ADVANTAGE,
+  DEFAULT_ALPHA, DEFAULT_RECENT_N, DEFAULT_GAMMA, DEFAULT_HOME_ADVANTAGE, DEFAULT_HOST_ADVANTAGE,
 } from '../model'
 import { computeKnockoutRounds } from '../stats/tournamentTable';
 import './SimulationView.css';
@@ -20,7 +20,7 @@ const DEFAULT_GLOBAL = {
   hostAdvantage: null,
   alpha: DEFAULT_ALPHA,
   recentN: DEFAULT_RECENT_N,
-  gamma: 0.08,
+  gamma: DEFAULT_GAMMA,
   leagueAvgOverride: null,  // null = use computed; number = use this value
 };
 
@@ -300,7 +300,7 @@ export default function SimulationView({ store, triggerClass }) {
   return (
     <>
       <Button className={triggerClass || 'btn btn-sm'} onClick={toggle} title="Saison-Simulation">
-        <FontAwesomeIcon icon="chart-bar" />
+        <Icon icon="chart-bar" />
       </Button>
 
       <Offcanvas fade isOpen={visible} toggle={toggle} direction="end" backdrop={false}
@@ -316,7 +316,7 @@ export default function SimulationView({ store, triggerClass }) {
               onClick={e => { e.stopPropagation(); setInfoOpen(o => !o); }}
               title="Erklärung: Parameter & Simulationsmethodik"
             >
-              <FontAwesomeIcon icon="info" />
+              <Icon icon="info" />
             </button>
           </span>
         </OffcanvasHeader>
@@ -448,7 +448,7 @@ export default function SimulationView({ store, triggerClass }) {
           {/* ── Collapsible parameter block ─────────────────────── */}
           <div className="sim-section">
             <div className="sim-section-title sim-collapse-toggle" onClick={() => setInputsOpen(o => !o)}>
-              <FontAwesomeIcon icon={inputsOpen ? 'caret-down' : 'caret-right'} className="sim-caret" />
+              <Icon icon={inputsOpen ? 'caret-down' : 'caret-right'} className="sim-caret" />
               Parameter
               {presetsData?.data && (
                 <button className="sim-preset-btn"
@@ -605,7 +605,7 @@ export default function SimulationView({ store, triggerClass }) {
               <div className="sim-section">
                 <div className="sim-section-title sim-collapse-toggle"
                   onClick={() => setGroupsOpen(o => !o)}>
-                  <FontAwesomeIcon icon={groupsOpen ? 'caret-down' : 'caret-right'} className="sim-caret" />
+                  <Icon icon={groupsOpen ? 'caret-down' : 'caret-right'} className="sim-caret" />
                   Gruppenphase
                   <span className="sim-hint"> — {N.toLocaleString()} Pfade</span>
                 </div>

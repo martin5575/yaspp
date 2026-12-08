@@ -5,20 +5,19 @@ import MatchdaySelector from './MatchdaySelector'
 import {
   dispatchFetchMatchs,
   dispatchSelectMatchDay,
-} from '../actions/ActionBuilderWithStore'
+} from '../store/withStore.ts'
 
-import { areSelectedMatchsPresent } from '../utils/storeHelpers'
-import { getSelectedMatchDays } from '../utils/filter'
+import { areSelectedMatchsPresent } from '../store/selectors.ts'
+import { getSelectedMatchDays } from '../store/selectors.ts'
 import {
   getSelectedLeague,
   getSelectedYear,
   getSelectedMatchDay,
-} from '../reducers/selectors/uiSelector'
-import { getCurrentMatchDay } from '../reducers/selectors/modelSelector'
+} from '../store/selectors.ts'
+import { getCurrentMatchDay } from '../store/selectors.ts'
 import { RefreshCurrentMatchDayButton } from '../parts/RefreshCurrentMatchDayButton'
-import { MatchDayOptionsButton } from '../parts/MatchDayOptionsButton'
 import { PercentageButton } from './PercentageButton'
-import * as actionBuilder from '../actions/ActionBuilder'
+import * as actionBuilder from '../store/actions.ts'
 import './TopbarButtons.css'
 
 function MatchdayNavigator({ store, hideActions }) {
@@ -40,7 +39,7 @@ function MatchdayNavigator({ store, hideActions }) {
 
   function onSelect(id) {
     dispatchSelectMatchDay(store, parseInt(id, 10))
-    if (!areSelectedMatchsPresent(store)) {
+    if (!areSelectedMatchsPresent(store.getState())) {
       const st = store.getState()
       dispatchFetchMatchs(
         store,
@@ -77,7 +76,6 @@ function MatchdayNavigator({ store, hideActions }) {
   <div className='btn-group' role='group' aria-label='Matchday actions' style={{ visibility: hideActions ? 'hidden' : 'visible' }}>
   <RefreshCurrentMatchDayButton className='tb-btn btn btn-sm' title='Refresh matches' />
   <PercentageButton className='tb-btn btn btn-sm' title='Toggle percentage' state={state} onClick={onTogglePercentage} />
-  <MatchDayOptionsButton className='tb-btn btn btn-sm' title='Switch model' selectedModelId={state.ui.selectedModelId} />
       </div>
     </div>
   )

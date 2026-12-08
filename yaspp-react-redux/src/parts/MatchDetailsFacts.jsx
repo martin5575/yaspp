@@ -1,9 +1,9 @@
 import React, { useState } from 'react'
 import { useSelector, useStore } from 'react-redux'
-import moment from 'moment'
+import { formatDateShort } from '../utils/dates.ts'
 import { computeTeamFacts, computeLeagueRankings } from '../stats/matchFacts'
 import { computeHeadToHead, missingSeasons } from '../stats/headToHead'
-import { dispatchFetchAllMatchs } from '../actions/ActionBuilderWithStore'
+import { dispatchFetchAllMatchs } from '../store/withStore.ts'
 import { isTournamentLeague } from '../model'
 import allLeagues from '../services/leagues'
 import './MatchDetailsFacts.css'
@@ -106,7 +106,7 @@ function HeadToHead({ teams, match }) {
           <div className='mdf-h2h-list'>
             {h2h.matches.slice(0, H2H_SHOWN).map((m) => (
               <div key={m.id} className='mdf-h2h-row'>
-                <span className='mdf-h2h-date'>{moment(m.matchDateTime).format('DD.MM.YY')}</span>
+                <span className='mdf-h2h-date'>{formatDateShort(m.matchDateTime)}</span>
                 <span className='mdf-h2h-league'>{m.league.toUpperCase()}</span>
                 <span className='mdf-h2h-teams'>
                   <span className={m.teamHomeId === a ? 'hl' : ''}>{name(m.teamHomeId)}</span>

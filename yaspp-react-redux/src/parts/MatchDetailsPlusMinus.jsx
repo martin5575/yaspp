@@ -1,7 +1,6 @@
 import React from 'react'
 import './MatchDetailsPlusMinus.css'
 import { calcResultProbs } from '../model'
-import _ from 'lodash'
 
 export function MatchDetailsPlusMinus(props) {
   const hg = props.stats.home
@@ -26,7 +25,7 @@ export function MatchDetailsPlusMinus(props) {
     .sort((a, b) => a - b)
   const plusMinus = range.map(x => ({
     diff: x,
-    prob: _.sum(plusMinusList[x]),
+    prob: plusMinusList[x].reduce((s, p) => s + p, 0),
     maxResult: maxPerDiff[x].result,
     maxProb: maxPerDiff[x].prob,
   }))

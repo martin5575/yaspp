@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react'
 import './MatchdaySelector.css'
-import { Dropdown, DropdownToggle, DropdownMenu, DropdownItem, Button } from 'reactstrap'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { Button } from 'reactstrap'
+import { Dropdown, DropdownToggle, DropdownMenu, DropdownItem } from './Dropdown'
+import { Icon } from './Icon'
 
 // days: array of { id, name }
 // index: selected index in days
@@ -56,7 +57,7 @@ export default function MatchdaySelector({ days = [], index = 0, onChange, curre
   return (
     <div className='md-selector' role='group' aria-label='Matchday selector' onKeyDown={onKey} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <Button className='md-btn' disabled={!count} onClick={()=>go(-1)} aria-label='Previous matchday'>
-        <FontAwesomeIcon icon='caret-left' />
+        <Icon icon='caret-left' />
       </Button>
 
       <Dropdown isOpen={open} toggle={toggle} direction='down'>
@@ -90,7 +91,7 @@ export default function MatchdaySelector({ days = [], index = 0, onChange, curre
       </Dropdown>
 
       <Button className='md-btn' disabled={!count} onClick={()=>go(1)} aria-label='Next matchday'>
-        <FontAwesomeIcon icon='caret-right' />
+        <Icon icon='caret-right' />
       </Button>
     </div>
   )

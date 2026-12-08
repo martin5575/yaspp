@@ -1,6 +1,6 @@
 import { IconButton } from '../../components/IconButton'
 import { connect } from 'react-redux'
-import { clearAll } from '../../actions/ActionBuilder'
+import { clearAll } from '../../store/actions.ts'
 
 const mapDispatchToProps = (dispatch) => ({
   handleClick: () => {

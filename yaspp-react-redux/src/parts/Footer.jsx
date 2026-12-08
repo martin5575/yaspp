@@ -1,8 +1,8 @@
 import * as React from 'react'
 import { connect } from 'react-redux'
 import './Footer.css'
-import { getSelectedMatchs, getLatestUpdate } from '../utils/filter'
-import { formatUpdateDate } from '../utils/dateFormat'
+import { getSelectedMatchs, getLatestUpdate } from '../store/selectors.ts'
+import { formatUpdateDate } from '../utils/dates.ts'
 
 const mapStateToProps = (state) => ({
   lastUpdate: getLatestUpdate(getSelectedMatchs(state)),

@@ -1,0 +1,20 @@
+import React, { Suspense } from 'react'
+import { Icon } from './Icon'
+
+// Navbar views (agents, simulator, single match) are separate chunks. Until a
+// chunk has loaded, its button is shown disabled.
+export function LazyTrigger({ icon, className, title, children }) {
+  return (
+    <Suspense
+      fallback={
+        <button type="button" className={className} disabled title={title} aria-label={title}>
+          <Icon icon={icon} />
+        </button>
+      }
+    >
+      {children}
+    </Suspense>
+  )
+}
+
+export default LazyTrigger

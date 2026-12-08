@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { Button, Dropdown, DropdownToggle, DropdownMenu, DropdownItem } from 'reactstrap'
+import { Icon } from './Icon'
+import { Button } from 'reactstrap'
+import { Dropdown, DropdownToggle, DropdownMenu, DropdownItem } from './Dropdown'
 
 
   function ListNavigator(props) {
@@ -44,7 +45,7 @@ import { Button, Dropdown, DropdownToggle, DropdownMenu, DropdownItem } from 're
           disabled={prevId === undefined}
           onClick={e=>onSelect(e)}
         >
-          <FontAwesomeIcon icon="caret-left" />
+          <Icon icon="caret-left" />
         </Button>
           <Dropdown isOpen={dropdownOpen} toggle={toggle} direction="down">
             <DropdownToggle caret>{selectedItem ? selectedItem.name : props.selected}</DropdownToggle>
@@ -66,7 +67,7 @@ import { Button, Dropdown, DropdownToggle, DropdownMenu, DropdownItem } from 're
             onClick={e=>onSelect(e)}
             disabled={nextId === undefined}
           >
-            <FontAwesomeIcon icon="caret-right" />
+            <Icon icon="caret-right" />
           </Button>
         </div>
       </div>

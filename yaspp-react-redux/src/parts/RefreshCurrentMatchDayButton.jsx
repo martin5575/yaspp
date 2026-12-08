@@ -1,6 +1,6 @@
 import { connect } from 'react-redux'
 import { RefreshButton } from '../components/RefreshButton'
-import { refreshMatchs } from '../actions/ActionBuilder'
+import { refreshMatchs } from '../store/actions.ts'
 
 const mapStateToProps = (state) => ({
   disabled: !!state.ui.isRefreshingMatchs,

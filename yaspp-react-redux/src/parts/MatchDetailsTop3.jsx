@@ -2,9 +2,8 @@ import React from 'react'
 import './MatchDetailsTop3.css'
 import { calcStats, calcResultProbs } from '../model'
 import { formatStats, formatRate, formatPercentage } from '../utils/format'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { Icon } from '../components/Icon'
 import { Button, Card,CardBody, CardTitle } from 'reactstrap'
-import _ from 'lodash'
 
 const formatProbOrRate = (showPercentage, value) =>
   showPercentage ? formatPercentage(value) : formatRate(value)
@@ -21,7 +20,7 @@ export function MatchDetailsTop3(props) {
         probsList.push(({prob:probs[x][y], result:`${x}:${y}`}))
       })
     })
-    const sortedProbs = _.sortBy(probsList, x=>-x.prob); 
+    const sortedProbs = [...probsList].sort((a, b) => b.prob - a.prob); 
   const maxProb = Math.max(...sortedProbs.slice(0,3).map(p=>p.prob), 1)
   return (
     <div className={`prob-card ${className}`}>

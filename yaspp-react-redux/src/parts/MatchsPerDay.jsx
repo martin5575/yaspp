@@ -1,8 +1,8 @@
 import React from 'react'
-import moment from 'moment'
+import { formatKickoff } from '../utils/dates.ts'
 import Match from './Match'
 import './MatchsPerDay.css'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { Icon } from '../components/Icon'
 
 function MatchsPerDay(props) {
   const statsTitle = props.statsTitle
@@ -13,7 +13,7 @@ function MatchsPerDay(props) {
     <>
       <div className="match-grid match-header">
         <div className="mg-date">
-          {moment(props.date).format('ddd DD.MM HH:mm')}
+          {formatKickoff(props.date)}
         </div>
         {statsTitle && (
           <>
@@ -28,10 +28,10 @@ function MatchsPerDay(props) {
                   title="Agenten-Info & Einstellungen"
                   aria-label="Agenten-Info & Einstellungen"
                 >
-                  <FontAwesomeIcon icon="info-circle" size="sm" />
+                  <Icon icon="info-circle" size="sm" />
                 </button>
               ) : (
-                <FontAwesomeIcon icon="info-circle" size="sm" />
+                <Icon icon="info-circle" size="sm" />
               )}
             </div>
             <div className="mg-prob">1</div>
@@ -54,6 +54,7 @@ function MatchsPerDay(props) {
           toggleProbabilityDetails={props.toggleProbabilityDetails}
           dynParams={props.dynParams}
           dynPreset={props.dynPreset}
+          scheme={props.scheme}
         />
       ))}
     </>

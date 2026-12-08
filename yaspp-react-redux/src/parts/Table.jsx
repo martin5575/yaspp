@@ -2,12 +2,26 @@ import React, { useMemo } from 'react'
 import './Matchs.css'
 import './Table.css'
 import { sortByField } from '../utils/listUtils'
-import { getKey, getShort, presetFitsSeason } from '../model'
+import { getKey, getShort, presetFitsSeason, rankShare } from '../model'
+import { useSeasonOutlook } from '../simulation/useSeasonOutlook'
 import { formatNumber } from '../utils/format'
 import { computeForm, computeExpectedPoints, zoneForRank } from '../stats/tableInsights'
 import { getZones } from '../services/leagues'
 
 const formLabel = { W: 'S', D: 'U', L: 'N' }
+
+// Columns of the season outlook: champion, the first zone (CL / promotion)
+// and the bottom zone (relegation)
+export function outlookColumns(zones, nTeams) {
+  const cols = [{ id: 'p1', label: '1.', title: 'Meister', from: 1, to: 1 }]
+  const top = zones.find((z) => z.from === 1 && z.to > 1)
+  if (top) cols.push({ id: top.id, label: top.id === 'cl' ? 'CL' : top.id === 'up' ? 'Auf' : top.label, title: top.label, from: top.from, to: top.to })
+  const down = zones.find((z) => z.id === 'down')
+  if (down && down.to <= nTeams) cols.push({ id: 'down', label: 'Ab', title: down.label, from: down.from, to: down.to })
+  return cols
+}
+
+const fmtShare = (p) => (p === 0 ? '–' : p < 0.005 ? '<1' : p > 0.995 && p < 1 ? '>99' : String(Math.round(p * 100)))
 
 function FormDots({ form }) {
   return (
@@ -22,6 +36,7 @@ function FormDots({ form }) {
 function Table(props) {
   const logoSize = 20
   const { seasonInfo, teams, matchs, showAvg, previousMatchs = [], league, year, dynParams, dynPreset } = props
+  const { seasonMatches = [], showOutlook = false, onToggleOutlook } = props
   const modelKey = getKey(props.selectedModelId)
 
   const relevantTeams = matchs.flatMap((x) => [x.teamHomeId, x.teamAwayId])
@@ -48,6 +63,19 @@ function Table(props) {
 
   const zones = getZones(league)
   const usedZones = zones.filter((z) => z.from <= table.length)
+
+  // simulated end of season (dyn defaults), see useSeasonOutlook
+  const finished = seasonMatches.filter((m) => m.isFinished)
+  const outlookKey = [
+    league, year, seasonMatches.length, finished.length,
+    finished.reduce((s, m) => (m.lastUpdate > s ? m.lastUpdate : s), ''),
+    preset ? 'p' : '-', dynParams?.alpha, dynParams?.recentN,
+  ].join('|')
+  const outlook = useSeasonOutlook(showOutlook, outlookKey, seasonMatches, {
+    preset, alpha: dynParams?.alpha, recentN: dynParams?.recentN, teams,
+  })
+  const outlookCols = outlookColumns(zones, table.length)
+  const showCols = showOutlook && outlook.status === 'done'
 
   const fmtDelta = (team) => {
     const r = xp[team.team]
@@ -89,6 +117,11 @@ function Table(props) {
               ±xP
               <span className="th-model">{getShort(modelKey)}</span>
             </th>
+            {showCols && outlookCols.map((c) => (
+              <th key={c.id} scope="col" className="col-sim col-num" title={`${c.title}: Anteil der ${outlook.nPaths.toLocaleString('de-DE')} simulierten Saisonverläufe`}>
+                {c.label}
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody>
@@ -112,6 +145,14 @@ function Table(props) {
                 <td className={`col-xp col-num ${deltaClass(team)}`} title={deltaTitle(team)}>
                   {fmtDelta(team)}
                 </td>
+                {showCols && outlookCols.map((c) => {
+                  const p = rankShare(outlook.results[String(team.team)], c.from, c.to, outlook.nPaths)
+                  return (
+                    <td key={c.id} className={`col-sim col-num${p === 0 ? ' sim-zero' : ''}`} style={{ '--p': p }}>
+                      {fmtShare(p)}
+                    </td>
+                  )
+                })}
               </tr>
             )
           })}
@@ -125,6 +166,15 @@ function Table(props) {
           </span>
         ))}
         {/* tooltips don't work on touch devices: explain ±xP visibly */}
+        <button type="button" className="table-outlook-toggle" onClick={onToggleOutlook} aria-pressed={showOutlook}>
+          {showOutlook
+            ? outlook.status === 'running'
+              ? `Simuliere… ${Math.round((outlook.progress || 0) * 100)} %`
+              : outlook.status === 'over'
+                ? 'Saison beendet'
+                : 'Saisonprognose ausblenden'
+            : 'Saisonprognose einblenden'}
+        </button>
         <span className="table-legend-xp">
           ±xP = Punkte minus erwartete Punkte laut Modell <b>{getShort(modelKey)}</b>
           {showAvg ? ' (pro Spiel)' : ''}

@@ -1,10 +1,10 @@
 import { IconButton } from '../../components/IconButton'
 import { connect } from 'react-redux'
-import { clearSeason } from '../../actions/ActionBuilder'
+import { clearSeason } from '../../store/actions.ts'
 
 const mapDispatchToProps = (dispatch, ownProps) => ({
   handleClick: () => {
-    dispatch(clearSeason(ownProps.league, ownProps.year))
+    dispatch(clearSeason({ league: ownProps.league, year: ownProps.year }))
   },
 })
 

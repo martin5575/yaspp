@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react'
 import './GameSelector.css'
-import { Dropdown, DropdownToggle, DropdownMenu, DropdownItem, Button } from 'reactstrap'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import moment from 'moment'
+import { Button } from 'reactstrap'
+import { Dropdown, DropdownToggle, DropdownMenu, DropdownItem } from './Dropdown'
+import { Icon } from './Icon'
+import { formatWeekdayTime, formatDateKey, formatDayLabel } from '../utils/dates.ts'
 
 export default function GameSelector({ matches, teams, index, onChange, logoSize=32 }) {
   const [open, setOpen] = useState(false)
@@ -15,9 +16,9 @@ export default function GameSelector({ matches, teams, index, onChange, logoSize
       const h = teams[m.teamHomeId]
       const a = teams[m.teamAwayId]
       const label = `${h?.shortName?.slice(0,3)?.toUpperCase() ?? ''} vs ${a?.shortName?.slice(0,3)?.toUpperCase() ?? ''}`
-      const time = moment(m.matchDateTime).format('ddd HH:mm')
-      const dateKey = moment(m.matchDateTime).format('YYYY-MM-DD')
-      const dateLabel = moment(m.matchDateTime).format('ddd, DD MMM')
+      const time = formatWeekdayTime(m.matchDateTime)
+      const dateKey = formatDateKey(m.matchDateTime)
+      const dateLabel = formatDayLabel(m.matchDateTime)
       return { i, h, a, label, time, dateKey, dateLabel, finished: !!m.isFinished }
     })
   }, [matches, teams])
@@ -80,7 +81,7 @@ export default function GameSelector({ matches, teams, index, onChange, logoSize
   return (
     <div className='game-selector' role='group' aria-label='Match selector' onKeyDown={onKey} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <Button className='gs-btn' disabled={!count} onClick={()=>go(-1)} aria-label='Previous match'>
-        <FontAwesomeIcon icon='caret-left' />
+        <Icon icon='caret-left' />
       </Button>
 
       <Dropdown isOpen={open} toggle={toggle} direction='down'>
@@ -123,7 +124,7 @@ export default function GameSelector({ matches, teams, index, onChange, logoSize
       </Dropdown>
 
       <Button className='gs-btn' disabled={!count} onClick={()=>go(1)} aria-label='Next match'>
-        <FontAwesomeIcon icon='caret-right' />
+        <Icon icon='caret-right' />
       </Button>
 
       <Button className='gs-skip' disabled={!count} onClick={goNextOpen} title='Next open match'>Next open</Button>

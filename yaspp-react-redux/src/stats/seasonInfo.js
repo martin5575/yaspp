@@ -1,7 +1,7 @@
 // Selectors: the matches before the selected matchday and the table built
 // from them. The calculations live in the model core (src/model).
-import { getSelectedLeague, getSelectedYear, getSelectedMatchDay } from '../reducers/selectors/uiSelector'
-import { getAllMatchs } from '../reducers/selectors/modelSelector'
+import { getSelectedLeague, getSelectedYear, getSelectedMatchDay } from '../store/selectors.ts'
+import { getAllMatchs } from '../store/selectors.ts'
 import { sortByField } from '../utils/listUtils'
 import { aggregateSeasonInfo } from '../model'
 
