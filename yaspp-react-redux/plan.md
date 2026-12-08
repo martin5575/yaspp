@@ -73,7 +73,7 @@ A new **Saison-Simulation** panel (chart-bar icon, top-right navbar).
 
 ---
 
-## 5. Season Simulator — WC Tournament mode 🔄
+## 5. Season Simulator — WC Tournament mode ✅
 
 ### Why different from league
 The WM26 OpenLigaDB data contains all 8 rounds (3 group + R32 + R16 + QF + SF + Final). Simulating knockouts with a points model is wrong: draws must resolve via extra time / penalties, and bracket matchups depend on simulated group results (R32 fixtures are not yet seeded in the API).
@@ -99,13 +99,13 @@ The WM26 OpenLigaDB data contains all 8 rounds (3 group + R32 + R16 + QF + SF + 
 
 ### Files to create/update
 - `src/simulation/tournament.js` ✅ — `deriveGroups` (Union-Find), `getTournamentConfig`
-- `src/simulation/simulationWorker.js` 🔄 — add `runTournamentSimulation`, keep `runLeagueSimulation`
-- `src/parts/SimulationView.jsx` 🔄 — tournament data prep, tournament results UI
-- `src/parts/SimulationView.css` 🔄 — group cards, knockout table styles
+- `src/simulation/simulationWorker.js` ✅ — `runTournamentSimulation`, `runLeagueSimulation`
+- `src/parts/SimulationView.jsx` ✅ — tournament data prep, tournament results UI
+- `src/parts/SimulationView.css` ✅ — group cards, knockout table styles
 
 ---
 
-## 6. Long-term params from historical JSON ⬜
+## 6. Long-term params from historical JSON ✅
 
 `wc26-matches.json` contains historical friendly/qualifier results per national team (attack, defense, form). Integrate as the long-term baseline for WM26 team params, blended with any in-tournament results via the existing `α` moving average.
 
@@ -166,3 +166,12 @@ The WM26 OpenLigaDB data contains all 8 rounds (3 group + R32 + R16 + QF + SF + 
   - **Form**: letzte 5 Ergebnisse als Punkte (grün/grau/rot).
   - **±xP**: Punkte minus erwartete Punkte laut gewähltem Modell. xP pro Spiel = 3·P(Sieg) + P(Remis), berechnet nur mit den Daten vor dem jeweiligen Spieltag. Positiv = mehr geholt, als die Prognosen erwarten ließen. Im Durchschnitts-Modus pro Spiel.
   - Mittlere Bildschirme (768–1199 px) blenden Form und ±xP aus, Handys ≤ 480 px dafür Tore/Gegentore.
+
+---
+
+## 10. Modellgüte und Simulator-Abschluss ✅
+
+- **Modellgüte** (Agenten → „Modellgüte“, `stats/modelQuality.js`, `parts/Agents/QualityView.jsx`): pro Modell Log-Loss, Brier-Score, Trefferquote (wahrscheinlichstes Ergebnis eingetreten) und Kicktipp-Punkte über die gewählte Saison, walk-forward (jeder Spieltag nur mit den Daten davor). Referenzzeile *Basisrate* = bisherige 1/X/2-Verteilung ohne Teamwissen. Kalibrierungsdiagramm (vorhergesagt vs. eingetreten in 10-%-Bereichen) für das per Klick gewählte Modell.
+- **Simulator-Parameter**: `computeTeamParams` hat α und das Preset bisher ignoriert, und wegen String- vs. Zahl-IDs wurde kein Spiel gefunden → alle Teams liefen mit 1,0/1,0, außer man drückte den Preset-Knopf. Jetzt: `param = α · letzte N Spiele + (1 − α) · Langzeitwert`, Langzeitwert = Saisonschnitt ergänzt um das Preset (10 Pseudo-Spiele); Teams ohne Spiel starten mit dem Preset. Gilt für Liga (Vorsaison-Preset) und WM (historische Länderspieldaten, Abschnitt 6).
+- **Turniermodus, echte K.-o.-Runden**: Sobald die Paarungen einer K.-o.-Runde feststehen, übernimmt die Simulation sie in Turnierbaum-Reihenfolge samt bereits gespielter Ergebnisse; nur offene Spiele werden simuliert, spätere Runden aus den Nachbarn gepaart. Vorher wie bisher die Setzliste (1 vs. 32 …). Für das abgeschlossene WM26-Turnier ergibt sich Spanien 100 % Weltmeister.
+- **Gruppen** im Simulator wie in der WM-Tabelle nach erstem Anstoß nummeriert (`orderGroupsByKickoff`), Teams pro Gruppe nach erwarteter Platzierung sortiert.

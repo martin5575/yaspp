@@ -7,10 +7,11 @@ import {
 import { getAllMatchs, getAllTeams } from '../reducers/selectors/modelSelector';
 import { getSelectedLeague, getSelectedYear } from '../reducers/selectors/uiSelector';
 import {
-  computeTeamParams, getRemainingMatches, getCurrentPoints,
+  computeTeamParams, presetEntryFor, getRemainingMatches, getCurrentPoints,
   getSeasonTeamIds, isTournamentLeague, detectHostNations, getLeagueAvg,
 } from '../simulation/params';
-import { deriveGroups, getTournamentConfig } from '../simulation/tournament';
+import { deriveGroups, getTournamentConfig, orderGroupsByKickoff } from '../simulation/tournament';
+import { computeKnockoutRounds } from '../stats/tournamentTable';
 import './SimulationView.css';
 
 const DEFAULT_GLOBAL = {
@@ -22,7 +23,6 @@ const DEFAULT_GLOBAL = {
   leagueAvgOverride: null,  // null = use computed; number = use this value
 };
 
-const GROUP_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 function probBg(p, danger = false) {
   if (p < 0.5) return undefined;
@@ -93,13 +93,27 @@ export default function SimulationView({ store, triggerClass }) {
     const season  = getSeasonMatches();
     const teamIds = getSeasonTeamIds(season);
     if (!teamIds.length || !season.length) return;
+    // Preset (previous season / historical WC data) = long-term baseline
+    const st = store.getState();
+    const league = getSelectedLeague(st);
+    const year = getSelectedYear(st);
+    const preset = presetsData?.league === league && presetsData?.year === year ? presetsData.data : null;
+    const allTeams = getAllTeams(st) || {};
+    const longTerm = {};
+    if (preset) {
+      for (const id of teamIds) {
+        const e = presetEntryFor(preset, id, allTeams[id]);
+        if (e) longTerm[id] = { attack: e.attack, defense: e.defense };
+      }
+    }
     const { teamParams, leagueAvg: avg } = computeTeamParams(
-      season, teamIds, { alpha: globalParams.alpha, recentN: globalParams.recentN }
+      season, teamIds,
+      { alpha: globalParams.alpha, recentN: globalParams.recentN, longTerm, fallbackAvg: preset?.leagueAvg }
     );
     setComputedParams(teamParams);
     setLeagueAvg(avg);
     setOverrides({});
-  }, [visible, store, getSeasonMatches, globalParams.alpha, globalParams.recentN]);
+  }, [visible, store, getSeasonMatches, globalParams.alpha, globalParams.recentN, presetsData]);
 
   // Reset when league/year changes
   useEffect(() => {
@@ -136,15 +150,7 @@ export default function SimulationView({ store, triggerClass }) {
     if (!pd) return;
     const newOverrides = {};
     for (const id of teamIds) {
-      // Tournament (WC26): look up via teamIdMap first, then shortName alias chain
-      // League (BL1 etc.): look up directly by numeric team ID
-      const code = pd.teamIdMap?.[String(id)]
-        || pd.codeMap?.[teams[id]?.shortName || '']
-        || teams[id]?.shortName
-        || String(id);
-      const preset = pd.teams?.[code]
-        || pd.teams?.[String(id)]          // BL1: keyed by numeric ID string
-        || (pd.promotedTeamTemplate && !pd.teams?.[code] ? pd.promotedTeamTemplate : null);
+      const preset = presetEntryFor(pd, id, teams[id]);
       if (preset) newOverrides[id] = { attack: preset.attack, defense: preset.defense };
     }
     setOverrides(newOverrides);
@@ -186,7 +192,7 @@ export default function SimulationView({ store, triggerClass }) {
     if (isTournament && tournamentCfg) {
       // ── Tournament mode ─────────────────────────────────────────────────
       const groupStageMatches = season.filter(m => m.matchDayId <= tournamentCfg.nGroupRounds);
-      const groups = deriveGroups(groupStageMatches);
+      const groups = orderGroupsByKickoff(deriveGroups(groupStageMatches), groupStageMatches);
       const groupsWithMatches = groups.map(ids => ({
         teamIds: ids,
         matches: groupStageMatches.filter(m =>
@@ -199,9 +205,26 @@ export default function SimulationView({ store, triggerClass }) {
         setSimState('done'); setResults(null); worker.terminate(); return;
       }
 
+      // Knockout rounds whose fixtures are already known (both teams are real
+      // group-stage teams) are taken from the data, in bracket order, with the
+      // real winner where played. Later rounds are paired from these winners.
+      const groupTeamSet = new Set(groups.flat());
+      const knockout = [];
+      for (const r of computeKnockoutRounds(season, tournamentCfg)) {
+        const known = r.matches.length > 0 && r.matches.every(({ match: m }) =>
+          groupTeamSet.has(String(m.teamHomeId)) && groupTeamSet.has(String(m.teamAwayId)));
+        if (!known) break;
+        knockout.push(r.matches.map(({ match: m, winner }) => ({
+          home: String(m.teamHomeId),
+          away: String(m.teamAwayId),
+          winner: winner != null ? String(winner) : null,
+        })));
+      }
+
       worker.postMessage({
         isTournament: true,
         groupsWithMatches,
+        knockout,
         nPaths,
         teamParams: effectiveParams,
         globalParams: {
@@ -359,8 +382,10 @@ export default function SimulationView({ store, triggerClass }) {
                   <div className="sim-info-row">
                     <span className="sim-info-label">Gewichtung α</span>
                     <span>
-                      Mischung zwischen langfristigem Preset und aktuellem Saisonverlauf.<br />
-                      <code>α = 0</code>: nur Preset &nbsp;|&nbsp; <code>α = 1</code>: nur aktuelle Saison
+                      Mischung aus Langzeitwert und aktueller Form (letzte N Spiele).
+                      Langzeitwert = Saisonschnitt, ergänzt um das Preset (Vorsaison bzw. historische
+                      Länderspieldaten) mit dem Gewicht von 10 Spielen.<br />
+                      <code>α = 0</code>: nur Langzeitwert &nbsp;|&nbsp; <code>α = 1</code>: nur die letzten N Spiele
                     </span>
                   </div>
                   <div className="sim-info-row">
@@ -414,6 +439,8 @@ export default function SimulationView({ store, triggerClass }) {
                     <b>Bracket-Setzung</b>: Die 32 qualifizierten Teams werden nach Leistung gereiht
                     (Gruppensieger Rang 1–12, Zweite 13–24, beste Dritte 25–32) und in ein
                     Standard-K.o.-Bracket gesetzt. Rang 1 und 2 können erst im Finale aufeinandertreffen.
+                    Sobald die echten K.o.-Paarungen feststehen, werden sie samt bereits gespielter
+                    Ergebnisse übernommen; nur offene Spiele werden simuliert.
                   </li>
                   <li>
                     <b>K.o.-Runden</b> (R32 → R16 → QF → HF → Finale):
@@ -594,11 +621,13 @@ export default function SimulationView({ store, triggerClass }) {
               <Collapse isOpen={groupsOpen}>
                 <div className="sim-groups-grid">
                   {groupsData.map((group, gi) => {
-                    const letter = GROUP_LETTERS[gi] || gi + 1;
+                    const letter = gi + 1; // same numbering as the tournament table
                     const sorted = [...group.teamIds].sort((a, b) => {
                       const ga = results.data[a]?.groupPos || [0,0,0,0];
                       const gb = results.data[b]?.groupPos || [0,0,0,0];
-                      return (gb[0]+gb[1]) - (ga[0]+ga[1]) || gb[0] - ga[0];
+                      // by expected group position (1st, 2nd, 3rd, 4th counts)
+                      const pos = g => (g[0]*1 + g[1]*2 + g[2]*3 + g[3]*4) / Math.max(1, g[0]+g[1]+g[2]+g[3]);
+                      return pos(ga) - pos(gb);
                     });
                     return (
                       <div key={gi} className="sim-group-card">

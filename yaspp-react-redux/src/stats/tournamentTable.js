@@ -1,4 +1,4 @@
-import { deriveGroups } from '../simulation/tournament'
+import { deriveGroups, orderGroupsByKickoff } from '../simulation/tournament'
 
 const toTime = (m) => (m.matchDateTime ? new Date(m.matchDateTime).getTime() : m.matchDayId)
 const byDate = (a, b) => toTime(a) - toTime(b)
@@ -29,15 +29,8 @@ export function computeGroupTables(seasonMatches, playedMatches, cfg) {
   const groupStage = (seasonMatches || []).filter((m) => m.matchDayId <= cfg.nGroupRounds)
   const played = (playedMatches || []).filter((m) => m.matchDayId <= cfg.nGroupRounds && hasResult(m))
 
-  const firstKickoff = (ids) =>
-    Math.min(
-      ...groupStage
-        .filter((m) => ids.includes(String(m.teamHomeId)))
-        .map(toTime)
-    )
-
   // OpenLigaDB has no group letters; groups are numbered by their first kickoff
-  const groupIds = deriveGroups(groupStage).sort((a, b) => firstKickoff(a) - firstKickoff(b))
+  const groupIds = orderGroupsByKickoff(deriveGroups(groupStage), groupStage)
 
   const groups = groupIds.map((ids, index) => {
     const rows = Object.fromEntries(ids.map((id) => [id, emptyRow(id)]))
