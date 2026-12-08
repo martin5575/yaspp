@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import * as React from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Badge, Button, Label, Offcanvas, OffcanvasBody, OffcanvasHeader } from 'reactstrap'
-import { calcStats, aggregateSeasonInfo } from '../../stats/seasonInfo';
+import { calcStats, aggregateSeasonInfo, presetFitsSeason } from '../../stats/seasonInfo';
 import { IconButton } from '../../components/IconButton';
 import { ButtonGroup, ButtonToolbar } from 'reactstrap';
 import _, { groupBy, sortBy } from 'lodash';
@@ -42,12 +42,14 @@ function getDataForSimulation(matchs) {
 
 function calculatePerformances(agents, matchs, dynParams, dynPreset) {
   const data = getDataForSimulation(matchs)
+  const first = matchs[0]
+  const preset = first && presetFitsSeason(dynPreset, first.league, first.year) ? dynPreset : null
   return agents.map(agent => {
+    const agentParams = agent === 'dyn'
+      ? { ...(dynParams || {}), preset }
+      : { preset }
     const performance = data.map(simulationDay => {
       const tippPoints = simulationDay.matchs.map(match => {
-      const agentParams = agent === 'dyn'
-        ? { ...(dynParams || {}), preset: dynPreset }
-        : null
       const stats = calcStats(
         simulationDay.simulationData.seasonInfo,
         match.teamHomeId,

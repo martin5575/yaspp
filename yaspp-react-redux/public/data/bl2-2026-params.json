@@ -1,0 +1,178 @@
+{
+  "league": "bl2",
+  "targetYear": 2026,
+  "sourceYear": 2025,
+  "leagueAvg": 1.4657,
+  "homeAdvantage": 1.1197,
+  "promotedTeamTemplate": {
+    "attack": 0.7225,
+    "defense": 1.1623
+  },
+  "relegatedTeamTemplate": {
+    "attack": 1.1735,
+    "defense": 0.7816
+  },
+  "teams": {
+    "198": {
+      "name": "SV 07 Elversberg",
+      "attack": 1.3024,
+      "defense": 0.7952,
+      "n": 34,
+      "source": "season_data"
+    },
+    "55": {
+      "name": "Hannover 96",
+      "attack": 1.221,
+      "defense": 0.8972,
+      "n": 34,
+      "source": "season_data"
+    },
+    "31": {
+      "name": "SC Paderborn 07",
+      "attack": 1.2007,
+      "defense": 0.9176,
+      "n": 34,
+      "source": "season_data"
+    },
+    "98": {
+      "name": "FC St. Pauli",
+      "attack": 1.1735,
+      "defense": 0.7816,
+      "n": 0,
+      "source": "promoted_avg"
+    },
+    "131": {
+      "name": "VfL Wolfsburg",
+      "attack": 1.1735,
+      "defense": 0.7816,
+      "n": 0,
+      "source": "promoted_avg"
+    },
+    "199": {
+      "name": "1. FC Heidenheim 1846",
+      "attack": 1.1735,
+      "defense": 0.7816,
+      "n": 0,
+      "source": "promoted_avg"
+    },
+    "118": {
+      "name": "SV Darmstadt 98",
+      "attack": 1.16,
+      "defense": 0.9176,
+      "n": 34,
+      "source": "season_data"
+    },
+    "177": {
+      "name": "Dynamo Dresden",
+      "attack": 1.0989,
+      "defense": 1.0807,
+      "n": 34,
+      "source": "season_data"
+    },
+    "105": {
+      "name": "Karlsruher SC",
+      "attack": 1.0786,
+      "defense": 1.305,
+      "n": 34,
+      "source": "season_data"
+    },
+    "83": {
+      "name": "DSC Arminia Bielefeld",
+      "attack": 1.0786,
+      "defense": 1.0399,
+      "n": 34,
+      "source": "season_data"
+    },
+    "78": {
+      "name": "1. FC Magdeburg",
+      "attack": 1.0582,
+      "defense": 1.1826,
+      "n": 34,
+      "source": "season_data"
+    },
+    "76": {
+      "name": "1. FC Kaiserslautern",
+      "attack": 1.0582,
+      "defense": 0.9583,
+      "n": 34,
+      "source": "season_data"
+    },
+    "9": {
+      "name": "FC Schalke 04",
+      "attack": 1.0175,
+      "defense": 0.6321,
+      "n": 34,
+      "source": "season_data"
+    },
+    "129": {
+      "name": "VfL Bochum",
+      "attack": 0.9972,
+      "defense": 0.9583,
+      "n": 34,
+      "source": "season_data"
+    },
+    "115": {
+      "name": "SpVgg Greuther F\u00fcrth",
+      "attack": 0.9972,
+      "defense": 1.3865,
+      "n": 34,
+      "source": "season_data"
+    },
+    "54": {
+      "name": "Hertha BSC",
+      "attack": 0.9565,
+      "defense": 0.8972,
+      "n": 34,
+      "source": "season_data"
+    },
+    "79": {
+      "name": "1. FC N\u00fcrnberg",
+      "attack": 0.9565,
+      "defense": 0.9176,
+      "n": 34,
+      "source": "season_data"
+    },
+    "104": {
+      "name": "Holstein Kiel",
+      "attack": 0.8954,
+      "defense": 0.9787,
+      "n": 34,
+      "source": "season_data"
+    },
+    "188": {
+      "name": "Preu\u00dfen M\u00fcnster",
+      "attack": 0.7733,
+      "defense": 1.2438,
+      "n": 34,
+      "source": "season_data"
+    },
+    "74": {
+      "name": "Eintracht Braunschweig",
+      "attack": 0.7326,
+      "defense": 1.1011,
+      "n": 34,
+      "source": "season_data"
+    },
+    "36": {
+      "name": "VfL Osnabr\u00fcck",
+      "attack": 0.7225,
+      "defense": 1.1623,
+      "n": 0,
+      "source": "relegated_avg"
+    },
+    "93": {
+      "name": "Energie Cottbus",
+      "attack": 0.7225,
+      "defense": 1.1623,
+      "n": 0,
+      "source": "relegated_avg"
+    },
+    "185": {
+      "name": "Fortuna D\u00fcsseldorf",
+      "attack": 0.6716,
+      "defense": 1.0807,
+      "n": 34,
+      "source": "season_data"
+    }
+  }
+}

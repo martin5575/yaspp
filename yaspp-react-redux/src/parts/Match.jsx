@@ -1,7 +1,7 @@
 import React from 'react'
 import moment from 'moment'
 import './Match.css'
-import { formatStats, calcStats } from '../stats/seasonInfo'
+import { formatStats, calcStats, presetFitsSeason } from '../stats/seasonInfo'
 import {
   formatProbs,
   formatRate,
@@ -34,7 +34,10 @@ function Match(props) {
   const modelKey = getKey(selectedModelId)
   const dynParams = props.dynParams
   const dynPreset = props.dynPreset
-  const effectiveDynParams = { ...(dynParams || {}), preset: dynPreset }
+  const effectiveDynParams = {
+    ...(dynParams || {}),
+    preset: presetFitsSeason(dynPreset, match.league, match.year) ? dynPreset : null,
+  }
   const stats = calcStats(
     seasonInfo,
     match.teamHomeId,

@@ -46,7 +46,7 @@ const definitions = [
     {
         key: Dynamic,
         short: "dyn",
-        description: "Kombiniert den Saisondurchschnitt mit der aktuellen Form (gleitender Durchschnitt der letzten N Spiele). α gewichtet die Formstärke gegenüber dem Langzeitdurchschnitt. Zusätzlich wird die Defensivstärke des Gegners berücksichtigt.",
+        description: "Kombiniert den Saisondurchschnitt mit der aktuellen Form (gleitender Durchschnitt der letzten N Spiele). α gewichtet die Formstärke gegenüber dem Langzeitdurchschnitt. Zusätzlich werden die Defensivstärke des Gegners und der Heimvorteil berücksichtigt (bei Turnieren nur für Gastgeber).",
         params: {
             alpha: 0.35,
             recentN: 6,

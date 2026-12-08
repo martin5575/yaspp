@@ -1,4 +1,13 @@
 {
+  "league": "wm26",
+  "targetYear": 2026,
+  "isTournament": true,
+  "hosts": [
+    "USA",
+    "CAN",
+    "MEX"
+  ],
+  "hostAdvantage": 1.08,
   "leagueAvg": 1.35,
   "medianFifaPoints": 1572.0,
   "generatedAt": "2026-05-31",

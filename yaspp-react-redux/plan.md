@@ -126,3 +126,21 @@ The WM26 OpenLigaDB data contains all 8 rounds (3 group + R32 + R16 + QF + SF + 
 | Poisson RNG (Knuth algorithm) | Simple, correct for λ < 30 (all realistic goal expectations) |
 | Union-Find for group derivation | No hardcoded group assignments; works for any tournament structure |
 | Protection bracket seeding | Seeds 1 and 2 can only meet in the Final; realistic title favorite simulation |
+
+---
+
+## 7. Prognose-Modelle: Heimvorteil, Dixon-Coles, Preset-Prior ✅
+
+- **Heimvorteil im `dyn`-Modell**: λ_heim × HA, λ_auswärts ÷ HA. HA kommt aus dem Preset (`homeAdvantage`), sonst wird er aus der laufenden Saison geschätzt und zum Default 1.1 hin geschrumpft. Bei Turnieren gilt neutraler Platz, außer für Gastgeber (`hosts`, `hostAdvantage` in `wc26-params.json`).
+- **Dixon-Coles**: `calcResultProbs` korrigiert 0:0 / 1:0 / 0:1 / 1:1 mit ρ = −0.105 (MLE über 6 732 BL1+BL2-Spiele 2015–2025, `research/calibrate-rho.py`). Unentschieden im Modell: 22,3 % → 24,5 % (beobachtet 25,9 %).
+- **Preset-Prior für alle torbasierten Modelle**: Das Vorjahres-Preset geht mit k = 10 Pseudo-Spielen in die Saisonwerte ein (`applyPrior`), Gewicht k / (n + k). Feste Modelle (2:1, p-p, …) bleiben unverändert. Presets gelten nur für ihre eigene Liga und Saison (`presetFitsSeason`), auch in der Mehrsaison-Agentenansicht.
+- **BL2-Presets**: `research/bl1/calibrate.py <ziel> <quelle> bl2` → `bl2-2025/2026-params.json`. Absteiger aus der BL1 bekommen das Mittel der BL2-Aufsteiger (`source: promoted_avg`).
+- **Backtest** (BL1+BL2, 2016–2025, 6 120 Spiele, 1X2-Log-Loss / Kicktipp-Punkte pro Spiel):
+
+| Modell | alt | neu |
+|---|---|---|
+| dyn | 1.133 / 1.185 | 1.044 / 1.261 |
+| t-t | 1.174 / 1.147 | 1.046 / 1.215 |
+| t-t* | 1.225 / 1.164 | 1.050 / 1.225 |
+| h-a | 1.269 / 1.150 | 1.039 / 1.225 |
+| h-a* | 1.358 / 1.146 | 1.047 / 1.233 |
