@@ -1,37 +1,24 @@
-## Welcome to GitHub Pages
+# YASPP – Yet Another SPorts Page
 
-You can use the [editor on GitHub](https://github.com/martin5575/yaspp/edit/master/README.md) to maintain and preview the content for your website in Markdown files.
+Kicktipp-Prognosen für die 1. und 2. Bundesliga und große Turniere wie die WM 2026.
+Die App läuft komplett im Browser, die Spieldaten kommen von [OpenLigaDB](https://www.openligadb.de).
 
-Whenever you commit to this repository, GitHub Pages will run [Jekyll](https://jekyllrb.com/) to rebuild the pages in your site, from the content in your Markdown files.
+**App:** <https://martin5575.github.io/yaspp/yaspp-react-redux/build/>
 
-### Markdown
+- **Spieltag-Cockpit:** Tipps für den ganzen Spieltag mit einem Klick kopieren, Punkteschema einstellbar
+- **„Warum?“:** zu jedem Tipp erwartete Tore, Wahrscheinlichkeiten und Kräftevergleich
+- **Tabelle mit Saisonprognose:** Chancen auf Meisterschaft, Europapokal und Abstieg aus 5 000 simulierten Saisonverläufen
+- **Modellgüte:** Backtest über BL1 und BL2 von 2016 bis 2025, in der CI geprüft
 
-Markdown is a lightweight and easy-to-use syntax for styling your writing. It includes conventions for
+## Aufbau
 
-```markdown
-Syntax highlighted code block
+| Ordner | Inhalt |
+|---|---|
+| [`yaspp-react-redux/`](yaspp-react-redux) | die App (React, Vite, TypeScript). Entwicklung, Tests und Backtest: [README](yaspp-react-redux/README.md) |
+| [`simple/`](simple) | einfache Einzelseite ohne Build |
+| [`model/`](model) | frühe Modell-Experimente (TypeScript, Notebooks) |
+| `index.html` | Startseite auf GitHub Pages |
 
-# Header 1
-## Header 2
-### Header 3
+Zielbild und Etappen: [zielbild-v2.md](yaspp-react-redux/zielbild-v2.md) · Feature-Historie: [plan.md](yaspp-react-redux/plan.md)
 
-- Bulleted
-- List
-
-1. Numbered
-2. List
-
-**Bold** and _Italic_ and `Code` text
-
-[Link](url) and ![Image](src)
-```
-
-For more details see [GitHub Flavored Markdown](https://guides.github.com/features/mastering-markdown/).
-
-### Jekyll Themes
-
-Your Pages site will use the layout and styles from the Jekyll theme you have selected in your [repository settings](https://github.com/martin5575/yaspp/settings). The name of this theme is saved in the Jekyll `_config.yml` configuration file.
-
-### Support or Contact
-
-Having trouble with Pages? Check out our [documentation](https://help.github.com/categories/github-pages-basics/) or [contact support](https://github.com/contact) and we’ll help you sort it out.
+Ein Push auf `master` baut die App und veröffentlicht sie über GitHub Actions auf GitHub Pages.
