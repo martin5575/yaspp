@@ -41,8 +41,8 @@ export const calcTieProbs = (probs) => {
   return probSum
 }
 
-export const calcWinLossTieProbs = (hg, ag) => {
-  const probs = calcResultProbs(hg, ag)
+export const calcWinLossTieProbs = (hg, ag, rho = DEFAULT_RHO) => {
+  const probs = calcResultProbs(hg, ag, 20, 0.01, rho)
   return {
     win: calcWinProbs(probs),
     tie: calcTieProbs(probs),
@@ -50,15 +50,46 @@ export const calcWinLossTieProbs = (hg, ag) => {
   }
 }
 
-export const calcResultProbs = (hg, ag, n = 20, minProb = 0.01) => {
+// Dixon-Coles low-score correction. Independent Poisson underestimates draws
+// (0:0, 1:1) and overestimates 1:0 / 0:1. ρ < 0 shifts probability mass to
+// the draws. Calibrated by MLE on 6 732 BL1+BL2 matches 2015–2025
+// (research/calibrate-rho.py): draw rate 22.3% → 24.5% (observed 25.9%).
+export const DEFAULT_RHO = -0.105
+
+const dixonColesTau = (i, j, lambda, mu, rho) => {
+  if (i === 0 && j === 0) return 1 - lambda * mu * rho
+  if (i === 0 && j === 1) return 1 + lambda * rho
+  if (i === 1 && j === 0) return 1 + mu * rho
+  if (i === 1 && j === 1) return 1 - rho
+  return 1
+}
+
+// τ must stay non-negative; for large λ·μ the 0:0 factor would turn negative.
+const clampRho = (lambda, mu, rho) => {
+  if (rho >= 0) return Math.min(rho, 1, lambda * mu > 0 ? 1 / (lambda * mu) : 1)
+  return Math.max(rho, -1 / Math.max(lambda, mu, 1e-9))
+}
+
+export const calcResultProbs = (
+  hg,
+  ag,
+  n = 20,
+  minProb = 0.01,
+  rho = DEFAULT_RHO
+) => {
   const hgf = Math.max(minProb, hg || 0.0)
   const agf = Math.max(minProb, ag || 0.0)
+  const r = clampRho(hgf, agf, rho)
 
   let result = []
   for (let i = 0; i <= n; ++i) {
     let row = []
     for (let j = 0; j <= n; ++j) {
-      row.push(poissonProbability(hgf, i) * poissonProbability(agf, j))
+      row.push(
+        poissonProbability(hgf, i) *
+          poissonProbability(agf, j) *
+          dixonColesTau(i, j, hgf, agf, r)
+      )
     }
     result.push(row)
   }

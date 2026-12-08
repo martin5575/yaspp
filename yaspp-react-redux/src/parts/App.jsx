@@ -4,16 +4,22 @@ import './App.css'
 
 import Matchs from './Matchs'
 import Table from './Table'
+import TournamentTable from './TournamentTable'
 import MatchdayNavigator from '../components/MatchdayNavigator'
 
 import { dispatchFetchInitial } from '../actions/ActionBuilderWithStore'
-import { getSelectedMatchs } from '../utils/filter'
+import { getSelectedMatchs, getSelectedMatchDays } from '../utils/filter'
 import {
   getIsLoading,
   getIsLoadingMatchs,
   getError,
+  getSelectedLeague,
+  getSelectedYear,
+  getSelectedMatchDay,
 } from '../reducers/selectors/uiSelector'
-import { getAllTeams } from '../reducers/selectors/modelSelector'
+import { getAllTeams, getAllMatchs } from '../reducers/selectors/modelSelector'
+import { isTournamentLeague } from '../simulation/params'
+import { getTournamentConfig } from '../simulation/tournament'
 import { RefreshCurrentMatchDayButton } from './RefreshCurrentMatchDayButton'
 import { MatchDayOptionsButton } from './MatchDayOptionsButton'
 import  SingleMatchView  from './SingleMatchView'
@@ -52,6 +58,13 @@ function App({ store }) {
   const probabilityDetailsMatchId = state.ui.probabilityDetailsMatchId
   const dynParams = state.ui.dynParams
   const dynPreset = state.ui.dynPreset
+
+  const selectedLeague = getSelectedLeague(state)
+  const selectedYear = getSelectedYear(state)
+  const tournamentCfg = isTournamentLeague(selectedLeague) ? getTournamentConfig(selectedLeague) : null
+  const seasonMatchs = tournamentCfg
+    ? (getAllMatchs(state) || []).filter((m) => m.league === selectedLeague && m.year === selectedYear)
+    : []
 
   const onAgentInfo = () => store.dispatch(actionBuilder.switchMenu('agents'))
   const error = getError(state)
@@ -116,13 +129,29 @@ function App({ store }) {
             />
           </div>
           <div className={`col-md-3${mobileView === 'matchs' ? ' d-none d-md-block' : ''}`}>
-            <Table
-              teams={teams}
-              seasonInfo={seasonInfo}
-              matchs={relevantMatchs}
-              selectedModelId={selectedModelId}
-              showAvg={showPercentage}
-            />
+            {tournamentCfg ? (
+              <TournamentTable
+                teams={teams}
+                seasonMatches={seasonMatchs}
+                previousMatchs={previousMatchs}
+                matchDays={getSelectedMatchDays(state)}
+                selectedMatchDay={getSelectedMatchDay(state)}
+                cfg={tournamentCfg}
+              />
+            ) : (
+              <Table
+                teams={teams}
+                seasonInfo={seasonInfo}
+                matchs={relevantMatchs}
+                previousMatchs={previousMatchs}
+                league={selectedLeague}
+                year={selectedYear}
+                dynParams={dynParams}
+                dynPreset={dynPreset}
+                selectedModelId={selectedModelId}
+                showAvg={showPercentage}
+              />
+            )}
           </div>
         </div>
       </div>

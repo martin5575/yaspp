@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-Calibrate BL1 team parameters from the previous completed season.
+Calibrate BL1 / BL2 team parameters from the previous completed season.
 
 Method
 ------
-All 18 BL1 teams play each other twice (home + away) over 34 rounds.
+All 18 teams play each other twice (home + away) over 34 rounds.
 Because every team faces the same pool of opponents across the season,
 simple per-team goal averages are a good enough strength estimate without
 additional opponent-strength correction.
@@ -18,19 +18,21 @@ Home advantage is calibrated directly from the data:
   (from the Poisson model identities lambda_h ∝ homeAdv * leagueAvg,
    lambda_a ∝ leagueAvg / homeAdv)
 
-Promoted teams
---------------
-The 2–3 teams promoted from BL2 have no BL1 data. We use the mean
-of the relegated teams' ratings as their starting estimate (promoted
-and relegated teams swap roughly equal places in the standings).
+New teams
+---------
+Teams new to the league have no data from the source season.
+  * coming up from the league below  → mean of the relegated teams' ratings
+    (promoted and relegated teams swap roughly equal places)
+  * coming down from the league above (BL2 only) → mean of the teams that
+    were promoted out of this league
 
 Usage
 -----
-python3 calibrate.py <target_year> <source_year>
-  e.g.  python3 calibrate.py 2026 2025     (run from repo root or here)
-        python3 calibrate.py 2025 2024
+python3 calibrate.py <target_year> <source_year> [league]
+  e.g.  python3 calibrate.py 2026 2025          (bl1, run from repo root or here)
+        python3 calibrate.py 2026 2025 bl2
 
-The script writes to public/data/bl1-<target_year>-params.json
+The script writes to public/data/<league>-<target_year>-params.json
 """
 
 import sys, json, math, os
@@ -41,8 +43,10 @@ import urllib.request
 TARGET = int(sys.argv[1]) if len(sys.argv) > 1 else 2026
 SOURCE = int(sys.argv[2]) if len(sys.argv) > 2 else TARGET - 1
 
-LEAGUE = 'bl1'
+LEAGUE = sys.argv[3] if len(sys.argv) > 3 else 'bl1'
+HIGHER = {'bl2': 'bl1', 'bl3': 'bl2'}.get(LEAGUE)   # league above, if any
 API    = 'https://api.openligadb.de'
+NAME   = LEAGUE.upper()
 
 # ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -62,7 +66,7 @@ def geo_mean(vals):
 
 # ─── Fetch data ───────────────────────────────────────────────────────────────
 
-print(f"Fetching BL1 {SOURCE} match data …")
+print(f"Fetching {NAME} {SOURCE} match data …")
 all_matches = fetch(f'{API}/getmatchdata/{LEAGUE}/{SOURCE}')
 played = [m for m in all_matches if m['matchIsFinished'] and full_time(m)]
 print(f"  {len(played)} completed matches")
@@ -75,11 +79,11 @@ try:
     raw = fetch(f'{API}/getavailableteams/{LEAGUE}/{TARGET}')
     if raw:
         target_teams = {t['teamId']: t for t in raw}
-        print(f"  {len(target_teams)} teams in BL1 {TARGET}")
+        print(f"  {len(target_teams)} teams in {NAME} {TARGET}")
     else:
-        print(f"  BL1 {TARGET} team list not available yet — will use {SOURCE} teams + template")
+        print(f"  {NAME} {TARGET} team list not available yet — will use {SOURCE} teams + template")
 except Exception as e:
-    print(f"  BL1 {TARGET} not available ({e}) — will use {SOURCE} teams + template")
+    print(f"  {NAME} {TARGET} not available ({e}) — will use {SOURCE} teams + template")
 
 # ─── Compute per-team stats ───────────────────────────────────────────────────
 
@@ -131,32 +135,72 @@ for tid in raw_params:
     raw_params[tid]['attack']  = round(raw_params[tid]['attack']  / gm_atk, 4)
     raw_params[tid]['defense'] = round(raw_params[tid]['defense'] / gm_def, 4)
 
-# ─── Promoted-team template ───────────────────────────────────────────────────
+# ─── Templates for new teams ──────────────────────────────────────────────────
 
-relegated_ids = set(source_teams) - set(target_teams) if target_teams else set()
-promoted_ids  = set(target_teams) - set(source_teams) if target_teams else set()
+def mean_params(ids):
+    ids = [t for t in ids if t in raw_params]
+    if not ids:
+        return None
+    return {
+        'attack':  round(sum(raw_params[t]['attack']  for t in ids) / len(ids), 4),
+        'defense': round(sum(raw_params[t]['defense'] for t in ids) / len(ids), 4),
+    }
 
-if not relegated_ids:
-    # No 2026 team list yet — use the bottom-3 of 2025 as the template
-    ranked = sorted(raw_params.items(),
-                    key=lambda x: x[1]['attack'] - x[1]['defense'])  # worst overall
-    relegated_ids = {tid for tid, _ in ranked[:3]}
+def strength(tid):
+    return raw_params[tid]['attack'] - raw_params[tid]['defense']
+
+ranked = sorted(raw_params, key=strength)   # worst … best
+
+left_ids = set(source_teams) - set(target_teams) if target_teams else set()
+new_ids  = set(target_teams) - set(source_teams) if target_teams else set()
+
+# Which new teams come down from the league above?
+from_above = set()
+went_up    = set()
+if HIGHER and target_teams:
+    try:
+        higher_target = {t['teamId'] for t in fetch(f'{API}/getavailableteams/{HIGHER}/{TARGET}')}
+        higher_source = {t['teamId'] for t in fetch(f'{API}/getavailableteams/{HIGHER}/{SOURCE}')}
+        from_above = new_ids & higher_source
+        went_up    = left_ids & higher_target
+    except Exception as e:
+        print(f"  {HIGHER} team lists not available ({e}) — treating all new teams as promoted")
+from_below = new_ids - from_above
+went_down  = left_ids - went_up
+
+if not went_down:
+    # No target team list yet — use the bottom-3 of the source season
+    went_down = set(ranked[:3])
     print(f"  No {TARGET} team list — using bottom-3 of {SOURCE} as promoted-team template")
+if HIGHER and not went_up:
+    went_up = set(ranked[-3:])
 
-relegated_atk = sum(raw_params[t]['attack']  for t in relegated_ids if t in raw_params) / max(len(relegated_ids), 1)
-relegated_def = sum(raw_params[t]['defense'] for t in relegated_ids if t in raw_params) / max(len(relegated_ids), 1)
-promoted_template = {'attack': round(relegated_atk, 4), 'defense': round(relegated_def, 4)}
+promoted_template  = mean_params(went_down)
+relegated_template = mean_params(went_up) if HIGHER else None
 
-print(f"  Relegated ({SOURCE}→{TARGET}): "
-      f"{[source_teams[t]['teamName'] for t in relegated_ids if t in source_teams]}")
-if promoted_ids:
-    print(f"  Promoted  (→{TARGET}): "
-          f"{[target_teams[t]['teamName'] for t in promoted_ids]}")
+print(f"  Left downwards ({SOURCE}→{TARGET}): "
+      f"{[source_teams[t]['teamName'] for t in went_down if t in source_teams]}")
+if HIGHER:
+    print(f"  Left upwards   ({SOURCE}→{TARGET}): "
+          f"{[source_teams[t]['teamName'] for t in went_up if t in source_teams]}")
+if new_ids:
+    print(f"  New from below (→{TARGET}): {[target_teams[t]['teamName'] for t in from_below]}")
+    if from_above:
+        print(f"  New from above (→{TARGET}): {[target_teams[t]['teamName'] for t in from_above]}")
 
-# Assign template to promoted teams that have no source-season data
-for tid in promoted_ids:
+# Assign templates to new teams that have no source-season data
+team_source = {tid: 'season_data' for tid in raw_params}
+for tid in from_below:
     if tid not in raw_params:
         raw_params[tid] = {**promoted_template, 'n': 0}
+        team_source[tid] = 'relegated_avg'
+for tid in from_above:
+    if tid not in raw_params and relegated_template:
+        raw_params[tid] = {**relegated_template, 'n': 0}
+        team_source[tid] = 'promoted_avg'
+
+# Teams that left the league are kept: harmless, and useful if the target
+# team list was not published yet.
 
 # ─── Build output ─────────────────────────────────────────────────────────────
 
@@ -165,7 +209,7 @@ all_known = {**source_teams, **target_teams}
 teams_out = {}
 for tid, p in sorted(raw_params.items(), key=lambda x: -x[1]['attack']):
     t = all_known.get(tid, {})
-    src = 'relegated_avg' if tid in promoted_ids else 'season_data'
+    src = team_source.get(tid, 'season_data')
     teams_out[str(tid)] = {
         'name':    t.get('teamName', str(tid)),
         'attack':  p['attack'],
@@ -181,6 +225,7 @@ output = {
     'leagueAvg':           round(league_avg, 4),
     'homeAdvantage':       round(home_adv,   4),
     'promotedTeamTemplate': promoted_template,
+    **({'relegatedTeamTemplate': relegated_template} if relegated_template else {}),
     'teams':               teams_out,
 }
 
@@ -188,7 +233,7 @@ output = {
 
 HERE    = os.path.dirname(os.path.abspath(__file__))
 PROJECT = os.path.dirname(os.path.dirname(HERE))   # …/yaspp-react-redux
-out_path = os.path.join(PROJECT, 'public', 'data', f'bl1-{TARGET}-params.json')
+out_path = os.path.join(PROJECT, 'public', 'data', f'{LEAGUE}-{TARGET}-params.json')
 os.makedirs(os.path.dirname(out_path), exist_ok=True)
 with open(out_path, 'w') as f:
     json.dump(output, f, indent=2)

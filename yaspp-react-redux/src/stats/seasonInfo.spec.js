@@ -154,3 +154,99 @@ test('aggregateSeasonInfo results in symmetric sums for all goals', () => {
     expect(sum.ttm).toEqual(126)
 
   })
+// ── Home advantage, preset prior ───────────────────────────────────────────
+import {
+  calcStats,
+  applyPrior,
+  getHomeFactor,
+  estimateHomeAdvantage,
+  presetFitsSeason,
+  DEFAULT_HOME_ADVANTAGE,
+} from './seasonInfo'
+import { Dynamic, TotalGoalsVsTotalGoals, HomeGoalsVsAwayGoals, TotalPointsVsTotalPoints } from './statsType'
+
+const leaguePreset = {
+  league: 'bl1',
+  targetYear: 2026,
+  leagueAvg: 1.5,
+  homeAdvantage: 1.2,
+  promotedTeamTemplate: { attack: 0.8, defense: 1.2 },
+  teams: {
+    1: { attack: 1.4, defense: 0.7 },
+    2: { attack: 0.9, defense: 1.1 },
+  },
+}
+
+test('dyn: home advantage favours the home team for otherwise equal teams', () => {
+  const ms = [
+    { teamHomeId: 1, teamAwayId: 2, fullTimeHome: 1, fullTimeAway: 1, matchDayId: 1, league: 'bl1' },
+    { teamHomeId: 2, teamAwayId: 1, fullTimeHome: 1, fullTimeAway: 1, matchDayId: 2, league: 'bl1' },
+  ]
+  const info = aggregateSeasonInfo(ms)
+  const s = calcStats(info, 1, 2, Dynamic, ms, { preset: { homeAdvantage: 1.2 } })
+  expect(s.home).toBeCloseTo(1.2, 6)
+  expect(s.away).toBeCloseTo(1 / 1.2, 6)
+})
+
+test('dyn: no preset → home advantage estimated from the season, shrunk to default', () => {
+  expect(estimateHomeAdvantage([])).toBeCloseTo(DEFAULT_HOME_ADVANTAGE, 6)
+  const ms = Array.from({ length: 300 }, () => ({ fullTimeHome: 2, fullTimeAway: 1 }))
+  const ha = estimateHomeAdvantage(ms)
+  expect(ha).toBeGreaterThan(DEFAULT_HOME_ADVANTAGE)
+  expect(ha).toBeLessThan(Math.sqrt(2))
+})
+
+test('tournament: neutral ground except for host nations', () => {
+  const wc = { isTournament: true, hosts: ['USA'], hostAdvantage: 1.08, teamIdMap: { 10: 'USA', 20: 'GER', 30: 'BRA' } }
+  expect(getHomeFactor(wc, [], 20, 30)).toEqual(1)
+  expect(getHomeFactor(wc, [], 10, 20)).toBeCloseTo(1.08, 6)
+  expect(getHomeFactor(wc, [], 20, 10)).toBeCloseTo(1 / 1.08, 6)
+  // no preset, but tournament matches → neutral
+  expect(getHomeFactor(null, [{ league: 'wm26' }], 20, 30)).toEqual(1)
+})
+
+test('prior: matchday 1 uses the preset for all goal-based models', () => {
+  const tt = calcStats([], 1, 2, TotalGoalsVsTotalGoals, [], { preset: leaguePreset })
+  expect(tt.home).toBeCloseTo(1.4 * 1.5, 6)
+  expect(tt.away).toBeCloseTo(0.9 * 1.5, 6)
+
+  const ha = calcStats([], 1, 2, HomeGoalsVsAwayGoals, [], { preset: leaguePreset })
+  expect(ha.home).toBeCloseTo(1.4 * 1.5 * 1.2, 6)
+  expect(ha.away).toBeCloseTo(0.9 * 1.5 / 1.2, 6)
+
+  const dyn = calcStats([], 1, 2, Dynamic, [], { preset: leaguePreset })
+  expect(dyn.home).toBeCloseTo(1.4 * 1.5 * 1.1 * 1.2, 6)
+  expect(dyn.away).toBeCloseTo(0.9 * 1.5 * 0.7 / 1.2, 6)
+})
+
+test('prior: unknown (promoted) team falls back to the template', () => {
+  const tt = calcStats([], 99, 2, TotalGoalsVsTotalGoals, [], { preset: leaguePreset })
+  expect(tt.home).toBeCloseTo(0.8 * 1.5, 6)
+})
+
+test('prior: weight fades with played matches', () => {
+  const observed = { team: 1, tm: 6, tgf: 0, tga: 6, hm: 3, hgf: 0, hga: 3, am: 3, agf: 0, aga: 3, tdf: 1, hdf: 1, adf: 1 }
+  const withPrior = applyPrior(observed, 1, leaguePreset, 6)
+  // 6 observed + 6 pseudo matches → 50/50 between 0 and 1.4·1.5
+  expect(withPrior.tgf / withPrior.tm).toBeCloseTo(0.5 * 1.4 * 1.5, 6)
+  expect(withPrior.tdf).toBeCloseTo(0.5 * 1 + 0.5 * 0.7, 6)
+
+  const many = applyPrior({ ...observed, tm: 600, tgf: 0 }, 1, leaguePreset, 6)
+  expect(many.tgf / many.tm).toBeLessThan(0.03)
+})
+
+test('prior: without preset the stats are unchanged', () => {
+  expect(calcStats([], 1, 2, TotalGoalsVsTotalGoals, [], {})).toEqual({ home: undefined, away: undefined })
+})
+
+test('fixed models ignore the prior', () => {
+  const s = calcStats([], 1, 2, TotalPointsVsTotalPoints, [], { preset: leaguePreset })
+  expect(s).toEqual({ home: 2, away: 1, isFixed: true })
+})
+
+test('presetFitsSeason', () => {
+  expect(presetFitsSeason(leaguePreset, 'bl1', 2026)).toBe(true)
+  expect(presetFitsSeason(leaguePreset, 'bl1', 2025)).toBe(false)
+  expect(presetFitsSeason(leaguePreset, 'bl2', 2026)).toBe(false)
+  expect(presetFitsSeason(null, 'bl1', 2026)).toBe(false)
+})

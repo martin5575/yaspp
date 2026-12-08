@@ -1,7 +1,7 @@
 import React from 'react'
 import moment from 'moment'
 import './Match.css'
-import { formatStats, calcStats } from '../stats/seasonInfo'
+import { formatStats, calcStats, presetFitsSeason } from '../stats/seasonInfo'
 import {
   formatProbs,
   formatRate,
@@ -12,7 +12,8 @@ import {
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Button, Collapse } from 'reactstrap'
 import { MatchDetails } from './MatchDetails'
-import { getKey, getShort, getDescription } from '../stats/statsType'
+import { getKey } from '../stats/statsType'
+import { getRecommendedTipp, getEarnedPoints } from '../kicktipp'
 
 
 const formatProbOrRate = (showPercentage, value) =>
@@ -34,7 +35,10 @@ function Match(props) {
   const modelKey = getKey(selectedModelId)
   const dynParams = props.dynParams
   const dynPreset = props.dynPreset
-  const effectiveDynParams = { ...(dynParams || {}), preset: dynPreset }
+  const effectiveDynParams = {
+    ...(dynParams || {}),
+    preset: presetFitsSeason(dynPreset, match.league, match.year) ? dynPreset : null,
+  }
   const stats = calcStats(
     seasonInfo,
     match.teamHomeId,
@@ -48,6 +52,18 @@ function Match(props) {
   const probs = calcWinLossTieProbs(stats.home, stats.away)
   const formatedProbs = formatProbs(probs)
   const showPercentage = props.showPercentage
+  const tipp = getRecommendedTipp(stats)
+  const earned = getEarnedPoints(match, tipp)
+  const tippTitle = !tipp
+    ? 'keine Prognose'
+    : [
+        `Tipp ${tipp.result}`,
+        tipp.expectedPoints != null && `erwartet ${tipp.expectedPoints.toFixed(2)} Punkte`,
+        earned != null && `${earned} ${earned === 1 ? 'Punkt' : 'Punkte'} erhalten`,
+      ].filter(Boolean).join(' · ')
+  const penalties = match.penaltyHome != null
+    ? ` n.E. ${match.penaltyHome}:${match.penaltyAway}`
+    : match.afterExtraTime ? ' n.V.' : ''
   const toggleDetails = () =>
     props.toggleProbabilityDetails(isProbabilityDetailsShown ? null : match.id)
   return (
@@ -67,13 +83,22 @@ function Match(props) {
         <div className="mg-half">
           ({match.halfTimeHome}:{match.halfTimeAway})
         </div>
-        <div className={`mg-final${match.isFinished ? ' final' : ''}`}>
+        <div
+          className={`mg-final${match.isFinished ? ' final' : ''}`}
+          title={penalties ? `${match.fullTimeHome}:${match.fullTimeAway}${penalties}` : undefined}
+        >
           {match.fullTimeHome}:{match.fullTimeAway}
+          {penalties && <sup>{match.penaltyHome != null ? 'nE' : 'nV'}</sup>}
         </div>
         <div className="mg-stats">{formatedStats}</div>
         <div className="mg-prob">{formatProbOrRate(showPercentage, probs.win)}</div>
         <div className="mg-prob">{formatProbOrRate(showPercentage, probs.tie)}</div>
         <div className="mg-prob">{formatProbOrRate(showPercentage, probs.loss)}</div>
+        <div className="mg-tip" title={tippTitle}>
+          {tipp ? (
+            <span className={`tip-pill${earned != null ? ` tip-p${earned}` : ''}`}>{tipp.result}</span>
+          ) : '-'}
+        </div>
         <div className="mg-toggle">
           <Button
             size='sm'

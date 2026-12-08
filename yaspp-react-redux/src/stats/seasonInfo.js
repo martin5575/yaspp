@@ -13,7 +13,7 @@ import {
 } from '../utils/listUtils'
 
 import * as stats from './statsType';
-import { sortBy } from 'lodash';
+import { isTournamentLeague } from '../simulation/params';
 
 const getPoints = (gf, ga) => {
   if (gf > ga) return 3
@@ -143,32 +143,15 @@ export const aggregateSeasonInfo = (matchs) => {
 
 
 
-const getDynAvg = (infoHome, infoAway, previousMatchs, params, teamHomeId, teamAwayId) => {
-  const { alpha = 0.35, recentN = 6, useDefenseFactor = true, preset } = params || {}
+const getDynAvg = (infoHome, infoAway, previousMatchs, params, teamHomeId, teamAwayId, homeFactor = 1) => {
+  const { alpha = 0.35, recentN = 6, useDefenseFactor = true } = params || {}
 
-  const getPresetEntry = (teamId) => {
-    if (!preset?.teams || teamId == null) return null
-    // Tournaments (e.g. wc26) key teams by 3-letter FIFA code; use teamIdMap to translate
-    const key = preset.teamIdMap
-      ? (preset.teamIdMap[String(teamId)] ?? String(teamId))
-      : String(teamId)
-    return preset.teams[key] ?? preset.promotedTeamTemplate ?? null
-  }
+  // infoHome / infoAway already contain the preset prior (see applyPrior), so
+  // teams without any game in this season still get a long-term value.
+  const getLt = (info) => (info && info.tm > 0 ? info.tgf / info.tm : undefined)
 
-  const getLt = (info, teamId) => {
-    if (info && info.tm > 0) return info.tgf / info.tm
-    const p = getPresetEntry(info?.team ?? teamId)
-    return (p && preset?.leagueAvg) ? p.attack * preset.leagueAvg : undefined
-  }
-
-  const getEffectiveTdf = (info, teamId) => {
-    if (info?.tdf) return info.tdf
-    const p = getPresetEntry(info?.team ?? teamId)
-    return p?.defense ?? null
-  }
-
-  const ltHome = getLt(infoHome, teamHomeId)
-  const ltAway = getLt(infoAway, teamAwayId)
+  const ltHome = getLt(infoHome)
+  const ltAway = getLt(infoAway)
 
   if (ltHome === undefined || ltAway === undefined) return { home: ltHome, away: ltAway }
 
@@ -193,15 +176,17 @@ const getDynAvg = (infoHome, infoAway, previousMatchs, params, teamHomeId, teamA
   const rfHome = recentGoals(resolvedHomeId) ?? ltHome
   const rfAway = recentGoals(resolvedAwayId) ?? ltAway
 
+  // Season and form averages mix home and away games, i.e. they are neutral
+  // rates. The venue effect is applied explicitly via homeFactor.
   const effHome = (1 - alpha) * ltHome + alpha * rfHome
   const effAway = (1 - alpha) * ltAway + alpha * rfAway
 
-  const tdfAway = getEffectiveTdf(infoAway, teamAwayId)
-  const tdfHome = getEffectiveTdf(infoHome, teamHomeId)
+  const tdfAway = infoAway?.tdf || null
+  const tdfHome = infoHome?.tdf || null
 
   return {
-    home: useDefenseFactor && tdfAway ? effHome * tdfAway : effHome,
-    away: useDefenseFactor && tdfHome ? effAway * tdfHome : effAway,
+    home: (useDefenseFactor && tdfAway ? effHome * tdfAway : effHome) * homeFactor,
+    away: (useDefenseFactor && tdfHome ? effAway * tdfHome : effAway) / homeFactor,
   }
 }
 
@@ -243,7 +228,7 @@ const getTGDF_TGDF_AVG = (infoHome, infoAway) => {
   }
 }
 
-const getStats = (infoHome, infoAway, statsType, previousMatchs, params, teamHomeId, teamAwayId) => {
+const getStats = (infoHome, infoAway, statsType, previousMatchs, params, teamHomeId, teamAwayId, homeFactor) => {
   switch (statsType) {
     case stats.HomeGoalsVsAwayGoalsWithDefenseFactor:
       return getHGDF_AGDF_AVG(infoHome, infoAway)
@@ -254,7 +239,7 @@ const getStats = (infoHome, infoAway, statsType, previousMatchs, params, teamHom
     case stats.TotalGoalsVsTotalGoals:
       return getTG_TG_AVG(infoHome, infoAway)
     case stats.Dynamic:
-      return getDynAvg(infoHome, infoAway, previousMatchs, params, teamHomeId, teamAwayId)
+      return getDynAvg(infoHome, infoAway, previousMatchs, params, teamHomeId, teamAwayId, homeFactor)
     case stats.TwoToOne:
       return { home: 2, away: 1, isFixed: true }
     case stats.OneToZero:
@@ -271,11 +256,125 @@ const getStats = (infoHome, infoAway, statsType, previousMatchs, params, teamHom
   }
 }
 
+// ── Home advantage ─────────────────────────────────────────────────────────
+// Convention (same as research/bl1/calibrate.py and the simulator):
+//   λ_home = neutral rate × HA,   λ_away = neutral rate / HA
+//   HA = sqrt(avg home goals / avg away goals)
+export const DEFAULT_HOME_ADVANTAGE = 1.1
+export const DEFAULT_HOST_ADVANTAGE = 1.08
+// Weight (in matches) of the default when estimating HA from the season itself
+const HOME_ADVANTAGE_PRIOR_MATCHES = 60
+
+export const estimateHomeAdvantage = (matchs) => {
+  const played = (matchs || []).filter(m => m.fullTimeHome != null && m.fullTimeAway != null)
+  const k = HOME_ADVANTAGE_PRIOR_MATCHES
+  const n = played.length
+  if (n === 0) return DEFAULT_HOME_ADVANTAGE
+  const home = sum(played.map(m => Number(m.fullTimeHome) || 0))
+  const away = sum(played.map(m => Number(m.fullTimeAway) || 0))
+  const avg = (home + away) / (2 * n)
+  // shrink both rates towards a split that reproduces the default HA
+  const d = DEFAULT_HOME_ADVANTAGE
+  const homeRate = (home + k * avg * d) / (n + k)
+  const awayRate = (away + k * avg / d) / (n + k)
+  return awayRate > 0 ? Math.sqrt(homeRate / awayRate) : DEFAULT_HOME_ADVANTAGE
+}
+
+const presetKey = (preset, teamId) =>
+  // Tournaments (e.g. wc26) key teams by 3-letter FIFA code; use teamIdMap to translate
+  preset?.teamIdMap
+    ? (preset.teamIdMap[String(teamId)] ?? String(teamId))
+    : String(teamId)
+
+export const getPresetEntry = (preset, teamId) => {
+  if (!preset?.teams || teamId == null) return null
+  return preset.teams[presetKey(preset, teamId)] ?? preset.promotedTeamTemplate ?? null
+}
+
+const isTournament = (preset, previousMatchs) =>
+  !!preset?.isTournament ||
+  isTournamentLeague(preset?.league) ||
+  (previousMatchs || []).some(m => isTournamentLeague(m.league))
+
+// Multiplier for the home team's expected goals (away team gets 1/x).
+// League: calibrated home advantage. Tournament: neutral ground, except when a
+// host nation plays.
+export const getHomeFactor = (preset, previousMatchs, teamHomeId, teamAwayId) => {
+  if (isTournament(preset, previousMatchs)) {
+    const hosts = preset?.hosts || []
+    if (!hosts.length) return 1
+    const hostAdv = preset.hostAdvantage ?? DEFAULT_HOST_ADVANTAGE
+    if (hosts.includes(presetKey(preset, teamHomeId))) return hostAdv
+    if (hosts.includes(presetKey(preset, teamAwayId))) return 1 / hostAdv
+    return 1
+  }
+  return preset?.homeAdvantage ?? estimateHomeAdvantage(previousMatchs)
+}
+
+// ── Preset prior ───────────────────────────────────────────────────────────
+// The preset (previous season's ratings) is added as `priorWeight` pseudo
+// matches to the observed season stats. At matchday 1 the prediction comes
+// entirely from the preset; with n played games its weight is k / (n + k).
+// k = 10 from a backtest over BL1+BL2 2016–2025 (k = 3/6/10/15/20): best
+// Kicktipp points for dyn, log-loss gains flatten out beyond 10.
+export const DEFAULT_PRIOR_WEIGHT = 10
+
+export const applyPrior = (info, teamId, preset, priorWeight = DEFAULT_PRIOR_WEIGHT) => {
+  const entry = getPresetEntry(preset, info?.team ?? teamId)
+  const L = preset?.leagueAvg
+  const k = priorWeight
+  if (!entry || !L || !(k > 0)) return info
+  const ha = isTournament(preset) ? 1 : (preset.homeAdvantage ?? DEFAULT_HOME_ADVANTAGE)
+  const a = entry.attack
+  const d = entry.defense
+  const kh = k / 2
+
+  const base = {
+    team: teamId, hgf: 0, hga: 0, hm: 0, agf: 0, aga: 0, am: 0,
+    tgf: 0, tga: 0, tm: 0, tp: 0, hp: 0, ap: 0, tgd: 0, hgd: 0, agd: 0,
+    ...(info || {}),
+  }
+  const blend = (obs, n, prior, w) => (obs != null && n > 0 ? (n * obs + w * prior) / (n + w) : prior)
+
+  return {
+    ...base,
+    tm: base.tm + k,
+    tgf: base.tgf + k * a * L,
+    tga: base.tga + k * d * L,
+    hm: base.hm + kh,
+    hgf: base.hgf + kh * a * L * ha,
+    hga: base.hga + kh * d * L / ha,
+    am: base.am + kh,
+    agf: base.agf + kh * a * L / ha,
+    aga: base.aga + kh * d * L * ha,
+    tdf: blend(base.tdf, base.tm, d, k),
+    hdf: blend(base.hdf, base.hm, d, kh),
+    adf: blend(base.adf, base.am, d, kh),
+    hasPrior: true,
+  }
+}
+
+// A preset belongs to exactly one league season. Backtests over other seasons
+// (e.g. the multi-season agent view) must not use it.
+export const presetFitsSeason = (preset, league, year) =>
+  !!preset &&
+  (preset.league == null || preset.league === league) &&
+  (preset.targetYear == null || preset.targetYear === year)
+
 export const calcStats = (seasonInfo, teamHomeId, teamAwayId, statsType, previousMatchs, params) => {
-  const infoHome = seasonInfo.find((x) => x.team === teamHomeId)
-  const infoAway = seasonInfo.find((x) => x.team === teamAwayId)
   const resolvedParams = params ?? stats.getParams(statsType)
-  return getStats(infoHome, infoAway, statsType, previousMatchs || [], resolvedParams, teamHomeId, teamAwayId)
+  const preset = resolvedParams?.preset
+  const priorWeight = resolvedParams?.priorWeight ?? preset?.priorWeight ?? DEFAULT_PRIOR_WEIGHT
+  const rawHome = seasonInfo.find((x) => x.team === teamHomeId)
+  const rawAway = seasonInfo.find((x) => x.team === teamAwayId)
+  // Fixed models (2:1, p-p, …) work on the real table, not on goal rates
+  const isFixed = !!stats.getDefinitions().find((d) => d.key === statsType)?.isFixed
+  const infoHome = isFixed ? rawHome : applyPrior(rawHome, teamHomeId, preset, priorWeight)
+  const infoAway = isFixed ? rawAway : applyPrior(rawAway, teamAwayId, preset, priorWeight)
+  const homeFactor = getHomeFactor(preset, previousMatchs, teamHomeId, teamAwayId)
+  // dyn tuning params (alpha, recentN, …) fall back to the model defaults
+  const modelParams = { ...(stats.getParams(statsType) || {}), ...(resolvedParams || {}) }
+  return getStats(infoHome, infoAway, statsType, previousMatchs || [], modelParams, teamHomeId, teamAwayId, homeFactor)
 }
 
 const formatNumber = (n, digits) => (n ? n.toFixed(digits) : '0.0')

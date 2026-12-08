@@ -1,0 +1,20 @@
+.quality-view{max-width:640px;margin:0 auto}
+.qv-intro{font-size:13px;color:#495057}
+.qv-table{font-size:13px;font-variant-numeric:tabular-nums}
+.qv-table .num{text-align:right}
+.qv-row{cursor:pointer}
+.qv-row.active td{background:#f1f3f5}
+.qv-swatch{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px;vertical-align:-1px}
+.qv-base td{color:#868e96;font-style:italic}
+
+.qv-cal{margin-top:8px}
+.qv-cal-head{font-size:14px;margin-bottom:4px}
+.qv-cal-hint{font-size:12px;color:#868e96}
+.qv-chart{width:100%;max-width:420px;display:block}
+.qv-grid{stroke:#e9ecef;stroke-width:1}
+.qv-diag{stroke:#adb5bd;stroke-width:1;stroke-dasharray:4 4}
+.qv-diag-label{font-size:10px;fill:#868e96}
+.qv-tick{font-size:10px;fill:#868e96}
+.qv-axis{font-size:11px;fill:#495057}
+.qv-point:hover circle:last-of-type{r:6}
+.qv-cal-note{font-size:12px;color:#6c757d;margin-top:4px}

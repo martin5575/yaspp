@@ -73,7 +73,7 @@ A new **Saison-Simulation** panel (chart-bar icon, top-right navbar).
 
 ---
 
-## 5. Season Simulator — WC Tournament mode 🔄
+## 5. Season Simulator — WC Tournament mode ✅
 
 ### Why different from league
 The WM26 OpenLigaDB data contains all 8 rounds (3 group + R32 + R16 + QF + SF + Final). Simulating knockouts with a points model is wrong: draws must resolve via extra time / penalties, and bracket matchups depend on simulated group results (R32 fixtures are not yet seeded in the API).
@@ -99,13 +99,13 @@ The WM26 OpenLigaDB data contains all 8 rounds (3 group + R32 + R16 + QF + SF + 
 
 ### Files to create/update
 - `src/simulation/tournament.js` ✅ — `deriveGroups` (Union-Find), `getTournamentConfig`
-- `src/simulation/simulationWorker.js` 🔄 — add `runTournamentSimulation`, keep `runLeagueSimulation`
-- `src/parts/SimulationView.jsx` 🔄 — tournament data prep, tournament results UI
-- `src/parts/SimulationView.css` 🔄 — group cards, knockout table styles
+- `src/simulation/simulationWorker.js` ✅ — `runTournamentSimulation`, `runLeagueSimulation`
+- `src/parts/SimulationView.jsx` ✅ — tournament data prep, tournament results UI
+- `src/parts/SimulationView.css` ✅ — group cards, knockout table styles
 
 ---
 
-## 6. Long-term params from historical JSON ⬜
+## 6. Long-term params from historical JSON ✅
 
 `wc26-matches.json` contains historical friendly/qualifier results per national team (attack, defense, form). Integrate as the long-term baseline for WM26 team params, blended with any in-tournament results via the existing `α` moving average.
 
@@ -126,3 +126,52 @@ The WM26 OpenLigaDB data contains all 8 rounds (3 group + R32 + R16 + QF + SF + 
 | Poisson RNG (Knuth algorithm) | Simple, correct for λ < 30 (all realistic goal expectations) |
 | Union-Find for group derivation | No hardcoded group assignments; works for any tournament structure |
 | Protection bracket seeding | Seeds 1 and 2 can only meet in the Final; realistic title favorite simulation |
+
+---
+
+## 7. Prognose-Modelle: Heimvorteil, Dixon-Coles, Preset-Prior ✅
+
+- **Heimvorteil im `dyn`-Modell**: λ_heim × HA, λ_auswärts ÷ HA. HA kommt aus dem Preset (`homeAdvantage`), sonst wird er aus der laufenden Saison geschätzt und zum Default 1.1 hin geschrumpft. Bei Turnieren gilt neutraler Platz, außer für Gastgeber (`hosts`, `hostAdvantage` in `wc26-params.json`).
+- **Dixon-Coles**: `calcResultProbs` korrigiert 0:0 / 1:0 / 0:1 / 1:1 mit ρ = −0.105 (MLE über 6 732 BL1+BL2-Spiele 2015–2025, `research/calibrate-rho.py`). Unentschieden im Modell: 22,3 % → 24,5 % (beobachtet 25,9 %).
+- **Preset-Prior für alle torbasierten Modelle**: Das Vorjahres-Preset geht mit k = 10 Pseudo-Spielen in die Saisonwerte ein (`applyPrior`), Gewicht k / (n + k). Feste Modelle (2:1, p-p, …) bleiben unverändert. Presets gelten nur für ihre eigene Liga und Saison (`presetFitsSeason`), auch in der Mehrsaison-Agentenansicht.
+- **BL2-Presets**: `research/bl1/calibrate.py <ziel> <quelle> bl2` → `bl2-2025/2026-params.json`. Absteiger aus der BL1 bekommen das Mittel der BL2-Aufsteiger (`source: promoted_avg`).
+- **Backtest** (BL1+BL2, 2016–2025, 6 120 Spiele, 1X2-Log-Loss / Kicktipp-Punkte pro Spiel):
+
+| Modell | alt | neu |
+|---|---|---|
+| dyn | 1.133 / 1.185 | 1.044 / 1.261 |
+| t-t | 1.174 / 1.147 | 1.046 / 1.215 |
+| t-t* | 1.225 / 1.164 | 1.050 / 1.225 |
+| h-a | 1.269 / 1.150 | 1.039 / 1.225 |
+| h-a* | 1.358 / 1.146 | 1.047 / 1.233 |
+
+---
+
+## 8. Tipp-Spalte und WM-Tabelle ✅
+
+- **Tipp in der Spielzeile**: Neue Spalte „Tipp“ mit dem empfohlenen Kicktipp-Tipp (höchste erwartete Punkte, bei festen Modellen deren Ergebnis). Tooltip zeigt die erwarteten Punkte. Nach Spielende eingefärbt: 4 P dunkelgrün, 3 P grün, 2 P hellgrün, 0 P durchgestrichen. Auf Handys ≤ 400 px entfällt dafür die Halbzeit-Spalte. Logik: `getRecommendedTipp`, `getEarnedPoints` in `src/kicktipp/index.js`.
+- **WM-Tabelle** (`src/parts/TournamentTable.jsx`, `src/stats/tournamentTable.js`): Statt einer Tabelle mit 48 Teams gibt es 12 Gruppentabellen (Stand vor dem gewählten Spieltag; Markierung für die ersten zwei und die 8 besten Dritten) und den K.-o.-Baum. Der Baum wird vom Finale rückwärts über die Sieger geordnet, sodass Spiel 2i und 2i+1 jeweils Spiel i der nächsten Runde speisen; das Spiel um Platz 3 steht separat. Umschalter „Gruppen | K.-o.-Runde“, Standard je nach Spieltag.
+  - OpenLigaDB liefert keine Gruppenbuchstaben → Gruppen sind nach ihrem ersten Anstoß nummeriert (Gruppe 1 … 12).
+  - Reihenfolge nur nach Punkten, Tordifferenz, Toren (FIFA zieht zusätzlich direkten Vergleich und Fair Play heran).
+- **Elfmeterschießen**: OpenLigaDB speichert das Ergebnis des Elfmeterschießens als „Endergebnis“ (z. B. 4:5 statt 1:1). `mapMatch` nimmt jetzt das Ergebnis nach Verlängerung als Endstand und legt das Elfmeterschießen in `penaltyHome/penaltyAway` ab (`afterExtraTime` für n.V.). Bereits im localStorage gespeicherte Spiele behalten das alte Format, bis sie neu geladen werden.
+
+---
+
+## 9. Direkter Vergleich und aussagekräftigere Tabelle ✅
+
+- **Direkter Vergleich** im Tab „Fakten“ (`stats/headToHead.js`): alle Duelle der beiden Teams in den geladenen Saisons (ligaübergreifend, nur vor dem aktuellen Spiel). Darstellung: S/U/N-Bilanz mit Balken, Torverhältnis, die letzten 6 Duelle. Button „Ältere Saisons laden“ holt die letzten 5 Saisons von BL1 und BL2 nach (gleicher Weg wie die Mehrsaison-Agentenansicht, Auswahl bleibt unverändert). Bei Turnieren ausgeblendet.
+  - Die nachgeladenen Saisons landen wie alle Spiele im localStorage (≈ 1 MB für 10 Saisons).
+- **Tabelle** (`parts/Table.jsx`, `stats/tableInsights.js`):
+  - **Zonen** pro Liga in `services/leagues.js` (BL1: CL 1–4, EL 5, ECL 6, Relegation 16, Abstieg 17–18; BL2: Aufstieg 1–2, Relegation 3 und 16, Abstieg 17–18) als Farbbalken plus Legende. Übliche Verteilung; die tatsächliche Zahl der Europapokalplätze kann abweichen.
+  - **Form**: letzte 5 Ergebnisse als Punkte (grün/grau/rot).
+  - **±xP**: Punkte minus erwartete Punkte laut gewähltem Modell. xP pro Spiel = 3·P(Sieg) + P(Remis), berechnet nur mit den Daten vor dem jeweiligen Spieltag. Positiv = mehr geholt, als die Prognosen erwarten ließen. Im Durchschnitts-Modus pro Spiel.
+  - Mittlere Bildschirme (768–1199 px) blenden Form und ±xP aus, Handys ≤ 480 px dafür Tore/Gegentore.
+
+---
+
+## 10. Modellgüte und Simulator-Abschluss ✅
+
+- **Modellgüte** (Agenten → „Modellgüte“, `stats/modelQuality.js`, `parts/Agents/QualityView.jsx`): pro Modell Log-Loss, Brier-Score, Trefferquote (wahrscheinlichstes Ergebnis eingetreten) und Kicktipp-Punkte über die gewählte Saison, walk-forward (jeder Spieltag nur mit den Daten davor). Referenzzeile *Basisrate* = bisherige 1/X/2-Verteilung ohne Teamwissen. Kalibrierungsdiagramm (vorhergesagt vs. eingetreten in 10-%-Bereichen) für das per Klick gewählte Modell.
+- **Simulator-Parameter**: `computeTeamParams` hat α und das Preset bisher ignoriert, und wegen String- vs. Zahl-IDs wurde kein Spiel gefunden → alle Teams liefen mit 1,0/1,0, außer man drückte den Preset-Knopf. Jetzt: `param = α · letzte N Spiele + (1 − α) · Langzeitwert`, Langzeitwert = Saisonschnitt ergänzt um das Preset (10 Pseudo-Spiele); Teams ohne Spiel starten mit dem Preset. Gilt für Liga (Vorsaison-Preset) und WM (historische Länderspieldaten, Abschnitt 6).
+- **Turniermodus, echte K.-o.-Runden**: Sobald die Paarungen einer K.-o.-Runde feststehen, übernimmt die Simulation sie in Turnierbaum-Reihenfolge samt bereits gespielter Ergebnisse; nur offene Spiele werden simuliert, spätere Runden aus den Nachbarn gepaart. Vorher wie bisher die Setzliste (1 vs. 32 …). Für das abgeschlossene WM26-Turnier ergibt sich Spanien 100 % Weltmeister.
+- **Gruppen** im Simulator wie in der WM-Tabelle nach erstem Anstoß nummeriert (`orderGroupsByKickoff`), Teams pro Gruppe nach erwarteter Platzierung sortiert.

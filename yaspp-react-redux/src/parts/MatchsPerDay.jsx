@@ -37,6 +37,7 @@ function MatchsPerDay(props) {
             <div className="mg-prob">1</div>
             <div className="mg-prob">0</div>
             <div className="mg-prob">2</div>
+            <div className="mg-tip" title="Empfohlener Kicktipp-Tipp (höchste erwartete Punkte); nach Spielende eingefärbt nach erreichten Punkten">Tipp</div>
           </>
         )}
       </div>

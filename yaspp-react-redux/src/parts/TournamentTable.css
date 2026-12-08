@@ -1,0 +1,52 @@
+.tournament-table{font-size:12px;font-variant-numeric:tabular-nums}
+
+.tt-switch{display:flex;gap:4px;margin:6px 0}
+.tt-switch-btn{flex:1;border:1px solid #dee2e6;background:#fff;border-radius:6px;padding:3px 6px;font-size:12px;color:#495057}
+.tt-switch-btn.active{background:#495057;border-color:#495057;color:#fff}
+
+.tt-team{display:inline-flex;align-items:center;gap:4px;min-width:0;white-space:nowrap}
+.tt-team img{width:16px;height:16px;object-fit:contain;flex:none}
+.tt-team-name{overflow:hidden;text-overflow:ellipsis}
+.tt-team.won{font-weight:700}
+
+/* group tables */
+.tt-groups{display:grid;grid-template-columns:1fr;gap:8px}
+.tt-group{border:1px solid #e9ecef;border-radius:6px;overflow:hidden}
+.tt-group-head{background:#f8f9fa;padding:2px 6px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.tt-open{font-weight:400;font-size:10px;color:#6c757d}
+.tt-group-table{width:100%;border-collapse:collapse}
+.tt-group-table th{font-weight:600;color:#6c757d;padding:1px 4px}
+.tt-group-table td{padding:2px 4px;border-top:1px solid #f1f3f5}
+.tt-group-table .num{text-align:right;width:1%;white-space:nowrap}
+.tt-group-table .pts{font-weight:600}
+.tt-group-table tr.st-q td:first-child{box-shadow:inset 3px 0 0 #2e7d32}
+.tt-group-table tr.st-q3 td:first-child{box-shadow:inset 3px 0 0 #a5d6a7}
+.tt-group-table tr.st-out{color:#868e96}
+
+.tt-legend{margin-top:6px;color:#6c757d;font-size:11px}
+.tt-key{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 3px 0 8px;vertical-align:-1px}
+.tt-key:first-child{margin-left:0}
+.tt-key.st-q{background:#2e7d32}
+.tt-key.st-q3{background:#a5d6a7}
+.tt-note{margin-top:2px}
+
+/* knockout bracket (list per round, in bracket order) */
+.tt-ko-round{margin-bottom:8px;border:1px solid #e9ecef;border-radius:6px;padding:2px 6px 4px}
+.tt-ko-round.current{border-color:#495057}
+.tt-ko-head{font-weight:600;margin:2px 0}
+.tt-ko-head.sub{margin-top:6px;color:#6c757d;font-weight:500}
+.tt-ko-match{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;padding:2px 0}
+.tt-ko-match .tt-team:last-child{justify-self:end;flex-direction:row-reverse}
+.tt-ko-score{text-align:center;color:#212529;white-space:nowrap}
+.tt-ko-pair-end{border-bottom:1px dashed #e9ecef;margin-bottom:2px}
+.tt-ko-round .tt-ko-pair-end:last-of-type{border-bottom:none}
+.tt-empty{color:#6c757d;margin:8px 0}
+
+/* phones: table area has the full width → two group cards side by side */
+@media (max-width: 767.98px){
+  .tournament-table{font-size:13px}
+  .tt-groups{grid-template-columns:1fr 1fr}
+}
+@media (max-width: 360px){
+  .tt-groups{grid-template-columns:1fr}
+}

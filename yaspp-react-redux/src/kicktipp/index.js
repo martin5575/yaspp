@@ -2,6 +2,9 @@ import { calcResultProbs,
 } from '../maths/probabilities'
 import _ from 'lodash'
 
+// Results considered for tip recommendations: 0…6 goals per team
+export const TIPP_GOALS = [0, 1, 2, 3, 4, 5, 6]
+
 
 export function getPointsForTipp(observedHg, observedAg, tippedHg, tippedAg) {
     if (observedHg === tippedHg && observedAg === tippedAg) {
@@ -61,4 +64,24 @@ export function getTopTippResults(hg, ag, numberOfGoals, numberOfResults) {
 export function getTopTippResult(hg, ag, numberOfGoals) {
     const topTippResults = getTopTippResults(hg, ag, numberOfGoals, 1)
     return topTippResults[0]
+}
+
+// Recommended tip for a model prediction. Fixed models (2:1, p-p, …) tip their
+// fixed result; goal-based models the result with the highest expected
+// Kicktipp points. Returns null when the model has no prediction.
+export function getRecommendedTipp(stats, numberOfGoals = TIPP_GOALS) {
+  if (!stats || stats.home == null || stats.away == null) return null
+  if (stats.isFixed) {
+    return { fullTimeHome: stats.home, fullTimeAway: stats.away, result: `${stats.home}:${stats.away}`, expectedPoints: null }
+  }
+  return getTopTippResult(stats.home, stats.away, numberOfGoals)
+}
+
+// Kicktipp points of a tip for a finished match, else null
+export function getEarnedPoints(match, tipp) {
+  if (!tipp || !match?.isFinished) return null
+  const hg = Number(match.fullTimeHome)
+  const ag = Number(match.fullTimeAway)
+  if (!Number.isFinite(hg) || !Number.isFinite(ag) || match.fullTimeHome === '-') return null
+  return getPointsForTipp(hg, ag, tipp.fullTimeHome, tipp.fullTimeAway)
 }

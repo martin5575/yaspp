@@ -166,6 +166,13 @@ for code in blended:
 sorted_teams = sorted(blended.items(), key=lambda x: -x[1]['attack'])
 
 output = {
+    'league':             'wm26',
+    'targetYear':         2026,
+    'isTournament':       True,
+    # Neutral ground except for the three host nations (used by the app's
+    # prediction models; the simulator has its own hostAdvantage input).
+    'hosts':              ['USA', 'CAN', 'MEX'],
+    'hostAdvantage':      1.08,
     'leagueAvg':          LEAGUE_AVG,
     'medianFifaPoints':   round(median_strength, 0),
     'generatedAt':        '2026-05-31',

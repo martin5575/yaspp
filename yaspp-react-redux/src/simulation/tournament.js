@@ -37,3 +37,13 @@ export function getTournamentConfig(leagueId) {
     return { nGroupRounds: 3, nBestThirds: 4, teamsPerGroup: 4 };
   return null;
 }
+
+// Orders groups by their first kickoff (OpenLigaDB has no group letters, so
+// the app numbers groups "Gruppe 1 …" in this order everywhere).
+export function orderGroupsByKickoff(groups, groupStageMatches) {
+  const t = (m) => (m.matchDateTime ? new Date(m.matchDateTime).getTime() : m.matchDayId);
+  const first = (ids) => Math.min(
+    ...groupStageMatches.filter((m) => ids.includes(String(m.teamHomeId))).map(t)
+  );
+  return [...groups].sort((a, b) => first(a) - first(b));
+}

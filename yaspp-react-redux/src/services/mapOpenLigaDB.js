@@ -14,10 +14,19 @@ function mapMatch(olMatch, league, year) {
   const fullTimeResult = olMatch.matchResults.find(
     (x) => x.resultName === "Endergebnis"
   )
+  // Knockout matches: OpenLigaDB stores the penalty shoot-out score as
+  // "Endergebnis" (e.g. 4:5 for a 1:1 after extra time). Goals for the
+  // statistics and the shown result are the ones scored on the pitch, i.e.
+  // after extra time; the shoot-out is kept separately.
+  const byType = (id, name) =>
+    olMatch.matchResults.find((x) => x.resultTypeID === id || x.resultName === name)
+  const extraTimeResult = byType(4, 'nach Verlängerung')
+  const penaltyResult = byType(5, 'nach Elfmeterschießen')
+  const pitchResult = extraTimeResult || fullTimeResult
   const halfTimeHome = halfTimeResult ? halfTimeResult.pointsTeam1 : '-'
   const halfTimeAway = halfTimeResult ? halfTimeResult.pointsTeam2 : '-'
-  const fullTimeHome = fullTimeResult ? fullTimeResult.pointsTeam1 : '-'
-  const fullTimeAway = fullTimeResult ? fullTimeResult.pointsTeam2 : '-'
+  const fullTimeHome = pitchResult ? pitchResult.pointsTeam1 : '-'
+  const fullTimeAway = pitchResult ? pitchResult.pointsTeam2 : '-'
   return {
     id,
     teamHomeId,
@@ -33,6 +42,10 @@ function mapMatch(olMatch, league, year) {
     halfTimeAway,
     fullTimeHome,
     fullTimeAway,
+    ...(extraTimeResult ? { afterExtraTime: true } : {}),
+    ...(penaltyResult
+      ? { penaltyHome: penaltyResult.pointsTeam1, penaltyAway: penaltyResult.pointsTeam2 }
+      : {}),
   }
 }
 
@@ -91,4 +104,4 @@ export {
   mapMatchDay,
   mapTeam,
   mapTeamFromMatchs
-}
+}

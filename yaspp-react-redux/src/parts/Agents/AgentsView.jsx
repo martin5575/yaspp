@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import * as React from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Badge, Button, Label, Offcanvas, OffcanvasBody, OffcanvasHeader } from 'reactstrap'
-import { calcStats, aggregateSeasonInfo } from '../../stats/seasonInfo';
+import { calcStats, aggregateSeasonInfo, presetFitsSeason } from '../../stats/seasonInfo';
 import { IconButton } from '../../components/IconButton';
 import { ButtonGroup, ButtonToolbar } from 'reactstrap';
 import _, { groupBy, sortBy } from 'lodash';
@@ -12,6 +12,8 @@ import MultiSeasonView from './MultiSeasonView';
 import { getTopTippResult, getPointsForTipp } from '../../kicktipp';
 import TotalPointsView from './TotalPointsView';
 import ChartDetailsView from './ChartDetailsView';
+import QualityView from './QualityView';
+import { computeModelQuality } from '../../stats/modelQuality';
 import Legend from './Legend';
 import { getSelectedYears } from '../../utils/filter';
 import ListNavigator from '../../components/ListNavigator';
@@ -42,12 +44,14 @@ function getDataForSimulation(matchs) {
 
 function calculatePerformances(agents, matchs, dynParams, dynPreset) {
   const data = getDataForSimulation(matchs)
+  const first = matchs[0]
+  const preset = first && presetFitsSeason(dynPreset, first.league, first.year) ? dynPreset : null
   return agents.map(agent => {
+    const agentParams = agent === 'dyn'
+      ? { ...(dynParams || {}), preset }
+      : { preset }
     const performance = data.map(simulationDay => {
       const tippPoints = simulationDay.matchs.map(match => {
-      const agentParams = agent === 'dyn'
-        ? { ...(dynParams || {}), preset: dynPreset }
-        : null
       const stats = calcStats(
         simulationDay.simulationData.seasonInfo,
         match.teamHomeId,
@@ -103,6 +107,7 @@ const viewModes = [
   {label: "Running Points", id: "running-points"},
   {label: "Chart Details", id: "details"},
   {label: "Multi Season", id: "multi-season"},
+  {label: "Modellgüte", id: "quality"},
 ]
 
 function AgentsView(props) {
@@ -158,6 +163,17 @@ function AgentsView(props) {
       : agents.map(agent => ({ agent, performance: [], sum: 0 })),
     [visible, allMatchs, selectedLeague, year, dynParams, dynPreset]
   )
+
+  // Forecast quality (log-loss, Brier, calibration): only while that view is shown
+  const showQuality = visible && viewModes[viewMode].id === 'quality'
+  const quality = useMemo(() => {
+    if (!showQuality) return null
+    const first = matchs[0]
+    const preset = first && presetFitsSeason(dynPreset, first.league, first.year) ? dynPreset : null
+    return computeModelQuality(matchs, agents, (agent) =>
+      agent === 'dyn' ? { ...(dynParams || {}), preset } : { preset }
+    )
+  }, [showQuality, allMatchs, selectedLeague, year, dynParams, dynPreset])
 
   const barChartData = getBarChartData(performances);
   const dateValues = getDateValues(state, selectedLeague, year, performances);
@@ -292,9 +308,18 @@ function AgentsView(props) {
             >
               Multi Season
             </button>
+            <button
+              type='button'
+              className={`btn btn-sm ${viewMode===4 ? 'btn-secondary' : 'btn-outline-secondary'}`}
+              aria-pressed={viewMode===4}
+              onClick={()=>setViewMode(4)}
+              title='Log-Loss, Brier-Score und Kalibrierung der Modelle'
+            >
+              Modellgüte
+            </button>
           </div>
         </div>
-  <Legend names={legendNames} selectedNames={visibleNames} onToggle={toggleVisible} />
+  {selectedViewMode.id !== "quality" && <Legend names={legendNames} selectedNames={visibleNames} onToggle={toggleVisible} />}
         {state.ui.isLoadingMatchs && <div>Loading...</div>}
   {!state.ui.isLoadingMatchs && selectedViewMode.id==="running-points" && <BarChartRace id='running-points-chart' data={filteredBarChartData} dateValues={dateValues} allNames={allAgentNames} />}
   {!state.ui.isLoadingMatchs &&selectedViewMode.id==="total-points" && <TotalPointsView id='total-points-chart' data={performances} ></TotalPointsView>}
@@ -336,6 +361,9 @@ function AgentsView(props) {
       </div>
       <ChartDetailsView id='details-chart' data={filteredDetailsData} dateValues={dateValues} isCumulative={detailsCumulative} allNames={allAgentNames} />
     </>
+  )}
+  {!state.ui.isLoadingMatchs && selectedViewMode.id==="quality" && quality && (
+    <QualityView quality={quality} agents={agents} />
   )}
   {!state.ui.isLoadingMatchs && selectedViewMode.id==="multi-season" && (
     <MultiSeasonView id='multi-season-chart' seasons={seasonsForLeague} series={multiSeasonSeries} />

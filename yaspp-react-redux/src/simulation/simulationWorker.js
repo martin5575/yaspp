@@ -161,7 +161,7 @@ function runLeagueSimulation(data) {
 // ─── Tournament simulation ────────────────────────────────────────────────────
 
 function runTournamentSimulation(data) {
-  const { groupsWithMatches, nPaths, teamParams, globalParams } = data;
+  const { groupsWithMatches, nPaths, teamParams, globalParams, knockout = [] } = data;
   const { hostAdvantage, hostNationIds, leagueAvg, gamma, nBestThirds = 8 } = globalParams;
   const hostSet = new Set((hostNationIds || []).map(String));
 
@@ -251,14 +251,33 @@ function runTournamentSimulation(data) {
     // Winners collected in order → same pattern applied next round.
     // Seeds 1 & 2 cannot meet until the Final.
 
+    // Real bracket: once the first knockout round's fixtures are known, the
+    // group stage is over. Known rounds use the real pairings (and the real
+    // winner where played); later rounds pair neighbours (bracket order).
+    const useReal = knockout.length > 0 && knockout[0].length * 2 === qualified.length;
+
     let current = qualified;
     for (let r = 0; r < ROUND_NAMES.length && current.length > 1; r++) {
       const roundName = ROUND_NAMES[r];
       const next = [];
       const n = current.length;
-      for (let i = 0; i < n / 2; i++) {
-        const hid = current[i];
-        const aid = current[n - 1 - i];
+      let pairs;
+      if (useReal && knockout[r]) {
+        pairs = knockout[r].map(m => [m.home, m.away, m.winner]);
+      } else if (useReal) {
+        pairs = [];
+        for (let i = 0; i < n / 2; i++) pairs.push([current[2 * i], current[2 * i + 1], null]);
+      } else {
+        // protection bracket: seed i vs seed n−1−i
+        pairs = [];
+        for (let i = 0; i < n / 2; i++) pairs.push([current[i], current[n - 1 - i], null]);
+      }
+      for (const [hid, aid, realWinner] of pairs) {
+        if (realWinner) {
+          rounds[realWinner === hid ? aid : hid][roundName]++;
+          next.push(realWinner);
+          continue;
+        }
         if (!p[hid] || !p[aid]) {
           // bye: whichever has valid params advances
           next.push(p[hid] ? hid : aid);

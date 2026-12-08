@@ -2,136 +2,157 @@
   "league": "bl1",
   "targetYear": 2026,
   "sourceYear": 2025,
-  "leagueAvg": 1.6127,
-  "homeAdvantage": 1.1059,
+  "leagueAvg": 1.6176,
+  "homeAdvantage": 1.1044,
   "promotedTeamTemplate": {
-    "attack": 0.7396,
-    "defense": 1.2438
+    "attack": 0.7368,
+    "defense": 1.2399
   },
   "teams": {
     "40": {
       "name": "FC Bayern M\u00fcnchen",
-      "attack": 2.3538,
-      "defense": 0.6683,
+      "attack": 2.3447,
+      "defense": 0.6662,
       "n": 34,
       "source": "season_data"
     },
     "16": {
       "name": "VfB Stuttgart",
-      "attack": 1.3698,
-      "defense": 0.9096,
+      "attack": 1.3646,
+      "defense": 0.9068,
       "n": 34,
       "source": "season_data"
     },
     "7": {
       "name": "Borussia Dortmund",
-      "attack": 1.3505,
-      "defense": 0.6312,
+      "attack": 1.3453,
+      "defense": 0.6292,
       "n": 34,
       "source": "season_data"
     },
     "6": {
       "name": "Bayer 04 Leverkusen",
-      "attack": 1.312,
-      "defense": 0.8725,
+      "attack": 1.3069,
+      "defense": 0.8698,
       "n": 34,
       "source": "season_data"
     },
     "1635": {
       "name": "RB Leipzig",
-      "attack": 1.2734,
-      "defense": 0.8725,
+      "attack": 1.2685,
+      "defense": 0.8698,
       "n": 34,
       "source": "season_data"
     },
     "175": {
       "name": "TSG Hoffenheim",
-      "attack": 1.2541,
-      "defense": 0.9653,
+      "attack": 1.2492,
+      "defense": 0.9623,
       "n": 34,
       "source": "season_data"
     },
     "91": {
       "name": "Eintracht Frankfurt",
-      "attack": 1.1769,
-      "defense": 1.2066,
+      "attack": 1.1724,
+      "defense": 1.2029,
       "n": 34,
       "source": "season_data"
     },
     "112": {
       "name": "SC Freiburg",
-      "attack": 0.984,
-      "defense": 1.0581,
+      "attack": 0.9802,
+      "defense": 1.0548,
       "n": 34,
       "source": "season_data"
     },
     "65": {
       "name": "1. FC K\u00f6ln",
-      "attack": 0.9454,
-      "defense": 1.1695,
+      "attack": 0.9417,
+      "defense": 1.1659,
       "n": 34,
       "source": "season_data"
     },
     "95": {
       "name": "FC Augsburg",
-      "attack": 0.8682,
-      "defense": 1.1324,
+      "attack": 0.8649,
+      "defense": 1.1288,
       "n": 34,
       "source": "season_data"
     },
     "131": {
       "name": "VfL Wolfsburg",
-      "attack": 0.8682,
-      "defense": 1.2809,
-      "n": 34,
-      "source": "season_data"
-    },
-    "81": {
-      "name": "1. FSV Mainz 05",
-      "attack": 0.8296,
-      "defense": 0.9467,
+      "attack": 0.8649,
+      "defense": 1.2769,
       "n": 34,
       "source": "season_data"
     },
     "80": {
       "name": "1. FC Union Berlin",
-      "attack": 0.8103,
-      "defense": 1.0581,
+      "attack": 0.8456,
+      "defense": 1.0733,
+      "n": 34,
+      "source": "season_data"
+    },
+    "81": {
+      "name": "1. FSV Mainz 05",
+      "attack": 0.8456,
+      "defense": 0.9808,
       "n": 34,
       "source": "season_data"
     },
     "87": {
       "name": "Borussia M\u00f6nchengladbach",
-      "attack": 0.8103,
-      "defense": 0.9839,
+      "attack": 0.8072,
+      "defense": 0.9808,
       "n": 34,
       "source": "season_data"
     },
     "199": {
       "name": "1. FC Heidenheim 1846",
-      "attack": 0.791,
-      "defense": 1.3366,
+      "attack": 0.788,
+      "defense": 1.3324,
       "n": 34,
       "source": "season_data"
     },
     "100": {
       "name": "Hamburger SV",
-      "attack": 0.7717,
-      "defense": 1.0024,
+      "attack": 0.7688,
+      "defense": 0.9993,
       "n": 34,
       "source": "season_data"
     },
+    "9": {
+      "name": "FC Schalke 04",
+      "attack": 0.7368,
+      "defense": 1.2399,
+      "n": 0,
+      "source": "relegated_avg"
+    },
+    "198": {
+      "name": "SV 07 Elversberg",
+      "attack": 0.7368,
+      "defense": 1.2399,
+      "n": 0,
+      "source": "relegated_avg"
+    },
+    "31": {
+      "name": "SC Paderborn 07",
+      "attack": 0.7368,
+      "defense": 1.2399,
+      "n": 0,
+      "source": "relegated_avg"
+    },
     "134": {
       "name": "SV Werder Bremen",
-      "attack": 0.7139,
-      "defense": 1.1138,
+      "attack": 0.7111,
+      "defense": 1.1103,
       "n": 34,
       "source": "season_data"
     },
     "98": {
       "name": "FC St. Pauli",
-      "attack": 0.5595,
-      "defense": 1.1138,
+      "attack": 0.5574,
+      "defense": 1.1103,
       "n": 34,
       "source": "season_data"
     }

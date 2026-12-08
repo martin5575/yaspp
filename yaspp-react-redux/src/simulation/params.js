@@ -9,35 +9,81 @@ export function getLeagueAvg(playedMatches) {
 // Returns { teamParams: { id: { attack, defense } }, leagueAvg }
 // attack = goals scored per game / league avg  (>1 = strong attack)
 // defense = goals conceded per game / league avg  (>1 = weak defense)
-export function computeTeamParams(allMatches, teamIds, { alpha = 0.4, recentN = 10 } = {}) {
+//
+//   param = α · recent + (1 − α) · longTerm
+//   recent   = last `recentN` games of this season
+//   longTerm = season average, shrunk towards the preset (previous season /
+//              historical national-team data) with `priorWeight` pseudo games.
+//              Without a preset: the plain season average.
+// Teams without a game this season start from the preset (else 1.0 / 1.0).
+// `longTerm`: { [teamId]: { attack, defense } } resolved from the preset.
+export function computeTeamParams(
+  allMatches,
+  teamIds,
+  { alpha = 0.4, recentN = 10, longTerm = {}, priorWeight = 10, fallbackAvg } = {}
+) {
   const played = allMatches.filter(m => m.isFinished);
-  const avg = getLeagueAvg(played);
+  const avg = played.length ? getLeagueAvg(played) : (fallbackAvg ?? getLeagueAvg(played));
+  const a = Math.min(1, Math.max(0, Number(alpha)));
+
+  // teamIds are strings (getSeasonTeamIds), match team ids are numbers
+  const isHome = (m, id) => String(m.teamHomeId) === String(id);
+  const rates = (list, id) => {
+    let scored = 0, conceded = 0;
+    for (const m of list) {
+      scored   += isHome(m, id) ? (m.fullTimeHome || 0) : (m.fullTimeAway || 0);
+      conceded += isHome(m, id) ? (m.fullTimeAway || 0) : (m.fullTimeHome || 0);
+    }
+    return {
+      attack:  avg > 0 ? (scored  / list.length) / avg : 1.0,
+      defense: avg > 0 ? (conceded / list.length) / avg : 1.0,
+    };
+  };
 
   const params = {};
   for (const id of teamIds) {
+    const prior = longTerm[id] || null;
     const tm = played
-      .filter(m => m.teamHomeId === id || m.teamAwayId === id)
-      .sort((a, b) => new Date(b.matchDateTime) - new Date(a.matchDateTime));
+      .filter(m => isHome(m, id) || String(m.teamAwayId) === String(id))
+      .sort((x, y) => new Date(y.matchDateTime) - new Date(x.matchDateTime));
 
-    const recent = tm.slice(0, recentN);
-    if (!recent.length) {
-      params[id] = { attack: 1.0, defense: 1.0 };
+    if (!tm.length) {
+      params[id] = prior ? { attack: prior.attack, defense: prior.defense } : { attack: 1.0, defense: 1.0 };
       continue;
     }
 
-    let scored = 0, conceded = 0;
-    for (const m of recent) {
-      scored   += m.teamHomeId === id ? (m.fullTimeHome || 0) : (m.fullTimeAway || 0);
-      conceded += m.teamHomeId === id ? (m.fullTimeAway || 0) : (m.fullTimeHome || 0);
-    }
+    const season = rates(tm, id);
+    const recent = rates(tm.slice(0, recentN), id);
+    const n = tm.length;
+    const long = prior
+      ? {
+          attack:  (n * season.attack  + priorWeight * prior.attack)  / (n + priorWeight),
+          defense: (n * season.defense + priorWeight * prior.defense) / (n + priorWeight),
+        }
+      : season;
 
     params[id] = {
-      attack:  avg > 0 ? (scored  / recent.length) / avg : 1.0,
-      defense: avg > 0 ? (conceded / recent.length) / avg : 1.0,
+      attack:  a * recent.attack  + (1 - a) * long.attack,
+      defense: a * recent.defense + (1 - a) * long.defense,
     };
   }
 
   return { teamParams: params, leagueAvg: avg };
+}
+
+// Preset entry for a team: tournaments key teams by FIFA code (teamIdMap or
+// shortName alias), leagues by numeric team id; unknown league teams fall
+// back to the promoted-team template.
+export function presetEntryFor(preset, id, team) {
+  if (!preset?.teams) return null;
+  const code = preset.teamIdMap?.[String(id)]
+    || preset.codeMap?.[team?.shortName || '']
+    || team?.shortName
+    || String(id);
+  return preset.teams[code]
+    || preset.teams[String(id)]
+    || preset.promotedTeamTemplate
+    || null;
 }
 
 // Leagues that are knockout/group tournaments rather than home-and-away leagues

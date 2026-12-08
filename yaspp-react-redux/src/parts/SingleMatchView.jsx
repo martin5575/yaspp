@@ -2,7 +2,7 @@ import { useState } from 'react';
 import * as React from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Badge, Button, Offcanvas, OffcanvasBody, OffcanvasHeader } from 'reactstrap'
-import { calcStats } from '../stats/seasonInfo';
+import { calcStats, presetFitsSeason } from '../stats/seasonInfo';
 import { MatchDetails } from './MatchDetails';
 import { IconButton } from '../components/IconButton';
 import { ButtonGroup, ButtonToolbar } from 'reactstrap';
@@ -47,7 +47,10 @@ function SingleMatchView(props) {
   const previousMatchs = props.previousMatchs
   const dynParams = state.ui.dynParams
   const dynPreset = state.ui.dynPreset
-  const effectiveDynParams = { ...dynParams, preset: dynPreset }
+  const effectiveDynParams = {
+    ...dynParams,
+    preset: presetFitsSeason(dynPreset, selectedLeague, selectedYear) ? dynPreset : null,
+  }
   const stats = calcStats(seasonInfo, teamHomeId, teamAwayId, modelKey, previousMatchs, effectiveDynParams)
 
   const dispatchPercentage = () => store.dispatch(actionBuilder.showPercentage(!state.ui.showPercentage))
