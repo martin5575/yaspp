@@ -16,7 +16,6 @@ import {
 } from '../reducers/selectors/uiSelector'
 import { getCurrentMatchDay } from '../reducers/selectors/modelSelector'
 import { RefreshCurrentMatchDayButton } from '../parts/RefreshCurrentMatchDayButton'
-import { MatchDayOptionsButton } from '../parts/MatchDayOptionsButton'
 import { PercentageButton } from './PercentageButton'
 import * as actionBuilder from '../actions/ActionBuilder'
 import './TopbarButtons.css'
@@ -77,7 +76,6 @@ function MatchdayNavigator({ store, hideActions }) {
   <div className='btn-group' role='group' aria-label='Matchday actions' style={{ visibility: hideActions ? 'hidden' : 'visible' }}>
   <RefreshCurrentMatchDayButton className='tb-btn btn btn-sm' title='Refresh matches' />
   <PercentageButton className='tb-btn btn btn-sm' title='Toggle percentage' state={state} onClick={onTogglePercentage} />
-  <MatchDayOptionsButton className='tb-btn btn btn-sm' title='Switch model' selectedModelId={state.ui.selectedModelId} />
       </div>
     </div>
   )

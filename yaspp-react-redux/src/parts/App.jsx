@@ -18,10 +18,10 @@ import {
   getSelectedMatchDay,
 } from '../reducers/selectors/uiSelector'
 import { getAllTeams, getAllMatchs } from '../reducers/selectors/modelSelector'
-import { isTournamentLeague, getTournamentConfig } from '../model'
+import { isTournamentLeague, getTournamentConfig, getKey } from '../model'
 import { RefreshCurrentMatchDayButton } from './RefreshCurrentMatchDayButton'
-import { MatchDayOptionsButton } from './MatchDayOptionsButton'
 import  SingleMatchView  from './SingleMatchView'
+import MatchdayCockpit from './MatchdayCockpit'
 
 import LoadingPage from './LoadingPage'
 import Storage from './Storage'
@@ -57,12 +57,14 @@ function App({ store }) {
   const probabilityDetailsMatchId = state.ui.probabilityDetailsMatchId
   const dynParams = state.ui.dynParams
   const dynPreset = state.ui.dynPreset
+  const pointsScheme = state.ui.pointsScheme
+  const allMatchs = getAllMatchs(state)
 
   const selectedLeague = getSelectedLeague(state)
   const selectedYear = getSelectedYear(state)
   const tournamentCfg = isTournamentLeague(selectedLeague) ? getTournamentConfig(selectedLeague) : null
   const seasonMatchs = tournamentCfg
-    ? (getAllMatchs(state) || []).filter((m) => m.league === selectedLeague && m.year === selectedYear)
+    ? (allMatchs || []).filter((m) => m.league === selectedLeague && m.year === selectedYear)
     : []
 
   const onAgentInfo = () => store.dispatch(actionBuilder.switchMenu('agents'))
@@ -109,6 +111,24 @@ function App({ store }) {
       <div className="container-fluid">
         <div className="row">
           <div className={`col-md-8 no-pad-right${mobileView === 'table' ? ' d-none d-md-block' : ''}`}>
+            {relevantMatchs.length > 0 && (
+              <MatchdayCockpit
+                matchs={relevantMatchs}
+                allMatchs={allMatchs}
+                teams={teams}
+                seasonInfo={seasonInfo}
+                previousMatchs={previousMatchs}
+                league={selectedLeague}
+                year={selectedYear}
+                matchDay={getSelectedMatchDay(state)}
+                modelKey={getKey(selectedModelId)}
+                scheme={pointsScheme}
+                dynParams={dynParams}
+                dynPreset={dynPreset}
+                onSelectModel={(key) => store.dispatch(actionBuilder.selectModel(key))}
+                onSetScheme={(scheme) => store.dispatch(actionBuilder.setPointsScheme(scheme))}
+              />
+            )}
             <Matchs
               matchs={relevantMatchs}
               teams={teams}
@@ -119,6 +139,7 @@ function App({ store }) {
               probabilityDetailsMatchId={probabilityDetailsMatchId}
               dynParams={dynParams}
               dynPreset={dynPreset}
+              scheme={pointsScheme}
               onAgentInfo={onAgentInfo}
               toggleProbabilityDetails={(matchId) => {
                 store.dispatch(

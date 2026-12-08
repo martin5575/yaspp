@@ -40,7 +40,7 @@ export function MatchDetails(props) {
       />
       <div className='md-two-col'>
         <MatchDetailsTop3 stats={stats} />
-        <MatchDetailsKicktippTop3 stats={stats} />
+        <MatchDetailsKicktippTop3 stats={stats} scheme={props.scheme} />
       </div>
     </div>
   )

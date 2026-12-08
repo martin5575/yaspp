@@ -1,11 +1,22 @@
 import * as actions from '../actions/actions'
-import { getParams } from '../model'
+import { getParams, getId, DEFAULT_MODEL, DEFAULT_SCHEME, isValidScheme, isFixedModel } from '../model'
 
 const loadDynParams = () => {
   try {
     const saved = localStorage.getItem('yaspp_dyn_params')
     return saved ? JSON.parse(saved) : null
   } catch { return null }
+}
+
+// model and points scheme for tips, saved by selectModel / setPointsScheme
+const loadTippSettings = () => {
+  let saved = {}
+  try { saved = JSON.parse(localStorage.getItem('yaspp_tipp_settings') || '{}') || {} } catch {}
+  const modelKey = saved.modelKey && !isFixedModel(saved.modelKey) ? saved.modelKey : DEFAULT_MODEL
+  return {
+    selectedModelId: getId(modelKey),
+    pointsScheme: isValidScheme(saved.scheme) ? saved.scheme : DEFAULT_SCHEME,
+  }
 }
 
 /******************* State ******************/
@@ -28,7 +39,7 @@ const initialState = {
   error: null,
 
   showPercentage: false,
-  selectedModelId: 0,
+  ...loadTippSettings(),
   dynParams: loadDynParams() || getParams('dyn'),
   dynPreset: null,
 }
@@ -190,7 +201,13 @@ export const uiReducer = (state = initialState, action) => {
           showPercentage: action.payload
         }
       }
-    case actions.SwitchModel:
+    case actions.SetPointsScheme:
+      {
+        return { ...state,
+          pointsScheme: action.payload
+        }
+      }
+    case actions.SelectModel:
       {
         return { ...state,
           selectedModelId: action.payload

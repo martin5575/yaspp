@@ -464,10 +464,24 @@ const showPercentage = (flag) => ({
   payload: flag
 })
 
-const switchModel = (selectedModelId) => ({
-  type: actions.SwitchModel,
-  payload: statsType.getNextId(selectedModelId)
-})
+// Tipp settings (model and points scheme) survive a reload
+const TIPP_SETTINGS_KEY = 'yaspp_tipp_settings'
+const saveTippSettings = (patch) => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(TIPP_SETTINGS_KEY) || '{}')
+    localStorage.setItem(TIPP_SETTINGS_KEY, JSON.stringify({ ...saved, ...patch }))
+  } catch {}
+}
+
+const selectModel = (modelKey) => {
+  saveTippSettings({ modelKey })
+  return { type: actions.SelectModel, payload: statsType.getId(modelKey) }
+}
+
+const setPointsScheme = (scheme) => {
+  saveTippSettings({ scheme })
+  return { type: actions.SetPointsScheme, payload: scheme }
+}
 
 const toggleProbabilityDetails = (matchId) => ({
   type: actions.ToggleProbabilityDetails,
@@ -502,7 +516,8 @@ export {
   selectYear,
   refreshMatchs,
   showPercentage,
-  switchModel,
+  selectModel,
+  setPointsScheme,
   toggleProbabilityDetails,
   setDynParams,
   setDynPreset,

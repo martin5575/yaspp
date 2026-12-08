@@ -5,7 +5,7 @@ import { hasResult } from './types.ts'
 import { aggregateSeasonInfo } from './seasonStats.ts'
 import { calcStats, type PredictParams } from './predict.ts'
 import { calcWinLossTieProbs } from './probs.ts'
-import { getRecommendedTipp, getPointsForTipp } from './tipp.ts'
+import { getRecommendedTipp, getPointsForTipp, DEFAULT_SCHEME, type PointsScheme } from './tipp.ts'
 
 export const BASE_RATE = 'base'
 export const CALIBRATION_BINS = 10
@@ -82,7 +82,8 @@ const finish = (acc: Acc): QualityResult => ({
 export function computeModelQuality(
   matchs: Match[],
   agents: string[],
-  paramsFor: (agent: string) => PredictParams | null | undefined = () => ({})
+  paramsFor: (agent: string) => PredictParams | null | undefined = () => ({}),
+  scheme: PointsScheme = DEFAULT_SCHEME
 ): Record<string, QualityResult> {
   const played = (matchs || []).filter(hasResult)
   const days = [...new Set(played.map((m) => m.matchDayId))].sort((a, b) => a - b)
@@ -104,8 +105,8 @@ export function computeModelQuality(
       for (const agent of agents) {
         const stats = calcStats(seasonInfo, m.teamHomeId, m.teamAwayId, agent, prev, paramsFor(agent))
         if (stats.home == null || stats.away == null) continue
-        const tipp = getRecommendedTipp(stats)
-        const pts = tipp ? getPointsForTipp(hg, ag, tipp.fullTimeHome, tipp.fullTimeAway) : null
+        const tipp = getRecommendedTipp(stats, scheme)
+        const pts = tipp ? getPointsForTipp(hg, ag, tipp.fullTimeHome, tipp.fullTimeAway, scheme) : null
         addPrediction(acc[agent], calcWinLossTieProbs(stats.home, stats.away), outcome, pts)
       }
     }

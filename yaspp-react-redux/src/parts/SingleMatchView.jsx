@@ -78,7 +78,7 @@ function SingleMatchView(props) {
         </div>
         <div className="text-center"><small>{moment(match?.matchDateTime).format('LLLL')}</small></div>        
         <MatchDetails className="p-1 mt-2" match={match} teams={teams} seasonInfo={seasonInfo} 
-          selectedModelId={selectedModelId} stats={stats} previousMatchs={previousMatchs}/>
+          selectedModelId={selectedModelId} stats={stats} previousMatchs={previousMatchs} scheme={state.ui.pointsScheme}/>
       </OffcanvasBody>
     </Offcanvas>
   </div>

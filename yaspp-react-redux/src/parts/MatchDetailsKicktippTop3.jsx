@@ -1,13 +1,13 @@
 import React from 'react'
 import './MatchDetailsKicktippTop3.css'
-import { getTopTippResults } from '../model'
+import { getTopTippResults, DEFAULT_SCHEME } from '../model'
 
 export function MatchDetailsKicktippTop3(props) {
-  const { stats, className = '' } = props
+  const { stats, className = '', scheme = DEFAULT_SCHEME } = props
   const hg = stats.home
   const ag = stats.away
   const numberOfGoals = [0, 1, 2, 3, 4, 5, 6]
-  const topTippResults = getTopTippResults(hg, ag, numberOfGoals, 3)
+  const topTippResults = getTopTippResults(hg, ag, numberOfGoals, 3, scheme)
   const maxExp = Math.max(...topTippResults.map(r => r.expectedPoints || 0), 1)
 
   return (

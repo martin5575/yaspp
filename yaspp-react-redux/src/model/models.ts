@@ -115,7 +115,10 @@ export const getParams = (key: string) => {
 
 export const getDefinitions = () => definitions
 
-export const getNextId = (currentId: number) => ++currentId % definitions.length
+// Standard model of all views (Zielbild V2, 4.2)
+export const DEFAULT_MODEL = Dynamic
+
+export const getId = (key: string): number => Math.max(0, definitions.findIndex((x) => x.key === key))
 
 export const getKey = (currentId: number) => definitions[currentId].key
 export const isFixedModel = (key: string): boolean => !!find(key)?.isFixed

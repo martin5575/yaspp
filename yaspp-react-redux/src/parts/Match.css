@@ -22,6 +22,9 @@
 .tip-p3{background:#66bb6a;color:#fff}
 .tip-p2{background:#c8e6c9}
 .tip-p0{color:#adb5bd;font-weight:400;text-decoration:line-through}
+/* close call: the second-best tip is within CLOSE_TIPP_MARGIN expected points */
+.tip-alt{display:block;font-size:10px;line-height:1;color:#6c757d}
+.tip-alt::before{content:'≈ '}
 .mg-toggle{text-align:right}
 
 /* header row */

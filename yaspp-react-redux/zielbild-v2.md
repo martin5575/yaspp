@@ -55,7 +55,7 @@ Was V1 bremst:
 Eine Ansicht pro Spieltag, die man vor dem Tippen öffnet:
 
 - Alle Spiele mit **empfohlenem Tipp**, erwarteten Punkten und 1/X/2-Wahrscheinlichkeiten in einer kompakten Liste.
-- **Knappe Tipps markieren:** Wenn der zweitbeste Tipp weniger als z. B. 0,05 erwartete Punkte schlechter ist, zeigt die Zeile beide Varianten.
+- **Knappe Tipps markieren:** Wenn der zweitbeste Tipp höchstens 0,01 erwartete Punkte schlechter ist, zeigt die Zeile beide Varianten. (Im Backtest trifft das etwa jeden fünften Tipp; die ursprünglich angedachten 0,05 hätten 85 % markiert.)
 - **Kopieren für Kicktipp:** Tipps als Text (`2:1`, `1:1`, …) in Spielreihenfolge in die Zwischenablage.
 - **Nach dem Spieltag:** erzielte Punkte des Modells vs. Durchschnitt aller Modelle, Summe der Saison.
 - **Punkteschema einstellbar** (heute fest 4/3/2). Andere Tipprunden zählen anders, und der beste Tipp hängt davon ab.

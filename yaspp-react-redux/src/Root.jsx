@@ -24,6 +24,8 @@ library.add(icons.faColumns)
 library.add(icons.faTable)
 library.add(icons.faRobot)
 library.add(icons.faChartBar)
+library.add(icons.faCopy)
+library.add(icons.faCheck)
 
 function Root({ store }) {
   return (

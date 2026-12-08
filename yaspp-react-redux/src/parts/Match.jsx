@@ -1,12 +1,20 @@
 import React from 'react'
 import moment from 'moment'
 import './Match.css'
-import { calcStats, presetFitsSeason, calcWinLossTieProbs, getKey, getRecommendedTipp, getEarnedPoints } from '../model'
+import { calcStats, presetFitsSeason, calcWinLossTieProbs, getKey, getTippAdvice, getEarnedPoints } from '../model'
 import { formatStats, formatProbs, formatRate, formatPercentage, getProbDescription } from '../utils/format'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Button, Collapse } from 'reactstrap'
 import { MatchDetails } from './MatchDetails'
 
+
+// colour class of the earned points: exact / difference / tendency / none
+const tippClass = (earned, scheme) => {
+  if (!scheme || earned === 0) return earned
+  if (earned >= scheme.exact) return 4
+  if (earned >= scheme.diff && scheme.diff > scheme.tendency) return 3
+  return earned > 0 ? 2 : 0
+}
 
 const formatProbOrRate = (showPercentage, value) =>
   showPercentage ? formatPercentage(value) : formatRate(value)
@@ -44,13 +52,17 @@ function Match(props) {
   const probs = calcWinLossTieProbs(stats.home, stats.away)
   const formatedProbs = formatProbs(probs)
   const showPercentage = props.showPercentage
-  const tipp = getRecommendedTipp(stats)
-  const earned = getEarnedPoints(match, tipp)
+  const scheme = props.scheme
+  const advice = getTippAdvice(stats, scheme)
+  const tipp = advice?.tipp
+  const alternative = advice?.alternative
+  const earned = getEarnedPoints(match, tipp, scheme)
   const tippTitle = !tipp
     ? 'keine Prognose'
     : [
         `Tipp ${tipp.result}`,
         tipp.expectedPoints != null && `erwartet ${tipp.expectedPoints.toFixed(2)} Punkte`,
+        alternative && `knapp: ${alternative.result} erwartet ${alternative.expectedPoints.toFixed(2)} Punkte`,
         earned != null && `${earned} ${earned === 1 ? 'Punkt' : 'Punkte'} erhalten`,
       ].filter(Boolean).join(' · ')
   const penalties = match.penaltyHome != null
@@ -88,7 +100,10 @@ function Match(props) {
         <div className="mg-prob">{formatProbOrRate(showPercentage, probs.loss)}</div>
         <div className="mg-tip" title={tippTitle}>
           {tipp ? (
-            <span className={`tip-pill${earned != null ? ` tip-p${earned}` : ''}`}>{tipp.result}</span>
+            <>
+              <span className={`tip-pill${earned != null ? ` tip-p${tippClass(earned, scheme)}` : ''}`}>{tipp.result}</span>
+              {alternative && <span className="tip-alt" aria-label={`knapp vor ${alternative.result}`}>{alternative.result}</span>}
+            </>
           ) : '-'}
         </div>
         <div className="mg-toggle">
@@ -106,7 +121,7 @@ function Match(props) {
       <div>
         <Collapse isOpen={isProbabilityDetailsShown}>
           <MatchDetails className="p-1" match={match} teams={teams} seasonInfo={seasonInfo} 
-            selectedModelId={selectedModelId} stats={stats} previousMatchs={previousMatchs} />
+            selectedModelId={selectedModelId} stats={stats} previousMatchs={previousMatchs} scheme={scheme} />
         </Collapse>
       </div>
   </>

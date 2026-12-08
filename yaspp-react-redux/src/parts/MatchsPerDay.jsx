@@ -54,6 +54,7 @@ function MatchsPerDay(props) {
           toggleProbabilityDetails={props.toggleProbabilityDetails}
           dynParams={props.dynParams}
           dynPreset={props.dynPreset}
+          scheme={props.scheme}
         />
       ))}
     </>

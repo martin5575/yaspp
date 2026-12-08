@@ -186,3 +186,11 @@ The WM26 OpenLigaDB data contains all 8 rounds (3 group + R32 + R16 + QF + SF + 
 - **Fehler behoben**: In der Liga-Simulation wurden ab dem zweiten Pfad die Punkte den falschen Teams zugeordnet (Puffer wurde in-place sortiert und per Index befüllt). Platzierungs-Wahrscheinlichkeiten aus V1 waren dadurch verwaschen. Gleichstand nach Punkten wird jetzt zufällig aufgelöst.
 - **Turnierformate als Konfiguration**: `TOURNAMENTS` / `FORMATS` in `model/tournament.ts` (WM 48 Teams, WM 32 Teams, EM 24 Teams); K.-o.-Runden werden aus der Teilnehmerzahl abgeleitet, die Simulator-Tabellen daraus erzeugt. Gastgeber-Namen stehen in der Konfiguration.
 - **Backtest in CI**: `scripts/backtest.ts` (Daten: `research/data/matches-bl.json`, Presets wie `calibrate.py` aus der Vorsaison) reproduziert Abschnitt 7 exakt (dyn 1,0442 / 1,261). `.github/workflows/ci.yml` prüft Typen, Tests, Backtest (Toleranz 0,0005 Log-Loss / 0,002 Punkte) und Build.
+
+## 12. V2.1 Spieltag-Cockpit ✅
+
+- **Cockpit-Leiste** über der Spieleliste (`parts/MatchdayCockpit.jsx`): „Tipps kopieren“ legt alle Tipps des Spieltags in Anstoßreihenfolge als Text in die Zwischenablage (`Heim – Gast  2:1`, eine Zeile pro Spiel). Tippen = App öffnen, ein Klick.
+- **Punkte nach dem Spieltag**: Punkte des gewählten Modells am Spieltag und in der Saison bis dahin, jeweils mit dem Durchschnitt aller Modelle (Platz unter den Modellen im Tooltip). Walk-forward wie in der Spieleliste (`model/matchday.ts`, `computeAgentPoints`); die Agenten-Ansicht nutzt dieselbe Funktion.
+- **Knappe Tipps**: Liegt der zweitbeste Tipp höchstens 0,01 erwartete Punkte zurück, steht er klein unter dem Tipp (≈ 2:1), das Cockpit zählt sie. Die Schwelle kommt aus dem Backtest: Der Abstand ist im Median 0,024; mit 0,01 ist etwa jeder fünfte Tipp knapp, 0,05 hätte 85 % markiert.
+- **Punkteschema einstellbar** (Ergebnis / Tordifferenz / Tendenz): Vorgaben 4/3/2, 3/2/1, 3/1, 5/3/2 oder eigene Werte. Gilt für Tipp-Empfehlung, Färbung, Top-3, Cockpit, Agenten und Modellgüte. Der Backtest in CI bleibt bei 4/3/2.
+- **dyn ist Standardmodell**: Der Knopf zum Durchschalten der Modelle ist weg; Modell und Schema stellt man im Cockpit ein (nur zielbasierte Modelle, feste Modelle bleiben Vergleich unter Agenten). Beides wird in `localStorage` (`yaspp_tipp_settings`) gespeichert.
