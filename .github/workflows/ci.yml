@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: yaspp-react-redux
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: yaspp-react-redux/package-lock.json
+
+      - run: npm ci
+      - name: Typecheck (model core)
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Backtest (dyn must not get worse)
+        run: npm run backtest
+      - name: Build
+        run: npm run build

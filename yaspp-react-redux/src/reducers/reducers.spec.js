@@ -7,7 +7,7 @@ import * as actions from '../actions/actions'
 import { loadSeason, refreshMatchs } from '../actions/ActionBuilder'
 import * as service from '../services'
 
-jest.mock('../services')
+vi.mock('../services')
 
 const md = (id, league = 'bl1', year = 2026) => ({ id, name: `${id}. Spieltag`, key: id, league, year })
 
@@ -115,7 +115,7 @@ function makeStore(model = {}) {
 
 describe('loadSeason', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     service.getTeams.mockResolvedValue([olTeam(1), olTeam(2)])
     service.getMatchDays.mockResolvedValue([olGroup(1), olGroup(2), olGroup(3)])
     service.getAllMatchs.mockResolvedValue([olMatch(10, 1), olMatch(20, 2), olMatch(30, 3)])
@@ -143,7 +143,7 @@ describe('loadSeason', () => {
 
   it('surfaces network errors instead of leaving the app loading', async () => {
     service.getAllMatchs.mockRejectedValue(new Error('offline'))
-    jest.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(console, 'error').mockImplementation(() => {})
     const store = makeStore()
     await store.dispatch(loadSeason('bl1', 2026))
     expect(store.getState().ui.isLoadingMatchs).toBe(false)
@@ -168,7 +168,7 @@ describe('refreshMatchs', () => {
   })
 
   it('re-fetches the matchday when the server has newer data', async () => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     const store = makeStore({
       matchDays: [md(1)],
       matchs: [{ id: 10, league: 'bl1', year: 2026, matchDayId: 1, lastUpdate: '2026-12-01T00:00:00' }],

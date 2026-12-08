@@ -2,18 +2,15 @@ import { useState, useEffect, useMemo } from 'react';
 import * as React from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Badge, Button, Label, Offcanvas, OffcanvasBody, OffcanvasHeader } from 'reactstrap'
-import { calcStats, aggregateSeasonInfo, presetFitsSeason } from '../../stats/seasonInfo';
+import { calcStats, aggregateSeasonInfo, presetFitsSeason, getKeys, getShort, getTopTippResult, getPointsForTipp, computeModelQuality } from '../../model'
 import { IconButton } from '../../components/IconButton';
 import { ButtonGroup, ButtonToolbar } from 'reactstrap';
 import _, { groupBy, sortBy } from 'lodash';
-import { getKeys, getShort } from '../../stats/statsType'
 import BarChartRace from './BarChartRace';
 import MultiSeasonView from './MultiSeasonView';
-import { getTopTippResult, getPointsForTipp } from '../../kicktipp';
 import TotalPointsView from './TotalPointsView';
 import ChartDetailsView from './ChartDetailsView';
 import QualityView from './QualityView';
-import { computeModelQuality } from '../../stats/modelQuality';
 import Legend from './Legend';
 import { getSelectedYears } from '../../utils/filter';
 import ListNavigator from '../../components/ListNavigator';

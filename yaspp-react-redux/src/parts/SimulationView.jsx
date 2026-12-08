@@ -7,20 +7,30 @@ import {
 import { getAllMatchs, getAllTeams } from '../reducers/selectors/modelSelector';
 import { getSelectedLeague, getSelectedYear } from '../reducers/selectors/uiSelector';
 import {
-  computeTeamParams, presetEntryFor, getRemainingMatches, getCurrentPoints,
-  getSeasonTeamIds, isTournamentLeague, detectHostNations, getLeagueAvg,
-} from '../simulation/params';
-import { deriveGroups, getTournamentConfig, orderGroupsByKickoff } from '../simulation/tournament';
+  simulationStrengths, getPresetEntry, getRemainingMatches, getCurrentPoints, getSeasonTeamIds,
+  isTournamentLeague, detectHostNations, deriveGroups, getTournamentConfig, orderGroupsByKickoff,
+  DEFAULT_ALPHA, DEFAULT_RECENT_N, DEFAULT_HOME_ADVANTAGE, DEFAULT_HOST_ADVANTAGE,
+} from '../model'
 import { computeKnockoutRounds } from '../stats/tournamentTable';
 import './SimulationView.css';
 
+// Same defaults as the prediction model (dyn); null = take the model's value
 const DEFAULT_GLOBAL = {
-  homeAdvantage: 1.15,
-  hostAdvantage: 1.08,
-  alpha: 0.4,
-  recentN: 10,
+  homeAdvantage: null,
+  hostAdvantage: null,
+  alpha: DEFAULT_ALPHA,
+  recentN: DEFAULT_RECENT_N,
   gamma: 0.08,
   leagueAvgOverride: null,  // null = use computed; number = use this value
+};
+
+const ROUND_LABELS = {
+  R64: ['1/32', 'Runde der letzten 64 erreicht'],
+  R32: ['1/16', 'Sechzehntelfinale erreicht'],
+  R16: ['AF', 'Achtelfinale erreicht'],
+  QF: ['VF', 'Viertelfinale erreicht'],
+  SF: ['HF', 'Halbfinale erreicht'],
+  Final: ['Fin', 'Finale erreicht'],
 };
 
 
@@ -52,6 +62,7 @@ export default function SimulationView({ store, triggerClass }) {
   const [groupsOpen, setGroupsOpen]     = useState(true);
   const [computedParams, setComputedParams] = useState({});
   const [leagueAvg, setLeagueAvg]           = useState(1.3);
+  const [venue, setVenue]                   = useState(null);   // model venue (home advantage, hosts)
   const [presetsData, setPresetsData]       = useState(null); // { data, league, year }
   const workerRef = useRef(null);
 
@@ -98,20 +109,13 @@ export default function SimulationView({ store, triggerClass }) {
     const league = getSelectedLeague(st);
     const year = getSelectedYear(st);
     const preset = presetsData?.league === league && presetsData?.year === year ? presetsData.data : null;
-    const allTeams = getAllTeams(st) || {};
-    const longTerm = {};
-    if (preset) {
-      for (const id of teamIds) {
-        const e = presetEntryFor(preset, id, allTeams[id]);
-        if (e) longTerm[id] = { attack: e.attack, defense: e.defense };
-      }
-    }
-    const { teamParams, leagueAvg: avg } = computeTeamParams(
-      season, teamIds,
-      { alpha: globalParams.alpha, recentN: globalParams.recentN, longTerm, fallbackAvg: preset?.leagueAvg }
-    );
+    // Same strengths as the dyn prediction model (src/model/strength.ts)
+    const { teamParams, leagueAvg: avg, venue: v } = simulationStrengths(season, teamIds, {
+      preset, alpha: globalParams.alpha, recentN: globalParams.recentN, teams: getAllTeams(st) || {},
+    });
     setComputedParams(teamParams);
     setLeagueAvg(avg);
+    setVenue(v);
     setOverrides({});
   }, [visible, store, getSeasonMatches, globalParams.alpha, globalParams.recentN, presetsData]);
 
@@ -150,7 +154,7 @@ export default function SimulationView({ store, triggerClass }) {
     if (!pd) return;
     const newOverrides = {};
     for (const id of teamIds) {
-      const preset = presetEntryFor(pd, id, teams[id]);
+      const preset = getPresetEntry(pd, id, teams[id]);
       if (preset) newOverrides[id] = { attack: preset.attack, defense: preset.defense };
     }
     setOverrides(newOverrides);
@@ -169,9 +173,16 @@ export default function SimulationView({ store, triggerClass }) {
     const teamIds         = getSeasonTeamIds(season);
     const effectiveParams = getEffectiveParams(teamIds);
     const tournamentCfg   = getTournamentConfig(selectedLeague);
+    const settings = {
+      teamParams: effectiveParams,
+      leagueAvg: effectiveLeagueAvg,
+      venue: effectiveVenue,
+      gamma: globalParams.gamma,
+      nPaths,
+    };
 
     workerRef.current?.terminate();
-    const worker = new Worker(new URL('../simulation/simulationWorker.js', import.meta.url));
+    const worker = new Worker(new URL('../simulation/simulationWorker.js', import.meta.url), { type: 'module' });
     workerRef.current = worker;
     setSimState('running'); setProgress(0); setResults(null);
 
@@ -179,7 +190,7 @@ export default function SimulationView({ store, triggerClass }) {
       if (e.data.type === 'progress') {
         setProgress(Math.round(e.data.completed / e.data.total * 100));
       } else if (e.data.type === 'result') {
-        setResults({ data: e.data.results, isTournament: !!e.data.isTournament, nPaths: e.data.nPaths });
+        setResults({ data: e.data.results, isTournament: !!e.data.isTournament, nPaths: e.data.nPaths, cfg: tournamentCfg });
         setSimState('done'); setProgress(100); setInputsOpen(false);
         worker.terminate(); workerRef.current = null;
       }
@@ -221,20 +232,7 @@ export default function SimulationView({ store, triggerClass }) {
         })));
       }
 
-      worker.postMessage({
-        isTournament: true,
-        groupsWithMatches,
-        knockout,
-        nPaths,
-        teamParams: effectiveParams,
-        globalParams: {
-          hostAdvantage: globalParams.hostAdvantage,
-          hostNationIds,
-          leagueAvg: effectiveLeagueAvg,
-          gamma: globalParams.gamma,
-          nBestThirds: tournamentCfg.nBestThirds,
-        },
-      });
+      worker.postMessage({ ...settings, isTournament: true, groupsWithMatches, knockout, cfg: tournamentCfg });
     } else {
       // ── League mode ─────────────────────────────────────────────────────
       const remaining     = getRemainingMatches(season);
@@ -242,21 +240,7 @@ export default function SimulationView({ store, triggerClass }) {
       if (remaining.length === 0) {
         setSimState('done'); setResults(null); worker.terminate(); return;
       }
-      worker.postMessage({
-        isTournament: false,
-        remainingMatches: remaining,
-        currentPoints,
-        teamParams: effectiveParams,
-        globalParams: {
-          homeAdvantage: globalParams.homeAdvantage,
-          hostAdvantage: globalParams.hostAdvantage,
-          hostNationIds,
-          isTournament: false,
-          leagueAvg: effectiveLeagueAvg,
-          gamma: globalParams.gamma,
-        },
-        nPaths,
-      });
+      worker.postMessage({ ...settings, isTournament: false, remainingMatches: remaining, currentPoints });
     }
   }
 
@@ -268,7 +252,14 @@ export default function SimulationView({ store, triggerClass }) {
   const seasonMatches  = getSeasonMatches();
   const teamIds        = getSeasonTeamIds(seasonMatches);
   const isTournament   = isTournamentLeague(selectedLeague);
-  const hostNationIds  = isTournament ? detectHostNations(teams, teamIds, selectedLeague) : [];
+  // Hosts: from the preset (FIFA codes) or recognised by team name
+  const hostNationIds  = isTournament
+    ? [...new Set([...(venue?.hostIds || []), ...detectHostNations(teams, teamIds, selectedLeague)])]
+    : [];
+  const homeAdvantage  = globalParams.homeAdvantage ?? venue?.homeAdvantage ?? DEFAULT_HOME_ADVANTAGE;
+  const hostAdvantage  = globalParams.hostAdvantage ?? venue?.hostAdvantage ?? DEFAULT_HOST_ADVANTAGE;
+  const effectiveVenue = { isTournament, homeAdvantage, hostAdvantage, hostIds: hostNationIds };
+  const koRounds       = results?.cfg?.knockoutRounds || [];
 
   function teamName(id) {
     const t = teams[id];
@@ -290,8 +281,8 @@ export default function SimulationView({ store, triggerClass }) {
           const ra = results.data[a]?.rounds || {};
           const rb = results.data[b]?.rounds || {};
           // weight by round depth
-          const score = r => (r.Champion||0)*6 + (r.Final||0)*5 + (r.SF||0)*4 +
-                             (r.QF||0)*3 + (r.R16||0)*2 + (r.R32||0);
+          const score = r => koRounds.reduce((s, k, i) => s + (r[k]||0) * (i + 1), 0) +
+                             (r.Champion||0) * (koRounds.length + 1);
           return score(rb) - score(ra);
         })
       : [...teamIds].sort((a, b) =>
@@ -350,10 +341,11 @@ export default function SimulationView({ store, triggerClass }) {
                   </div>
                 </div>
                 <p className="sim-info-note">
-                  Berechnung: gleitender Durchschnitt der letzten N Spiele, normiert so dass der
-                  geometrische Mittelwert aller Teams = 1,0 ist.
-                  &nbsp;<b>Preset</b>: kalibrierte Werte aus der Vorsaison (vollständig berechnete
-                  Saisonstatistik ± FIFA-Ranking für Turniere).
+                  Berechnung wie im Prognosemodell <b>dyn</b>: Saisonschnitt plus Preset
+                  (10 Pseudo-Spiele), gemischt mit der Form der letzten N Spiele (α).
+                  Für ein einzelnes Spiel ergibt das dieselben erwarteten Tore wie in der Spielansicht.
+                  &nbsp;<b>Preset-Knopf</b>: setzt die Teamwerte direkt auf die kalibrierten Werte der
+                  Vorsaison (bzw. der historischen Länderspieldaten bei Turnieren).
                 </p>
               </div>
 
@@ -377,7 +369,7 @@ export default function SimulationView({ store, triggerClass }) {
                   </div>
                   <div className="sim-info-row">
                     <span className="sim-info-label">Liga-Ø</span>
-                    <span>Durchschnittliche Tore pro Team pro Spiel. Kalibrierter Preset-Wert aus der Vorsaison.</span>
+                    <span>Durchschnittliche Tore pro Team pro Spiel in der laufenden Saison (ohne Spiele: Preset-Wert).</span>
                   </div>
                   <div className="sim-info-row">
                     <span className="sim-info-label">Gewichtung α</span>
@@ -407,8 +399,8 @@ export default function SimulationView({ store, triggerClass }) {
                 <div className="sim-info-title">Simulationsmodell</div>
                 <p>
                   Für jedes Spiel werden die erwarteten Tore (λ) mit obiger Formel berechnet.
-                  Die tatsächlichen Tore werden dann per <b>Poisson-Zufallsvariable</b> gezogen:
-                  eine Verteilung, die kleine ganzzahlige Ereignisse (Tore) gut beschreibt.
+                  Das Ergebnis wird aus derselben Verteilung gezogen wie in der Spielansicht:
+                  <b>Poisson</b> mit der <b>Dixon-Coles</b>-Korrektur für 0:0, 1:0, 0:1 und 1:1.
                 </p>
                 <p>
                   Pro <b>Simulationspfad</b> wird die gesamte verbleibende Saison einmal durchgespielt.
@@ -433,18 +425,18 @@ export default function SimulationView({ store, triggerClass }) {
                   <li>
                     <b>Gruppenphase</b>: Alle verbleibenden Gruppenspiele werden simuliert.
                     Abschlusstabellen pro Gruppe (Punkte → Tordifferenz → Tore → Zufalls-Tiebreak).
-                    Je Gruppe: 1. und 2. qualifiziert. Die 8 besten Drittplatzierten auch (WM26).
+                    Je Gruppe: 1. und 2. qualifiziert, je nach Turnier auch die besten Dritten (WM26: 8).
                   </li>
                   <li>
-                    <b>Bracket-Setzung</b>: Die 32 qualifizierten Teams werden nach Leistung gereiht
-                    (Gruppensieger Rang 1–12, Zweite 13–24, beste Dritte 25–32) und in ein
+                    <b>Bracket-Setzung</b>: Die qualifizierten Teams werden nach Leistung gereiht
+                    (erst die Gruppensieger, dann die Zweiten, dann die besten Dritten) und in ein
                     Standard-K.o.-Bracket gesetzt. Rang 1 und 2 können erst im Finale aufeinandertreffen.
                     Sobald die echten K.o.-Paarungen feststehen, werden sie samt bereits gespielter
                     Ergebnisse übernommen; nur offene Spiele werden simuliert.
                   </li>
                   <li>
-                    <b>K.o.-Runden</b> (R32 → R16 → QF → HF → Finale):
-                    Alle Spiele auf neutralem Boden. Unentschieden → Verlängerung (30 min, ⅓ Rate).
+                    <b>K.o.-Runden</b> bis zum Finale:
+                    neutraler Boden, außer für Gastgeber. Unentschieden → Verlängerung (30 min, ⅓ Rate).
                     Noch unentschieden → 50/50 Elfmeterschießen.
                   </li>
                 </ol>
@@ -478,7 +470,7 @@ export default function SimulationView({ store, triggerClass }) {
                     <Label>Gastgebervorteil</Label>
                     <div className="sim-input-hint">
                       <Input type="number" bsSize="sm" min="1" max="2" step="0.02"
-                        value={globalParams.hostAdvantage}
+                        value={fmt(hostAdvantage)}
                         onChange={e => setGlobal('hostAdvantage', e.target.value)} />
                       <span>gilt nur für Gastgeber-Nationen</span>
                     </div>
@@ -499,9 +491,9 @@ export default function SimulationView({ store, triggerClass }) {
                     <Label>Heimvorteil</Label>
                     <div className="sim-input-hint">
                       <Input type="number" bsSize="sm" min="1" max="2" step="0.05"
-                        value={globalParams.homeAdvantage}
+                        value={fmt(homeAdvantage)}
                         onChange={e => setGlobal('homeAdvantage', e.target.value)} />
-                      <span>λ_Heim = Angriff × Abwehr × <b>{globalParams.homeAdvantage}</b> × ⌀</span>
+                      <span>λ_Heim = Angriff × Abwehr × <b>{fmt(homeAdvantage)}</b> × ⌀</span>
                     </div>
                   </>
                 )}
@@ -623,10 +615,10 @@ export default function SimulationView({ store, triggerClass }) {
                   {groupsData.map((group, gi) => {
                     const letter = gi + 1; // same numbering as the tournament table
                     const sorted = [...group.teamIds].sort((a, b) => {
-                      const ga = results.data[a]?.groupPos || [0,0,0,0];
-                      const gb = results.data[b]?.groupPos || [0,0,0,0];
-                      // by expected group position (1st, 2nd, 3rd, 4th counts)
-                      const pos = g => (g[0]*1 + g[1]*2 + g[2]*3 + g[3]*4) / Math.max(1, g[0]+g[1]+g[2]+g[3]);
+                      const ga = results.data[a]?.groupPos || [];
+                      const gb = results.data[b]?.groupPos || [];
+                      // by expected group position
+                      const pos = g => g.reduce((s, c, i) => s + c * (i + 1), 0) / Math.max(1, g.reduce((s, c) => s + c, 0));
                       return pos(ga) - pos(gb);
                     });
                     return (
@@ -638,14 +630,14 @@ export default function SimulationView({ store, triggerClass }) {
                               <th>Team</th>
                               <th title="1. Platz">1.</th>
                               <th title="2. Platz">2.</th>
-                              <th title="Als bester Dritter weiter">3.▲</th>
+                              {results.cfg?.nBestThirds > 0 && <th title="Als bester Dritter weiter">3.▲</th>}
                               <th title="Ausgeschieden">Out</th>
                             </tr>
                           </thead>
                           <tbody>
                             {sorted.map(id => {
                               const r  = results.data[id];
-                              const gp = r?.groupPos || [0,0,0,0];
+                              const gp = r?.groupPos || [0, 0];
                               const ro = r?.rounds   || {};
                               const p1   = pct(gp[0], N);
                               const p2   = pct(gp[1], N);
@@ -660,7 +652,7 @@ export default function SimulationView({ store, triggerClass }) {
                                   </td>
                                   <td className="sim-prob" style={{ background: probBg(p1) }}>{p1}%</td>
                                   <td className="sim-prob" style={{ background: probBg(p2) }}>{p2}%</td>
-                                  <td className="sim-prob" style={{ background: probBg(p3adv) }}>{p3adv}%</td>
+                                  {results.cfg?.nBestThirds > 0 && <td className="sim-prob" style={{ background: probBg(p3adv) }}>{p3adv}%</td>}
                                   <td className="sim-prob" style={{ background: probBg(pOut, true) }}>{pOut}%</td>
                                 </tr>
                               );
@@ -685,23 +677,18 @@ export default function SimulationView({ store, triggerClass }) {
                       <th>#</th>
                       <th>Team</th>
                       <th title="Ausgeschieden in der Gruppenphase" className="sim-prob-col">Grp</th>
-                      <th title="Ausgeschieden im Achtelfinale / R32" className="sim-prob-col">R32</th>
-                      <th title="Ausgeschieden im Sechzehntelfinale / R16" className="sim-prob-col">R16</th>
-                      <th title="Top 16 — Viertelfinale oder besser" className="sim-prob-col">T16</th>
-                      <th title="Top 8 — Halbfinale oder besser" className="sim-prob-col">T8</th>
-                      <th title="Finalist (2. Platz)" className="sim-prob-col">Fin</th>
-                      <th title="Weltmeister" className="sim-prob-col">🏆</th>
+                      {koRounds.map(k => (
+                        <th key={k} title={ROUND_LABELS[k]?.[1] || k} className="sim-prob-col">{ROUND_LABELS[k]?.[0] || k}</th>
+                      ))}
+                      <th title="Turniersieger" className="sim-prob-col">🏆</th>
                     </tr>
                   </thead>
                   <tbody>
                     {resultSortedIds.map((id, idx) => {
                       const r  = results.data[id]?.rounds || {};
                       const pGrpOut = pct(r.groupExit||0, N);
-                      const pR32out = pct(r.R32||0, N);
-                      const pR16out = pct(r.R16||0, N);
-                      const top16   = pct(sumRounds(r,'R16','QF','SF','Final','Champion'), N);
-                      const top8    = pct(sumRounds(r,'QF','SF','Final','Champion'), N);
-                      const pFinal  = pct(r.Final||0, N);
+                      // reached round i = out in round i or later, or champion
+                      const reached = koRounds.map((k, i) => pct(sumRounds(r, ...koRounds.slice(i), 'Champion'), N));
                       const pWin    = pct(r.Champion||0, N);
                       return (
                         <tr key={id}>
@@ -711,11 +698,9 @@ export default function SimulationView({ store, triggerClass }) {
                             {teamName(id)}
                           </td>
                           <td className="sim-prob" style={{ background: probBg(pGrpOut, true) }}>{pGrpOut}%</td>
-                          <td className="sim-prob" style={{ background: probBg(pR32out, true) }}>{pR32out}%</td>
-                          <td className="sim-prob" style={{ background: probBg(pR16out, true) }}>{pR16out}%</td>
-                          <td className="sim-prob" style={{ background: probBg(top16) }}>{top16}%</td>
-                          <td className="sim-prob" style={{ background: probBg(top8) }}>{top8}%</td>
-                          <td className="sim-prob" style={{ background: probBg(pFinal) }}>{pFinal}%</td>
+                          {reached.map((p, i) => (
+                            <td key={koRounds[i]} className="sim-prob" style={{ background: probBg(p) }}>{p}%</td>
+                          ))}
                           <td className="sim-prob" style={{ background: probBg(pWin) }}>{pWin}%</td>
                         </tr>
                       );

@@ -2,13 +2,12 @@ import { useState } from 'react';
 import * as React from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Badge, Button, Offcanvas, OffcanvasBody, OffcanvasHeader } from 'reactstrap'
-import { calcStats, presetFitsSeason } from '../stats/seasonInfo';
+import { calcStats, presetFitsSeason, getKey } from '../model'
 import { MatchDetails } from './MatchDetails';
 import { IconButton } from '../components/IconButton';
 import { ButtonGroup, ButtonToolbar } from 'reactstrap';
 import  MatchdayNavigator  from '../components/MatchdayNavigator';
 import GameSelector from '../components/GameSelector';
-import { getKey } from '../stats/statsType'
 import * as actionBuilder from '../actions/ActionBuilder'
 import { sortBy } from 'lodash';
 import moment from 'moment';

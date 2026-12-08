@@ -1,5 +1,5 @@
 import * as actions from './actions'
-import * as statsType from '../stats/statsType'
+import * as statsType from '../model'
 import * as service from '../services'
 import * as mapper from '../services/mapOpenLigaDB'
 import {

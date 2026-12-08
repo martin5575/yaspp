@@ -1,0 +1,80 @@
+{
+  "firstYear": 2016,
+  "lastYear": 2025,
+  "leagues": [
+    "bl1",
+    "bl2"
+  ],
+  "models": {
+    "tg_vs_tg": {
+      "n": 6120,
+      "logLoss": 1.0456,
+      "brier": 0.6289,
+      "hitRate": 0.4672,
+      "pointsPerMatch": 1.2152
+    },
+    "tgdf_vs_tgdf": {
+      "n": 6120,
+      "logLoss": 1.0504,
+      "brier": 0.6313,
+      "hitRate": 0.4686,
+      "pointsPerMatch": 1.2255
+    },
+    "hg_vs_ag": {
+      "n": 6120,
+      "logLoss": 1.039,
+      "brier": 0.6239,
+      "hitRate": 0.4704,
+      "pointsPerMatch": 1.2247
+    },
+    "hgdf_vs_agdf": {
+      "n": 6120,
+      "logLoss": 1.0465,
+      "brier": 0.6283,
+      "hitRate": 0.4732,
+      "pointsPerMatch": 1.2325
+    },
+    "dyn": {
+      "n": 6120,
+      "logLoss": 1.0442,
+      "brier": 0.627,
+      "hitRate": 0.4817,
+      "pointsPerMatch": 1.2613
+    },
+    "tp_vs_tp": {
+      "n": 6120,
+      "logLoss": 1.1167,
+      "brier": 0.6773,
+      "hitRate": 0.4444,
+      "pointsPerMatch": 1.1719
+    },
+    "2_1": {
+      "n": 6120,
+      "logLoss": 1.1388,
+      "brier": 0.6923,
+      "hitRate": 0.4374,
+      "pointsPerMatch": 1.1603
+    },
+    "1_0": {
+      "n": 6120,
+      "logLoss": 2.1969,
+      "brier": 0.788,
+      "hitRate": 0.4374,
+      "pointsPerMatch": 1.1493
+    },
+    "1_1": {
+      "n": 6120,
+      "logLoss": 1.0998,
+      "brier": 0.6675,
+      "hitRate": 0.259,
+      "pointsPerMatch": 0.7601
+    },
+    "base": {
+      "n": 6120,
+      "logLoss": 1.0845,
+      "brier": 0.6566,
+      "hitRate": 0.4266,
+      "pointsPerMatch": null
+    }
+  }
+}

@@ -2,7 +2,7 @@ import React from 'react'
 import './Matchs.css'
 import MatchsPerDay from './MatchsPerDay'
 import { groupByFunc, sortByField } from '../utils/listUtils'
-import { getKey, getShort, getDescription } from '../stats/statsType'
+import { getKey, getShort, getDescription } from '../model'
 
 function Matchs(props) {
   const { matchs, teams, seasonInfo, showPercentage, onAgentInfo, dynParams, dynPreset } = props

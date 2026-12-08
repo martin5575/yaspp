@@ -1,6 +1,6 @@
 import React from 'react'
 import './MatchDetailsPlusMinus.css'
-import { calcResultProbs } from '../maths/probabilities'
+import { calcResultProbs } from '../model'
 import _ from 'lodash'
 
 export function MatchDetailsPlusMinus(props) {

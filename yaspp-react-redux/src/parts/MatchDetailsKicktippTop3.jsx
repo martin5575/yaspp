@@ -1,6 +1,6 @@
 import React from 'react'
 import './MatchDetailsKicktippTop3.css'
-import { getTopTippResults } from '../kicktipp'
+import { getTopTippResults } from '../model'
 
 export function MatchDetailsKicktippTop3(props) {
   const { stats, className = '' } = props

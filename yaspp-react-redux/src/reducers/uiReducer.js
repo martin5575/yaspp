@@ -1,5 +1,5 @@
 import * as actions from '../actions/actions'
-import { getParams } from '../stats/statsType'
+import { getParams } from '../model'
 
 const loadDynParams = () => {
   try {

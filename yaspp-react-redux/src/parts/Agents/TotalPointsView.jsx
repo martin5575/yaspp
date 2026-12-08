@@ -1,5 +1,5 @@
 import { orderBy } from "lodash"
-import { getShort } from "../../stats/statsType"
+import { getShort } from "../../model"
 import { getAgentColorScale } from './colors'
 
 function TotalPointsView(props) {

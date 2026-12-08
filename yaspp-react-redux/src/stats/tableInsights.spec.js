@@ -1,6 +1,6 @@
 import { computeForm, computeExpectedPoints, zoneForRank } from './tableInsights'
 import { computeHeadToHead, missingSeasons } from './headToHead'
-import { TotalGoalsVsTotalGoals, TwoToOne } from './statsType'
+import { TotalGoalsVsTotalGoals, TwoToOne } from '../model'
 
 let id = 0
 const m = (md, h, a, hg, ag, date, extra = {}) => ({

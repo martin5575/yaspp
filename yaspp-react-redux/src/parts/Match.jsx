@@ -1,19 +1,11 @@
 import React from 'react'
 import moment from 'moment'
 import './Match.css'
-import { formatStats, calcStats, presetFitsSeason } from '../stats/seasonInfo'
-import {
-  formatProbs,
-  formatRate,
-  calcWinLossTieProbs,
-  formatPercentage,
-  getProbDescription,
-} from '../maths/probabilities'
+import { calcStats, presetFitsSeason, calcWinLossTieProbs, getKey, getRecommendedTipp, getEarnedPoints } from '../model'
+import { formatStats, formatProbs, formatRate, formatPercentage, getProbDescription } from '../utils/format'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Button, Collapse } from 'reactstrap'
 import { MatchDetails } from './MatchDetails'
-import { getKey } from '../stats/statsType'
-import { getRecommendedTipp, getEarnedPoints } from '../kicktipp'
 
 
 const formatProbOrRate = (showPercentage, value) =>

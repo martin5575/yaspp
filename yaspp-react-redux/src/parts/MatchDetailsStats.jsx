@@ -1,6 +1,6 @@
 import React from 'react'
 import './MatchDetailsStats.css'
-import { getKey } from '../stats/statsType'
+import { getKey } from '../model'
 import TeamFormChart from './TeamFormChart'
 
 function MatchDetailsStats(props) {

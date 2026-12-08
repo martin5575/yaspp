@@ -1,5 +1,4 @@
-import { aggregateSeasonInfo, calcStats } from './seasonInfo'
-import { calcWinLossTieProbs } from '../maths/probabilities'
+import { aggregateSeasonInfo, calcStats, calcWinLossTieProbs } from '../model'
 import { hasResult } from './tournamentTable'
 
 const toTime = (m) => (m.matchDateTime ? new Date(m.matchDateTime).getTime() : m.matchDayId)

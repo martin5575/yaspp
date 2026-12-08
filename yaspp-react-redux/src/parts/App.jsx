@@ -18,8 +18,7 @@ import {
   getSelectedMatchDay,
 } from '../reducers/selectors/uiSelector'
 import { getAllTeams, getAllMatchs } from '../reducers/selectors/modelSelector'
-import { isTournamentLeague } from '../simulation/params'
-import { getTournamentConfig } from '../simulation/tournament'
+import { isTournamentLeague, getTournamentConfig } from '../model'
 import { RefreshCurrentMatchDayButton } from './RefreshCurrentMatchDayButton'
 import { MatchDayOptionsButton } from './MatchDayOptionsButton'
 import  SingleMatchView  from './SingleMatchView'
