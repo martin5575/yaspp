@@ -88,6 +88,7 @@ function Table(props) {
               title={`Punkte minus erwartete Punkte (xP) laut Modell ${getShort(modelKey)}: positiv = mehr Punkte geholt, als die Prognosen erwarten ließen`}
             >
               ±xP
+              <span className="th-model">{getShort(modelKey)}</span>
             </th>
           </tr>
         </thead>
@@ -117,16 +118,19 @@ function Table(props) {
           })}
         </tbody>
       </table>
-      {usedZones.length > 0 && (
-        <div className="table-legend">
-          {usedZones.map((z) => (
-            <span key={z.id} className="table-legend-item">
-              <span className={`table-legend-key zone-${z.id}`} />
-              {z.label}
-            </span>
-          ))}
-        </div>
-      )}
+      <div className="table-legend">
+        {usedZones.map((z) => (
+          <span key={z.id} className="table-legend-item">
+            <span className={`table-legend-key zone-${z.id}`} />
+            {z.label}
+          </span>
+        ))}
+        {/* tooltips don't work on touch devices: explain ±xP visibly */}
+        <span className="table-legend-xp">
+          ±xP = Punkte minus erwartete Punkte laut Modell <b>{getShort(modelKey)}</b>
+          {showAvg ? ' (pro Spiel)' : ''}
+        </span>
+      </div>
     </>
   )
 }
