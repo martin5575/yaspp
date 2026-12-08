@@ -1,6 +1,45 @@
-.why{font-size:13px;line-height:1.35;font-variant-numeric:tabular-nums}
-.why-summary{margin:0 0 8px}
+.why{font-size:13px;line-height:1.4;font-variant-numeric:tabular-nums;color:#343a40}
 .why-note{color:#6c757d;margin:0}
+
+.why-hero{background:linear-gradient(180deg,#f3f7ff,#fbfcfe);border:1px solid #e3ebf8;border-radius:12px;padding:10px 12px;margin-bottom:10px;text-align:center}
+.why-score{display:flex;align-items:center;justify-content:center;gap:12px}
+.why-team{flex:1;font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.why-team:first-child{text-align:right}
+.why-team:last-child{text-align:left}
+.why-goals{font-size:26px;font-weight:700;letter-spacing:.5px;color:#1f2d3d;white-space:nowrap}
+.why-colon{color:#adb5bd;font-weight:400}
+.why-caption{font-size:11px;color:#6c757d;margin-top:-2px}
+.why-tipp{display:flex;align-items:center;gap:8px;margin-top:8px;text-align:left}
+.why-tipp-pill{flex:none;background:#198754;color:#fff;font-weight:700;border-radius:999px;padding:3px 10px;font-size:13px}
+.why-tipp-text{font-size:12px;color:#495057}
+
+.why-outcome{margin-bottom:12px}
+.why-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:#e9ecef}
+.why-bar>span{display:block;height:100%}
+.why-bar-win{background:#3b82f6}
+.why-bar-tie{background:#adb5bd}
+.why-bar-loss{background:#f59e0b}
+.why-bar-labels{display:flex;justify-content:space-between;gap:6px;margin-top:4px;font-size:12px;color:#495057}
+.why-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:baseline}
+
+.why-h{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:#6c757d;margin:0 0 4px}
+.why-compare{display:grid;grid-template-columns:minmax(0,1.3fr) 1fr 1fr;align-items:center;column-gap:8px;margin-bottom:10px}
+.why-compare>div{padding:5px 0;border-bottom:1px solid #f0f1f3}
+.why-col-head{font-weight:600;font-size:12px;color:#495057}
+.why-label{font-weight:500}
+.why-label small{display:block;font-size:10.5px;color:#868e96;font-weight:400;line-height:1.2}
+.why-tag{display:inline-block;font-size:10.5px;border-radius:999px;padding:0 6px;margin-left:2px;white-space:nowrap;vertical-align:1px}
+.why-tag-good{background:#d1f2e0;color:#146c43}
+.why-tag-bad{background:#fde2e1;color:#b02a37}
+.why-tag-neutral{background:#eef0f3;color:#6c757d}
+
+.why-notes{list-style:none;margin:0 0 10px;padding:0}
+.why-notes li{display:flex;gap:8px;margin:5px 0;color:#495057}
+.why-icon{flex:none;width:18px;text-align:center}
+
+.why-details{border-top:1px solid #e9ecef;padding-top:6px}
+.why-details summary{cursor:pointer;color:#0d6efd;font-size:12px;user-select:none}
+.why-details[open] summary{margin-bottom:6px}
 .why-table{width:100%;max-width:420px;border-collapse:collapse;margin-bottom:8px}
 .why-table th,.why-table td{padding:2px 6px;border-bottom:1px solid #f0f1f3}
 .why-table thead th{font-weight:600;text-align:right;border-bottom:1px solid #dee2e6}
@@ -8,5 +47,5 @@
 .why-table th[title]{text-decoration:underline dotted #adb5bd;text-underline-offset:3px;cursor:help}
 .why-table td{text-align:right}
 .why-strong th,.why-strong td{font-weight:600}
-.why-steps{margin:0;padding-left:18px;color:#343a40}
+.why-steps{margin:0;padding-left:18px;color:#495057;font-size:12px}
 .why-steps li{margin:2px 0}

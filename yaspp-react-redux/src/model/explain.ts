@@ -54,6 +54,8 @@ export interface DynExplanation {
   // λ = attack · defense(opponent) · venue factor (away: ÷ venue factor)
   lambda: { home: number; away: number }
   probs: OutcomeProbs
+  // goals per team and game in the league (preset, else this season, else 1.3)
+  leagueRate: number
   dixonColes: { rho: number; tie: number; tieWithout: number }
 }
 
@@ -97,6 +99,13 @@ function explainTeam(
     seasonDefense: raw?.tdf ?? null,
     presetDefense: hasPreset ? entry!.defense : null,
   }
+}
+
+function leagueRate(seasonInfo: TeamSeasonInfo[], preset: Preset | null | undefined): number {
+  if (preset?.leagueAvg) return preset.leagueAvg
+  const gf = seasonInfo.reduce((s, x) => s + x.tgf, 0)
+  const n = seasonInfo.reduce((s, x) => s + x.tm, 0)
+  return n > 0 ? gf / n : 1.3
 }
 
 // null when dyn has no prediction for the match (neither games nor preset)
@@ -146,6 +155,7 @@ export function explainDyn(
     venue: { kind, factor },
     lambda,
     probs: calcWinLossTieProbs(lambda.home, lambda.away),
+    leagueRate: leagueRate(seasonInfo, preset),
     dixonColes: {
       rho: DEFAULT_RHO,
       tie: calcTieProbs(calcResultProbs(lambda.home, lambda.away)),
