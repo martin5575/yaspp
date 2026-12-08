@@ -26,6 +26,7 @@ export const TotalGoalsVsTotalGoalsWithDefenseFactor = "tgdf_vs_tgdf"
 export const HomeGoalsVsAwayGoals = "hg_vs_ag"
 export const HomeGoalsVsAwayGoalsWithDefenseFactor = "hgdf_vs_agdf"
 export const Dynamic = "dyn"
+export const Flow = "flow"
 export const TwoToOne = "2_1"
 export const OneToZero = "1_0"
 export const OneToOne = "1_1"
@@ -38,6 +39,7 @@ export const getKeys = (): string[] => {
         HomeGoalsVsAwayGoals,
         HomeGoalsVsAwayGoalsWithDefenseFactor,
         Dynamic,
+        Flow,
         TotalPointsVsTotalPoints,
         TwoToOne,
         OneToZero,
@@ -70,6 +72,18 @@ const definitions: ModelDefinition[] = [
         key: Dynamic,
         short: "dyn",
         description: "Kombiniert den Saisondurchschnitt mit der aktuellen Form (gleitender Durchschnitt der letzten N Spiele). α gewichtet die Formstärke gegenüber dem Langzeitdurchschnitt. Zusätzlich werden die Defensivstärke des Gegners und der Heimvorteil berücksichtigt (bei Turnieren nur für Gastgeber). Die Stärken werden leicht zum Ligaschnitt hin gedämpft, weil einzelne Ergebnisse oft Zufall sind; so passen die Wahrscheinlichkeiten besser zur Wirklichkeit.",
+        params: {
+            alpha: 0.35,
+            recentN: 6,
+            useDefenseFactor: true,
+            shrink: DEFAULT_SHRINK,
+            presetShrink: DEFAULT_PRESET_SHRINK
+        }
+    },
+    {
+        key: Flow,
+        short: "sv",
+        description: "Spielverlauf: Teamstärken wie dyn, aber das Spiel wird in 20 Abschnitten durchgerechnet (je Halbzeit 9 × 5 Minuten und Nachspielzeit). Wie viele Tore im nächsten Abschnitt fallen, hängt von der Spielzeit und vom Spielstand ab: Wer knapp zurückliegt, greift an und trifft öfter, der Gegner kontert. Die Faktoren stammen aus den Torminuten der Bundesliga 2022–2025.",
         params: {
             alpha: 0.35,
             recentN: 6,
@@ -122,6 +136,9 @@ export const getParams = (key: string) => {
 }
 
 export const getDefinitions = () => definitions
+
+// Models that rate teams with the dyn ratings (preset shrink, league average)
+export const usesDynRating = (key: string): boolean => key === Dynamic || key === Flow
 
 // Standard model of all views (Zielbild V2, 4.2)
 export const DEFAULT_MODEL = Dynamic

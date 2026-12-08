@@ -4,7 +4,7 @@ import type { Match, OutcomeProbs } from './types.ts'
 import { hasResult } from './types.ts'
 import { aggregateSeasonInfo } from './seasonStats.ts'
 import { calcStats, type PredictParams } from './predict.ts'
-import { calcWinLossTieProbs } from './probs.ts'
+import { statsOutcomes } from './probs.ts'
 import { getRecommendedTipp, getPointsForTipp, DEFAULT_SCHEME, type PointsScheme } from './tipp.ts'
 
 export const BASE_RATE = 'base'
@@ -108,7 +108,7 @@ export function computeModelQuality(
         if (stats.home == null || stats.away == null) continue
         const tipp = getRecommendedTipp(stats, scheme)
         const pts = tipp ? getPointsForTipp(hg, ag, tipp.fullTimeHome, tipp.fullTimeAway, scheme) : null
-        addPrediction(acc[agent], calcWinLossTieProbs(stats.home, stats.away), outcome, pts)
+        addPrediction(acc[agent], statsOutcomes(stats), outcome, pts)
       }
     }
   }

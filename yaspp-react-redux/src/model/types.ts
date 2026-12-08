@@ -48,6 +48,9 @@ export interface ExpectedGoals {
   home: number | undefined
   away: number | undefined
   isFixed?: boolean
+  // full score distribution when the model has its own (match-flow model);
+  // otherwise it is Poisson + Dixon-Coles from home/away (see statsMatrix)
+  matrix?: number[][]
 }
 
 export interface OutcomeProbs {

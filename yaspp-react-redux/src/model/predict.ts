@@ -5,6 +5,8 @@ import { hasResult, sameTeam } from './types.ts'
 import type { TeamSeasonInfo } from './seasonStats.ts'
 import * as models from './models.ts'
 import { applyPrior, DEFAULT_PRIOR_WEIGHT, dynLambda, dynRating, getHomeFactor, getLeagueAvg } from './strength.ts'
+import { flowResultProbs, expectedGoals } from './flow.ts'
+import { FLOW_PARAMS } from './flowParams.ts'
 
 type Info = TeamSeasonInfo | undefined
 
@@ -78,6 +80,13 @@ const getStats = (
       return getTG_TG_AVG(infoHome, infoAway)
     case models.Dynamic:
       return getDynAvg(infoHome, infoAway, previousMatchs, params, teamHomeId, teamAwayId, homeFactor, leagueAvg)
+    case models.Flow: {
+      // dyn expected goals as the base, then the match played slice by slice
+      const base = getDynAvg(infoHome, infoAway, previousMatchs, params, teamHomeId, teamAwayId, homeFactor, leagueAvg)
+      if (base.home == null || base.away == null) return base
+      const matrix = flowResultProbs(base.home, base.away, FLOW_PARAMS)
+      return { ...expectedGoals(matrix), matrix }
+    }
     case models.TwoToOne:
       return { home: 2, away: 1, isFixed: true }
     case models.OneToZero:
@@ -119,12 +128,13 @@ export const calcStats = (
   const isFixed = models.isFixedModel(statsType)
   // dyn tuning params (alpha, recentN, …) fall back to the model defaults
   const modelParams = { ...(models.getParams(statsType) || {}), ...resolvedParams }
-  const presetShrink = statsType === models.Dynamic ? modelParams.presetShrink : undefined
+  const dynFamily = models.usesDynRating(statsType)
+  const presetShrink = dynFamily ? modelParams.presetShrink : undefined
   const infoHome = isFixed ? rawHome : applyPrior(rawHome, teamHomeId, preset, priorWeight, null, presetShrink)
   const infoAway = isFixed ? rawAway : applyPrior(rawAway, teamAwayId, preset, priorWeight, null, presetShrink)
   const prev = previousMatchs || []
   const homeFactor = getHomeFactor(preset, prev, teamHomeId, teamAwayId)
   // same league average as simulationStrengths, so simulator and prediction agree
-  const leagueAvg = statsType === models.Dynamic ? getLeagueAvg(prev.filter(hasResult), preset?.leagueAvg ?? 1.3) : 1
+  const leagueAvg = dynFamily ? getLeagueAvg(prev.filter(hasResult), preset?.leagueAvg ?? 1.3) : 1
   return getStats(infoHome, infoAway, statsType, prev, modelParams, teamHomeId, teamAwayId, homeFactor, leagueAvg)
 }

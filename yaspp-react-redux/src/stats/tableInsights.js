@@ -1,4 +1,4 @@
-import { aggregateSeasonInfo, calcStats, calcWinLossTieProbs } from '../model'
+import { aggregateSeasonInfo, calcStats, statsOutcomes } from '../model'
 import { hasResult } from './tournamentTable'
 
 const toTime = (m) => (m.matchDateTime ? new Date(m.matchDateTime).getTime() : m.matchDayId)
@@ -40,7 +40,7 @@ export function computeExpectedPoints(matchs, modelKey, params) {
     for (const m of played.filter((x) => x.matchDayId === day)) {
       const s = calcStats(seasonInfo, m.teamHomeId, m.teamAwayId, modelKey, prev, params)
       if (s.home == null || s.away == null) continue
-      const p = calcWinLossTieProbs(s.home, s.away)
+      const p = statsOutcomes(s)
       const hg = Number(m.fullTimeHome)
       const ag = Number(m.fullTimeAway)
       add(m.teamHomeId, 3 * p.win + p.tie, points(hg, ag))

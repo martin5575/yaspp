@@ -94,6 +94,19 @@ export function getTopTippResults(
   return rankTipps(calcExpectedPointsForAllResults(hg, ag, numberOfGoals, scheme), numberOfGoals, numberOfResults)
 }
 
+// Best tips of a prediction: from its own score matrix when it has one
+// (match-flow model), else from the expected goals
+export function getTopTippsForStats(
+  stats: ExpectedGoals,
+  numberOfGoals: number[] = TIPP_GOALS,
+  numberOfResults = 1,
+  scheme: PointsScheme = DEFAULT_SCHEME
+): Tipp[] {
+  return stats.matrix
+    ? getTopTippsFromMatrix(stats.matrix, numberOfGoals, numberOfResults, scheme)
+    : getTopTippResults(stats.home as number, stats.away as number, numberOfGoals, numberOfResults, scheme)
+}
+
 // Best tips for any score distribution (e.g. the match-flow model)
 export function getTopTippsFromMatrix(
   probs: ResultMatrix,
@@ -163,7 +176,7 @@ export function getTippAdvice(
     const tipp = { fullTimeHome: stats.home, fullTimeAway: stats.away, result: `${stats.home}:${stats.away}`, expectedPoints: null }
     return { tipp, alternative: null }
   }
-  const [best, second] = getTopTippResults(stats.home, stats.away, numberOfGoals, 2, scheme)
+  const [best, second] = getTopTippsForStats(stats, numberOfGoals, 2, scheme)
   const gap = (best.expectedPoints as number) - (second.expectedPoints as number)
   return { tipp: best, alternative: margin > 0 && gap <= margin ? second : null }
 }

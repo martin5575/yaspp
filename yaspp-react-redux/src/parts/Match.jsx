@@ -1,7 +1,7 @@
 import React, { Suspense, lazy } from 'react'
 import { formatTimestamp } from '../utils/dates.ts'
 import './Match.css'
-import { calcStats, presetFitsSeason, calcWinLossTieProbs, getKey, getTippAdvice, getEarnedPoints } from '../model'
+import { calcStats, presetFitsSeason, statsOutcomes, getKey, getTippAdvice, getEarnedPoints } from '../model'
 import { formatStats, formatProbs, formatRate, formatPercentage, getProbDescription } from '../utils/format'
 import { Icon } from '../components/Icon'
 import { Button, Collapse } from 'reactstrap'
@@ -50,7 +50,7 @@ function Match(props) {
   )
   const digits = 1
   const formatedStats = formatStats(stats, digits)
-  const probs = calcWinLossTieProbs(stats.home, stats.away)
+  const probs = statsOutcomes(stats)
   const formatedProbs = formatProbs(probs)
   const showPercentage = props.showPercentage
   const scheme = props.scheme

@@ -14,6 +14,16 @@ import {
   getTopTippResult,
   TIPP_GOALS,
   SLICES,
+  calcStats,
+  aggregateSeasonInfo,
+  statsMatrix,
+  statsOutcomes,
+  getTippAdvice,
+  getTopTippsForStats,
+  calcWinLossTieProbs,
+  Flow,
+  Dynamic,
+  FLOW_PARAMS,
 } from '.'
 
 describe('goalSlices', () => {
@@ -107,5 +117,39 @@ describe('season phase', () => {
       { from: 1, to: 4 }, { from: 5, to: 5 }, { from: 6, to: 6 }, { from: 16, to: 16 }, { from: 17, to: 18 },
     ]
     expect(zoneBoundaries(zones, 18)).toEqual([1, 4, 5, 6, 15, 16])
+  })
+})
+
+describe('model "sv" (match flow) in calcStats', () => {
+  let id = 0
+  const m = (md, h, a, hg, ag) => ({ id: ++id, matchDayId: md, teamHomeId: h, teamAwayId: a, fullTimeHome: hg, fullTimeAway: ag, isFinished: true })
+  const prev = [m(1, 1, 2, 3, 0), m(1, 3, 4, 1, 1), m(2, 2, 3, 0, 1), m(2, 4, 1, 1, 2)]
+  const info = aggregateSeasonInfo(prev)
+  const preset = { league: 'bl1', leagueAvg: 1.5, homeAdvantage: 1.1, teams: { 1: { attack: 1.3, defense: 0.8 }, 2: { attack: 0.9, defense: 1.1 } } }
+  const dyn = calcStats(info, 1, 2, Dynamic, prev, { preset })
+  const flow = calcStats(info, 1, 2, Flow, prev, { preset })
+  test('dyn ratings as base, own score matrix', () => {
+    expect(flow.matrix).toBeDefined()
+    expect(flow.matrix.flat().reduce((s, x) => s + x, 0)).toBeCloseTo(1, 9)
+    // same strengths: expected goals stay close to dyn
+    expect(Math.abs(flow.home - dyn.home)).toBeLessThan(0.15)
+    expect(Math.abs(flow.away - dyn.away)).toBeLessThan(0.15)
+  })
+  test('probabilities, tips and matrices come from the model matrix', () => {
+    const o = statsOutcomes(flow)
+    expect(o.win + o.tie + o.loss).toBeCloseTo(1, 9)
+    expect(o).not.toEqual(calcWinLossTieProbs(flow.home, flow.away))
+    expect(getTippAdvice(flow).tipp).toEqual(getTopTippsFromMatrix(flow.matrix)[0])
+    expect(getTopTippsForStats(flow, TIPP_GOALS, 3)).toHaveLength(3)
+    const m7 = statsMatrix(flow, 7)
+    expect(m7).toHaveLength(8)
+    expect(m7[0][0]).toBe(flow.matrix[0][0])
+    // without a matrix: Poisson + Dixon-Coles as before
+    expect(statsMatrix(dyn, 7)).toEqual(calcResultProbs(dyn.home, dyn.away, 7, 0.01))
+  })
+  test('app factors: 20 slices, 3 phases, stoppage at the end is the busiest slice', () => {
+    expect(FLOW_PARAMS.time).toHaveLength(SLICES)
+    expect(FLOW_PARAMS.score).toHaveLength(3)
+    expect(Math.max(...FLOW_PARAMS.time)).toBe(FLOW_PARAMS.time[19])
   })
 })

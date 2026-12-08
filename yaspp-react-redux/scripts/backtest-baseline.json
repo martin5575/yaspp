@@ -46,6 +46,14 @@
       "pointsPerMatch": 1.2608,
       "calibrationError": 0.0709
     },
+    "flow": {
+      "n": 6120,
+      "logLoss": 1.0366,
+      "brier": 0.6224,
+      "hitRate": 0.4809,
+      "pointsPerMatch": 1.2562,
+      "calibrationError": 0.0658
+    },
     "tp_vs_tp": {
       "n": 6120,
       "logLoss": 1.1167,

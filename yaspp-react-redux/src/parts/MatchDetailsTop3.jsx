@@ -1,6 +1,6 @@
 import React from 'react'
 import './MatchDetailsTop3.css'
-import { calcStats, calcResultProbs } from '../model'
+import { statsMatrix } from '../model'
 import { formatStats, formatRate, formatPercentage } from '../utils/format'
 import { Icon } from '../components/Icon'
 import { Button, Card,CardBody, CardTitle } from 'reactstrap'
@@ -10,9 +10,7 @@ const formatProbOrRate = (showPercentage, value) =>
 
 export function MatchDetailsTop3(props) {
   const { stats, className = '' } = props
-  const hg = stats.home
-  const ag = stats.away
-    const probs = calcResultProbs(hg, ag, 7, 0.01)
+    const probs = statsMatrix(stats, 7)
     const numberOfGoals = [0,1,2,3,4,5,6]
     const probsList = []
     numberOfGoals.forEach(x=>{

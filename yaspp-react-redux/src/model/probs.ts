@@ -85,6 +85,25 @@ export const calcWinLossTieProbs = (
   return { win: calcWinProbs(probs), tie: calcTieProbs(probs), loss: calcLossProbs(probs) }
 }
 
+// ── Predictions → distribution ─────────────────────────────────────────────
+
+type WithMatrix = { home: number | undefined; away: number | undefined; matrix?: number[][] }
+
+// Score distribution of a prediction, 0…n goals per team: the model's own
+// matrix (match-flow model) or Poisson + Dixon-Coles from the expected goals.
+export const statsMatrix = (stats: WithMatrix, n = 20): ResultMatrix => {
+  if (!stats.matrix) return calcResultProbs(stats.home, stats.away, n, 0.01)
+  const m = stats.matrix
+  return Array.from({ length: n + 1 }, (_, i) => Array.from({ length: n + 1 }, (_, j) => m[i]?.[j] ?? 0))
+}
+
+// 1/X/2 of a prediction (see statsMatrix)
+export const statsOutcomes = (stats: WithMatrix): OutcomeProbs => {
+  if (!stats.matrix) return calcWinLossTieProbs(stats.home, stats.away)
+  const m = stats.matrix
+  return { win: calcWinProbs(m), tie: calcTieProbs(m), loss: calcLossProbs(m) }
+}
+
 // ── Sampling (simulator) ───────────────────────────────────────────────────
 
 export type Rng = () => number

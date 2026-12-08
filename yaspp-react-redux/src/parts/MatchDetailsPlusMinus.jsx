@@ -1,11 +1,9 @@
 import React from 'react'
 import './MatchDetailsPlusMinus.css'
-import { calcResultProbs } from '../model'
+import { statsMatrix } from '../model'
 
 export function MatchDetailsPlusMinus(props) {
-  const hg = props.stats.home
-  const ag = props.stats.away
-  const probs = calcResultProbs(hg, ag, 7, 0.01)
+  const probs = statsMatrix(props.stats, 7)
   const numberOfGoals = [0, 1, 2, 3, 4, 5, 6]
 
   const plusMinusList = {}

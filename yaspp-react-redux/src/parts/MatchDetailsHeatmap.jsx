@@ -1,11 +1,9 @@
 import React from 'react'
 import './MatchDetailsHeatmap.css'
-import { calcResultProbs } from '../model'
+import { statsMatrix } from '../model'
 
 export function MatchDetailsHeatmap(props) {
-  const hg = props.stats.home
-  const ag = props.stats.away
-  const probs = calcResultProbs(hg, ag, 7, 0.01)
+  const probs = statsMatrix(props.stats, 7)
   const numberOfGoals = [0,1,2,3,4,5,6]
 
   const flat = numberOfGoals.flatMap(i => numberOfGoals.map(j => probs[i][j]))
