@@ -23,7 +23,7 @@ Ergebnis: `public/data/<liga>-<jahr>-params.json`. Die Ordner `bl1/2025/` und
 Neue Saison: Nach dem letzten Spieltag beide Ligen für das neue Jahr
 kalibrieren und das Jahr in `src/services/leagues.ts` ergänzen.
 
-Dieselbe Methode steckt als JavaScript in `scripts/backtest.ts`, damit der
+Dieselbe Methode steckt als TypeScript in `scripts/backtest-lib.ts`, damit der
 Backtest Presets für jede Saison selbst bauen kann.
 
 ## Dixon-Coles ρ (`calibrate-rho.py`)
@@ -64,3 +64,20 @@ Eine Änderung am Modell gilt nur als Verbesserung, wenn `npm run backtest`
 besser wird (Log-Loss und Kicktipp-Punkte von `dyn`). Danach die Referenz mit
 `node scripts/backtest.ts --update` neu schreiben und die Werte in `plan.md`
 nachtragen.
+
+## Spielverlaufsmodell (`flow/`, `data/goals-bl.json`)
+
+`data/goals-bl.json` enthält zu jedem Backtest-Spiel den Halbzeitstand und die
+Tore mit Minute (aus OpenLigaDB, `scripts/fetch-backtest-data.mjs`).
+`src/model/flow.ts` ordnet die Tore 20 Abschnitten zu (je Halbzeit 9 × 5 Minuten
+und Nachspielzeit) und rechnet die Ergebnisverteilung Abschnitt für Abschnitt.
+
+```bash
+npm run flow                 # Faktoren auf 2016–2020 schätzen, mit dyn vergleichen
+npm run flow -- --write      # zusätzlich flow/flow-params.json schreiben
+npm run flow -- shrink=0.8   # mit anderer Dämpfung der dyn-Basis
+```
+
+Spiele mit fehlenden Torminuten werden beim Schätzen weggelassen (BL1: wenige,
+BL2 2015, 2018, 2019, 2023–2025: viele). Ergebnisse und Befunde: `plan.md` §17.
+

@@ -17,6 +17,7 @@ npm run backtest   # Backtest BL1+BL2 2016–2025, schlägt fehl, wenn dyn schle
                    # (Log-Loss, Punkte, Kalibrierung)
 npm run tune       # Parametersuche für dyn auf den Trainingssaisons 2016–2020
 npm run bench      # Laufzeit Simulator, 10 000 Pfade
+npm run flow       # Spielverlaufsmodell: Faktoren schätzen, mit dyn vergleichen
 npm run check      # Typen, Tests mit Abdeckung, Backtest, Simulator-Zeit
 npm run build      # Produktions-Build nach build/
 ```

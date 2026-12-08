@@ -91,7 +91,25 @@ export function getTopTippResults(
   numberOfResults: number,
   scheme: PointsScheme = DEFAULT_SCHEME
 ): Tipp[] {
-  const expectedPoints = calcExpectedPointsForAllResults(hg, ag, numberOfGoals, scheme)
+  return rankTipps(calcExpectedPointsForAllResults(hg, ag, numberOfGoals, scheme), numberOfGoals, numberOfResults)
+}
+
+// Best tips for any score distribution (e.g. the match-flow model)
+export function getTopTippsFromMatrix(
+  probs: ResultMatrix,
+  numberOfGoals: number[] = TIPP_GOALS,
+  numberOfResults = 1,
+  scheme: PointsScheme = DEFAULT_SCHEME
+): Tipp[] {
+  const expectedPoints: number[][] = []
+  for (const x of numberOfGoals) {
+    expectedPoints[x] = []
+    for (const y of numberOfGoals) expectedPoints[x][y] = calcExpectedPointsForResult(x, y, probs, numberOfGoals, scheme)
+  }
+  return rankTipps(expectedPoints, numberOfGoals, numberOfResults)
+}
+
+function rankTipps(expectedPoints: number[][], numberOfGoals: number[], numberOfResults: number): Tipp[] {
   const list: Tipp[] = []
   for (const x of numberOfGoals) {
     for (const y of numberOfGoals) {

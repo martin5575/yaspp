@@ -248,3 +248,44 @@ The WM26 OpenLigaDB data contains all 8 rounds (3 group + R32 + R16 + QF + SF + 
   - Punkte ≥ 1,27: Keine der getesteten Varianten verbessert die Punkte verlässlich.
   - Kalibrierung ≤ 3 pp: nur mit s ≈ 0,7 erreichbar.
   - Ideen für später: gegnerbereinigte Stärken und ein eigener Heimvorteil je Team. Außerdem wird die Torzahl der Gäste leicht überschätzt (λ 1,37 statt 1,34 tatsächlich).
+
+## 17. V2.6 Spielverlaufsmodell (Forschungsstand)
+
+Entwurf: zielbild-v2.md §9. Umgesetzt sind Modellkern, Daten und Kalibrierung. Die App nutzt das Modell noch nicht.
+
+- **Daten**: `research/data/goals-bl.json` mit Halbzeitstand und Torminuten aller Backtest-Spiele 2015–2025.
+  - BL1 ist fast vollständig: pro Saison haben 0–14 Spiele Lücken.
+  - In BL2 fehlen in einigen Saisons viele Minuten, 2015 zum Beispiel bei 168 von 306 Spielen.
+  - Geschätzt wird nur auf vollständigen Spielen: 2 750 von 3 060 in 2016–2020.
+- **Modellkern** `src/model/flow.ts`:
+  - `goalSlices` ordnet die Tore den 20 Abschnitten zu. Die Halbzeit entscheidet der Halbzeitstand, Nachspielzeit ist Minute ≥ 45/90 oder `isOvertime`.
+  - `flowResultProbs` rechnet die Ergebnisverteilung exakt über alle Spielstände, auch ab einem Live-Spielstand.
+  - Dazu `stakesOf` (Saisonphase) und `getTopTippsFromMatrix` (Tipp aus beliebiger Matrix).
+- **Kalibrierung** (`npm run flow`, Maximum-Likelihood): μ = Basis (dyn-λ) · Zeit · Spielstand · Saisonphase.
+- **Befunde**:
+  - **Nachspielzeit wird länger.** Anteil der Tore in 45+x: 2016–2022 2,4–3,1 %, 2025 5,7 %. In 90+x: 2016–2022 5,9–7,5 %, 2025 9,0 %. Ein normaler 5-Minuten-Abschnitt hat 4,7–5,2 %.
+  - **Spielstand, ab der 76. Minute** (Faktor gegenüber Gleichstand):
+
+    | Tordifferenz aus Sicht des Teams | −3 | −2 | −1 | +1 | +2 | +3 |
+    |---|---|---|---|---|---|---|
+    | Faktor | 0,74 | 1,18 | 1,24 | 1,14 | 1,20 | 1,14 |
+
+    Bei −1 wird am meisten investiert, bei −3 aufgegeben, und die Führenden treffen per Konter. Bei Gleichstand fallen die wenigsten Tore. In der 1. Halbzeit sind die Effekte klein (1,03–1,14).
+  - **Saisonphase**: Spät in der Saison und bis 2 Punkte vor oder hinter einer Zonengrenze trifft ein Team bei Gleichstand oder −1 um 7,5 % häufiger.
+- **Backtest gegen dyn** (gleiche Basis, Dämpfung 0,9):
+
+  | | Log-Loss Prüfung | Pkt/Sp Prüfung | Kalibrierung |
+  |---|---|---|---|
+  | dyn | 1,0345 | 1,287 | 8,2 pp |
+  | Spielverlauf: Zeit | 1,0354 | 1,284 | 9,7 pp |
+  | + Spielstand | 1,0333 | 1,284 | 7,7 pp |
+  | + Saisonphase | 1,0329 | 1,282 | 7,9 pp |
+  | 3 Spielphasen | 1,0328 | 1,285 | 8,1 pp |
+
+  - Zeitfaktoren rollierend aus den drei Vorsaisons ändern kaum etwas (1,0333).
+  - Bei Dämpfung 0,8 und 1 zeigt sich dasselbe Bild: 0,0006–0,002 besserer Log-Loss.
+  - Die Punkte unterscheiden sich gepaart um −0,002 ± 0,007. Das ist Rauschen.
+- **Bewertung**:
+  - Die Effekte sind echt und folgen der fachlichen Annahme. Die Vorhersage des Endstands verbessern sie aber nur wenig: etwa 0,0015 Log-Loss und leicht mehr Unentschieden (24,6 % statt 23,9 %, tatsächlich 25,2 %).
+  - Für die Prognose vor dem Spiel ersetzt das Modell im Wesentlichen die Dixon-Coles-Korrektur.
+  - Seine Stärke liegt in der **Live-Prognose** während des Spiels. Dort wirken Spielstand und Nachspielzeit direkt.

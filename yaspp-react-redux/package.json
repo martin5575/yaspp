@@ -25,6 +25,7 @@
     "backtest": "node scripts/backtest.ts",
     "tune": "node scripts/tune.ts",
     "bench": "node scripts/bench-simulation.ts",
+    "flow": "node scripts/flow-calibrate.ts",
     "check": "npm run typecheck && npm run test:coverage && npm run backtest && npm run bench"
   },
   "devDependencies": {
