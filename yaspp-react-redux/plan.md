@@ -154,3 +154,15 @@ The WM26 OpenLigaDB data contains all 8 rounds (3 group + R32 + R16 + QF + SF + 
   - OpenLigaDB liefert keine Gruppenbuchstaben → Gruppen sind nach ihrem ersten Anstoß nummeriert (Gruppe 1 … 12).
   - Reihenfolge nur nach Punkten, Tordifferenz, Toren (FIFA zieht zusätzlich direkten Vergleich und Fair Play heran).
 - **Elfmeterschießen**: OpenLigaDB speichert das Ergebnis des Elfmeterschießens als „Endergebnis“ (z. B. 4:5 statt 1:1). `mapMatch` nimmt jetzt das Ergebnis nach Verlängerung als Endstand und legt das Elfmeterschießen in `penaltyHome/penaltyAway` ab (`afterExtraTime` für n.V.). Bereits im localStorage gespeicherte Spiele behalten das alte Format, bis sie neu geladen werden.
+
+---
+
+## 9. Direkter Vergleich und aussagekräftigere Tabelle ✅
+
+- **Direkter Vergleich** im Tab „Fakten“ (`stats/headToHead.js`): alle Duelle der beiden Teams in den geladenen Saisons (ligaübergreifend, nur vor dem aktuellen Spiel). Darstellung: S/U/N-Bilanz mit Balken, Torverhältnis, die letzten 6 Duelle. Button „Ältere Saisons laden“ holt die letzten 5 Saisons von BL1 und BL2 nach (gleicher Weg wie die Mehrsaison-Agentenansicht, Auswahl bleibt unverändert). Bei Turnieren ausgeblendet.
+  - Die nachgeladenen Saisons landen wie alle Spiele im localStorage (≈ 1 MB für 10 Saisons).
+- **Tabelle** (`parts/Table.jsx`, `stats/tableInsights.js`):
+  - **Zonen** pro Liga in `services/leagues.js` (BL1: CL 1–4, EL 5, ECL 6, Relegation 16, Abstieg 17–18; BL2: Aufstieg 1–2, Relegation 3 und 16, Abstieg 17–18) als Farbbalken plus Legende. Übliche Verteilung; die tatsächliche Zahl der Europapokalplätze kann abweichen.
+  - **Form**: letzte 5 Ergebnisse als Punkte (grün/grau/rot).
+  - **±xP**: Punkte minus erwartete Punkte laut gewähltem Modell. xP pro Spiel = 3·P(Sieg) + P(Remis), berechnet nur mit den Daten vor dem jeweiligen Spieltag. Positiv = mehr geholt, als die Prognosen erwarten ließen. Im Durchschnitts-Modus pro Spiel.
+  - Mittlere Bildschirme (768–1199 px) blenden Form und ±xP aus, Handys ≤ 480 px dafür Tore/Gegentore.

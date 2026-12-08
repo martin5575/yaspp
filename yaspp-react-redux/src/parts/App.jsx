@@ -143,6 +143,11 @@ function App({ store }) {
                 teams={teams}
                 seasonInfo={seasonInfo}
                 matchs={relevantMatchs}
+                previousMatchs={previousMatchs}
+                league={selectedLeague}
+                year={selectedYear}
+                dynParams={dynParams}
+                dynPreset={dynPreset}
                 selectedModelId={selectedModelId}
                 showAvg={showPercentage}
               />

@@ -6,10 +6,47 @@
 /* Desktop: the table sits in a narrow side column - logos only */
 .league-table .team-name{display:none}
 
+/* zones: coloured bar left of the rank */
+/* keep Bootstrap's stripe shadow and add the zone bar */
+.league-table tr[class^="zone-"] td.col-rank{box-shadow:inset 3px 0 0 var(--zone),inset 0 0 0 9999px var(--bs-table-bg-state,var(--bs-table-bg-type,var(--bs-table-accent-bg)))}
+.zone-cl{--zone:#1565c0}
+.zone-el{--zone:#ef6c00}
+.zone-ecl{--zone:#2e7d32}
+.zone-up{--zone:#2e7d32}
+.zone-relup{--zone:#a5d6a7}
+.zone-rel{--zone:#f9a825}
+.zone-down{--zone:#c62828}
+.table-legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;color:#6c757d;margin:-6px 0 10px}
+.table-legend-item{display:inline-flex;align-items:center;gap:4px}
+.table-legend-key{width:10px;height:10px;border-radius:2px;background:var(--zone)}
+
+/* form: last 5 results */
+.league-table .col-form{white-space:nowrap}
+.form-dots{display:inline-flex;gap:2px;vertical-align:middle}
+.form-dot{width:7px;height:7px;border-radius:50%}
+.form-W{background:#198754}
+.form-D{background:#adb5bd}
+.form-L{background:#dc3545}
+
+/* points minus expected points */
+.league-table .col-xp{font-size:.9em;color:#6c757d}
+.league-table .col-xp.xp-over{color:#198754}
+.league-table .col-xp.xp-under{color:#dc3545}
+
+/* medium screens: side column too narrow for form and ±xP */
+@media (min-width: 768px) and (max-width: 1199.98px){
+  .league-table .col-form,.league-table .col-xp{display:none}
+}
+
 /* Phones: the table gets the full width (Spiele | Tabelle switch) */
 @media (max-width: 767.98px){
   .league-table{font-size:14px}
   .league-table th, .league-table td{padding:.4rem .4rem}
   .league-table .col-team{width:100%;max-width:0;overflow:hidden;text-overflow:ellipsis}
   .league-table .team-name{display:inline}
+}
+
+/* small phones: goals for/against give way to form and ±xP (± stays) */
+@media (max-width: 480px){
+  .league-table .col-gf,.league-table .col-ga{display:none}
 }

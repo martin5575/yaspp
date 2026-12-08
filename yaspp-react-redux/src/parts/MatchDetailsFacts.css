@@ -57,3 +57,20 @@
 .mdf-mini-val { color: #666; flex-shrink: 0; font-variant-numeric: tabular-nums; }
 
 .mdf-no-data { font-size: 12px; color: #aaa; text-align: center; padding: 8px 0; }
+
+/* ── Head-to-head ──────────────────────────────────────────────────── */
+.mdf-h2h { border-top: 1px solid #e9ecef; padding-top: 10px; }
+.mdf-h2h-summary { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; }
+.mdf-h2h-team { display: inline-flex; align-items: center; gap: 5px; }
+.mdf-h2h-team img { width: 18px; height: 18px; object-fit: contain; }
+.mdf-h2h-mid { font-weight: 400; color: #6c757d; font-size: 11px; }
+.mdf-h2h-bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; margin: 4px 0 6px; background: #e9ecef; }
+.mdf-h2h-bar .a { background: #198754; }
+.mdf-h2h-bar .d { background: #adb5bd; }
+.mdf-h2h-bar .b { background: #dc3545; }
+.mdf-h2h-row { display: grid; grid-template-columns: 58px 32px 1fr; gap: 4px; font-size: 11px; padding: 1px 0; font-variant-numeric: tabular-nums; }
+.mdf-h2h-date, .mdf-h2h-league { color: #868e96; }
+.mdf-h2h-teams { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mdf-h2h-teams .hl { font-weight: 600; }
+.mdf-h2h-note { font-size: 10px; color: #868e96; margin-top: 3px; }
+.mdf-h2h-load { margin-top: 6px; font-size: 11px; padding: 1px 8px; }

@@ -1,5 +1,11 @@
-import React from 'react'
+import React, { useState } from 'react'
+import { useSelector, useStore } from 'react-redux'
+import moment from 'moment'
 import { computeTeamFacts, computeLeagueRankings } from '../stats/matchFacts'
+import { computeHeadToHead, missingSeasons } from '../stats/headToHead'
+import { dispatchFetchAllMatchs } from '../actions/ActionBuilderWithStore'
+import { isTournamentLeague } from '../simulation/params'
+import allLeagues from '../services/leagues'
 import './MatchDetailsFacts.css'
 
 function TeamFactsColumn({ teamId, teams, previousMatchs, seasonInfo }) {
@@ -49,6 +55,79 @@ function MiniRankList({ title, items, teams, highlightIds }) {
   )
 }
 
+const H2H_DEPTH = 5 // seasons to load on demand
+const H2H_SHOWN = 6
+
+function HeadToHead({ teams, match }) {
+  const store = useStore()
+  const allMatchs = useSelector((state) => state.model.matchs)
+  const [loading, setLoading] = useState(false)
+  const a = match.teamHomeId
+  const b = match.teamAwayId
+  const h2h = computeHeadToHead(allMatchs, a, b, match)
+  const n = h2h.matches.length
+
+  const isTournament = isTournamentLeague(match.league)
+  const leagues = allLeagues.filter((l) => !isTournamentLeague(l.id))
+  const missing = isTournament ? [] : missingSeasons(allMatchs, leagues, match.year, H2H_DEPTH)
+  const loadMore = () => {
+    setLoading(true)
+    Promise.all(missing.map((s) => dispatchFetchAllMatchs(store, s.league, s.year)))
+      .finally(() => setLoading(false))
+  }
+
+  const name = (id) => teams[id]?.shortName || teams[id]?.name || id
+  const logo = (id) => teams[id]?.iconUrl
+  const pct = (x) => `${(100 * x) / n}%`
+
+  return (
+    <div className='mdf-h2h'>
+      <div className='mdf-section-head'>Direkter Vergleich</div>
+      {n === 0 ? (
+        <div className='mdf-no-facts'>Keine Duelle in den geladenen Saisons.</div>
+      ) : (
+        <>
+          <div className='mdf-h2h-summary'>
+            <span className='mdf-h2h-team'>
+              {logo(a) && <img src={logo(a)} alt='' />}
+              {h2h.aWins} S
+            </span>
+            <span className='mdf-h2h-mid'>{h2h.draws} U · Tore {h2h.aGoals}:{h2h.bGoals}</span>
+            <span className='mdf-h2h-team right'>
+              {h2h.bWins} S
+              {logo(b) && <img src={logo(b)} alt='' />}
+            </span>
+          </div>
+          <div className='mdf-h2h-bar' title={`${n} Duelle`}>
+            <div className='a' style={{ width: pct(h2h.aWins) }} />
+            <div className='d' style={{ width: pct(h2h.draws) }} />
+            <div className='b' style={{ width: pct(h2h.bWins) }} />
+          </div>
+          <div className='mdf-h2h-list'>
+            {h2h.matches.slice(0, H2H_SHOWN).map((m) => (
+              <div key={m.id} className='mdf-h2h-row'>
+                <span className='mdf-h2h-date'>{moment(m.matchDateTime).format('DD.MM.YY')}</span>
+                <span className='mdf-h2h-league'>{m.league.toUpperCase()}</span>
+                <span className='mdf-h2h-teams'>
+                  <span className={m.teamHomeId === a ? 'hl' : ''}>{name(m.teamHomeId)}</span>
+                  {' '}<b>{m.fullTimeHome}:{m.fullTimeAway}</b>{' '}
+                  <span className={m.teamAwayId === a ? 'hl' : ''}>{name(m.teamAwayId)}</span>
+                </span>
+              </div>
+            ))}
+          </div>
+          <div className='mdf-h2h-note'>{n} {n === 1 ? 'Duell' : 'Duelle'} in den geladenen Saisons</div>
+        </>
+      )}
+      {missing.length > 0 && (
+        <button type='button' className='btn btn-sm btn-outline-secondary mdf-h2h-load' onClick={loadMore} disabled={loading}>
+          {loading ? 'Lade…' : `Ältere Saisons laden (letzte ${H2H_DEPTH} Jahre)`}
+        </button>
+      )}
+    </div>
+  )
+}
+
 export function MatchDetailsFacts({ teams, match, seasonInfo, previousMatchs }) {
   if (!teams || !match) return null
 
@@ -71,6 +150,8 @@ export function MatchDetailsFacts({ teams, match, seasonInfo, previousMatchs }) 
           seasonInfo={seasonInfo}
         />
       </div>
+
+      <HeadToHead teams={teams} match={match} />
 
       {rankings ? (
         <div className='mdf-rankings-section'>
