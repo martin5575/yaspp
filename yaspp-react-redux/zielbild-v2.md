@@ -1,6 +1,6 @@
 # YASPP – Zielbild V2
 
-Stand: 08.12.2026 · beschlossen · Grundlage: `plan.md` Abschnitte 1–10
+Stand: 09.12.2026 · beschlossen, Abschnitt 9 (Spielverlaufsmodell) geplant · Grundlage: `plan.md` Abschnitte 1–10
 
 ---
 
@@ -164,6 +164,7 @@ Regeln:
 | **V2.3 Erklärung & Tabelle** | „Warum dieser Tipp?“, Simulator-Spalten in der Tabelle, Code-Splitting | Bundle-Ziel erreicht |
 | **V2.4 TypeScript & Aufräumen** | TS für `data/` und `store/`, Redux Toolkit, moment/ramda raus (moment schon in V2.3 fürs Bundle-Ziel), `research/README.md` | Technik auf Stand |
 | **V2.5 Modellgüte** | Kalibrierung, Abdeckung und Simulator-Zeit messen und in CI prüfen; Modell per Backtest verbessern (Dämpfung der Teamstärken) | Ziele aus §6 messbar, Log-Loss-Ziel erreicht |
+| **V2.6 Spielverlaufsmodell** (geplant) | Torminuten in die Backtest-Daten, Modell mit 20 Abschnitten pro Spiel und Faktoren für Spielstand, Spielzeit, Serie und Saisonphase (siehe 9), Kalibrierung und Vergleich mit `dyn` | Neues Standardmodell, wenn es auf den Prüfsaisons besser ist |
 
 V2.0 zuerst, weil jede spätere Etappe auf dem gemeinsamen Modellkern und dem Backtest in CI aufbaut. Die Reihenfolge von V2.2–V2.4 ist flexibel.
 
@@ -176,3 +177,63 @@ V2.0 zuerst, weil jede spätere Etappe auf dem gemeinsamen Modellkern und dem Ba
 3. **Store:** Redux Toolkit, weil der Umbau kleiner ist. Mit IndexedDB als Datenhaltung bleibt im Store nur der UI-Zustand.
 4. **Feste Modelle (2:1, 1:0, 1:1) und `p-p`:** bleiben als Basislinie in der Modellgüte, werden in der Spielansicht aber nicht mehr angeboten.
 5. **Weitere Turniere:** `getTournamentConfig` wird in V2.0 verallgemeinert (Anzahl Teams, Gruppen, beste Dritte), damit ein neues Turnier wie die EM 2028 nur Konfiguration ist.
+
+---
+
+## 9. Spielverlaufsmodell (V2.6, geplant)
+
+`dyn` schätzt die Tore für die ganzen 90 Minuten auf einmal. Wie ein Spiel verläuft, spielt dabei keine Rolle. Das Spielverlaufsmodell rechnet das Spiel dagegen Abschnitt für Abschnitt durch. Wie viele Tore im nächsten Abschnitt zu erwarten sind, hängt vom bisherigen Verlauf ab. Wer zurückliegt, greift an; wer führt, kontert.
+
+### 9.1 Abschnitte
+
+- **2 × 10 Abschnitte:** je Halbzeit 9 × 5 Minuten (1–5, 6–10, …, 41–45) und ein Abschnitt Nachspielzeit (45+x bzw. 90+x).
+- Die Nachspielzeit bekommt einen eigenen Abschnitt, weil dort besonders viele Tore fallen. In BL1 2023 waren es etwa 59 Tore in 45+x und 73 in 90+x, ein normaler 5-Minuten-Abschnitt hat etwa 50. Jeder Abschnitt hat einen eigenen Zeitfaktor, deshalb spielt es keine Rolle, wie lang die Nachspielzeit im Einzelfall war.
+
+### 9.2 Erwartete Tore pro Abschnitt
+
+Für jedes Team und jeden Abschnitt t gilt:
+
+```
+λ_team(t) = Basis · Zeit(t) · Spielstand(d, t) · Serie · Saisonphase
+```
+
+Alle Faktoren werden kalibriert:
+
+| Faktor | Bedeutung | fachliche Annahme |
+|---|---|---|
+| **Basis** | Angriff des Teams × Abwehr des Gegners, getrennt für Heim und Auswärts, Preset-Prior wie bei `dyn` | wie heute |
+| **Zeit(t)** | ein Faktor je Abschnitt (20 Werte) | gegen Ende mehr Tore, besonders in der Nachspielzeit |
+| **Spielstand(d, t)** | Tordifferenz d aus Sicht des Teams (≤ −3 … ≥ +3) | bei −1 wird am meisten in den Ausgleich investiert; der Gegner trifft dann leichter per Konter. Bei ±3 ist das Spiel entschieden, beide Effekte werden schwächer. Spät im Spiel sind sie stärker als früh. |
+| **Serie** | Torausbeute der letzten 5–10 Spiele (Fenster und Gewicht kalibrierbar) | Teams in Serie treffen mehr oder weniger als ihr Saisonschnitt |
+| **Saisonphase** | Spieltag und Abstand zu einem Platz, um den es geht (Meister, Europapokal, Relegation, Abstieg) | zu Saisonbeginn wenig Risiko; gegen Ende, wenn ein Sieg statt eines Unentschiedens einen Platz bringt, mehr Offensive |
+
+### 9.3 Rechnung
+
+- **Exakt statt Zufall:** Für jeden Abschnitt wird die Wahrscheinlichkeit aller Spielstände (bis 10:10) fortgeschrieben, 20 Schritte. Das dauert Millisekunden pro Spiel und braucht keine Zufallszahlen.
+- **Ergebnis:** eine vollständige Ergebnismatrix. Tipp, erwartete Punkte, 1/X/2, Warum-Tab und Simulator arbeiten damit wie heute.
+- Die **Dixon-Coles-Korrektur entfällt**: Den Effekt, dass knappe Ergebnisse und Unentschieden häufiger sind, erzeugt das Modell über den Spielstand selbst.
+- Das Modell bleibt in der Poisson-Familie (stückweise Poisson-Prozess) und verletzt damit nicht das Nicht-Ziel „kein Machine Learning“ (4.5).
+
+### 9.4 Daten
+
+- OpenLigaDB liefert zu jedem Tor die Minute und den Spielstand danach, dazu bei jedem Spiel den Halbzeitstand. `scripts/fetch-backtest-data.mjs` speichert künftig auch die Tore.
+- **Nachspielzeit uneinheitlich erfasst:** Ein Tor in 45+2 steht mal als 45, mal als 47 in den Daten, teils mit `isOvertime`. Die Halbzeit entscheidet der Halbzeitstand: Die ersten n Tore gehören zur 1. Halbzeit. Dann gilt:
+  - 1. Halbzeit: Minute ≥ 45 oder `isOvertime` → Abschnitt 45+x.
+  - 2. Halbzeit: Minute ≥ 90 oder `isOvertime` → Abschnitt 90+x.
+- **Lücken:** Tore ohne Minute (BL1 2023: 18 von 985) und Spiele, deren Torzahl nicht zum Endstand passt (6 von 306), werden beim Kalibrieren weggelassen. Im Backtest zählen sie mit ihrem Endergebnis.
+- Die App braucht keine neuen Daten: Die Faktoren werden offline kalibriert und wie die Presets als Datei ausgeliefert.
+
+### 9.5 Kalibrierung und Abnahme
+
+- **Schätzung** per Maximum-Likelihood aus den Torzeitpunkten der Trainingssaisons 2016–2020. Skript in `research/`, Ergebnis als Parameterdatei.
+- **Abnahme im Backtest** auf den Prüfsaisons 2021–2025 gegen `dyn` (mit Dämpfung 0,9). Gemessen werden Log-Loss, Kicktipp-Punkte und Kalibrierung.
+- Das Modell wird **Standardmodell**, wenn Log-Loss und Kalibrierung besser sind und die Punkte nicht schlechter. Sonst bleibt es als Vergleichsmodell unter Agenten.
+- **Jeder Faktor einzeln:** Zeit, Spielstand, Serie und Saisonphase werden nacheinander zugeschaltet. Bleibt nur, was im Backtest hilft.
+
+### 9.6 Erwartungen und offene Punkte
+
+- Der Spielstand-Effekt ist in der Literatur gut belegt. Er dürfte vor allem die Verteilung der knappen Ergebnisse verbessern und damit die exakten Tipps, also das offene Punkteziel.
+- Die Saisonphase ist schwerer zu messen: Pro Saison gibt es nur wenige Spiele, in denen es am Ende wirklich um etwas geht. Ihren Effekt erwarten wir klein. Für die Prognose muss die Tabellenlage vor dem Spieltag bekannt sein, Walk-forward ist dabei Pflicht.
+- Platzverweise und Elfmeter bleiben draußen. Sie stehen nicht verlässlich in den Daten.
+- **Später möglich:** eine Live-Prognose während des Spiels („2:1 in der 70. Minute, wie geht es aus?“). Das Modell kann das von Haus aus, die App müsste dazu den Spielstand während des Spiels laden.
+
