@@ -1,6 +1,5 @@
 import React, { useState } from 'react'
-import { getShort } from '../../stats/statsType'
-import { BASE_RATE } from '../../stats/modelQuality'
+import { getShort, BASE_RATE } from '../../model'
 import { getAgentColorScale } from './colors'
 import './QualityView.css'
 

@@ -1,5 +1,5 @@
-import { computeModelQuality, BASE_RATE } from './modelQuality'
-import { TotalGoalsVsTotalGoals, TwoToOne } from './statsType'
+import { computeModelQuality, BASE_RATE } from '.'
+import { TotalGoalsVsTotalGoals, TwoToOne } from '.'
 
 let id = 0
 const m = (md, h, a, hg, ag) => ({ id: ++id, matchDayId: md, teamHomeId: h, teamAwayId: a, fullTimeHome: hg, fullTimeAway: ag, isFinished: true, matchDateTime: `2025-08-${10 + md}` })

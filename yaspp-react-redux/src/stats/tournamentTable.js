@@ -1,15 +1,9 @@
-import { deriveGroups, orderGroupsByKickoff } from '../simulation/tournament'
+import { deriveGroups, orderGroupsByKickoff, hasResult } from '../model'
+
+export { hasResult }
 
 const toTime = (m) => (m.matchDateTime ? new Date(m.matchDateTime).getTime() : m.matchDayId)
 const byDate = (a, b) => toTime(a) - toTime(b)
-
-export const hasResult = (m) =>
-  !!m &&
-  m.isFinished &&
-  m.fullTimeHome !== '-' &&
-  m.fullTimeAway !== '-' &&
-  Number.isFinite(Number(m.fullTimeHome)) &&
-  Number.isFinite(Number(m.fullTimeAway))
 
 // Simplified ranking: points, goal difference, goals scored. (FIFA also uses
 // head-to-head and fair-play criteria, which the data does not cover.)

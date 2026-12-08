@@ -5,7 +5,7 @@ import {
   updateMatchDaysIfNecessary,
 } from '../actions/ActionBuilderWithStore'
 import * as actionBuilder from '../actions/ActionBuilder'
-import { isTournamentLeague } from '../simulation/params'
+import { isTournamentLeague } from '../model'
 import ListNavigator from './ListNavigator'
 import YearSelector from './YearSelector'
 import { getSelectedYears, getSelectedMatchs } from '../utils/filter'

@@ -4,7 +4,7 @@ import moment from 'moment'
 import { computeTeamFacts, computeLeagueRankings } from '../stats/matchFacts'
 import { computeHeadToHead, missingSeasons } from '../stats/headToHead'
 import { dispatchFetchAllMatchs } from '../actions/ActionBuilderWithStore'
-import { isTournamentLeague } from '../simulation/params'
+import { isTournamentLeague } from '../model'
 import allLeagues from '../services/leagues'
 import './MatchDetailsFacts.css'
 

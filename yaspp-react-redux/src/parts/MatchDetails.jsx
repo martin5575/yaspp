@@ -5,7 +5,7 @@ import { MatchDetailsKicktippTop3 } from './MatchDetailsKicktippTop3'
 import { MatchDetailsPlusMinus } from './MatchDetailsPlusMinus'
 import MatchDetailsStats from './MatchDetailsStats'
 import { MatchDetailsFacts } from './MatchDetailsFacts'
-import { getKey, getShort, getDescription } from '../stats/statsType'
+import { getKey, getShort, getDescription } from '../model'
 import './MatchDetails.css'
 
 const logoSize = 20;

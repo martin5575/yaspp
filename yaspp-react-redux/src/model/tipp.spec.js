@@ -1,4 +1,4 @@
-import { getRecommendedTipp, getEarnedPoints } from './index'
+import { getRecommendedTipp, getEarnedPoints } from '.'
 
 test('recommended tipp for goal-based model has expected points', () => {
   const t = getRecommendedTipp({ home: 2.2, away: 0.8 })

@@ -1,19 +1,36 @@
-import { aggregateSeasonInfo, calcStats } from './seasonInfo'
-import { calcWinLossTieProbs } from '../maths/probabilities'
-import { getRecommendedTipp, getPointsForTipp } from '../kicktipp'
-import { hasResult } from './tournamentTable'
+// Forecast quality of the models (log-loss, Brier, hit rate, Kicktipp points,
+// calibration), walk-forward over a season.
+import type { Match, OutcomeProbs } from './types.ts'
+import { hasResult } from './types.ts'
+import { aggregateSeasonInfo } from './seasonStats.ts'
+import { calcStats, type PredictParams } from './predict.ts'
+import { calcWinLossTieProbs } from './probs.ts'
+import { getRecommendedTipp, getPointsForTipp } from './tipp.ts'
 
 export const BASE_RATE = 'base'
 export const CALIBRATION_BINS = 10
-const OUTCOMES = ['win', 'tie', 'loss']
+type Outcome = keyof OutcomeProbs
+const OUTCOMES: Outcome[] = ['win', 'tie', 'loss']
 
-const outcomeOf = (m) => {
+const outcomeOf = (m: Match): Outcome => {
   const hg = Number(m.fullTimeHome)
   const ag = Number(m.fullTimeAway)
   return hg > ag ? 'win' : hg === ag ? 'tie' : 'loss'
 }
 
-const emptyAcc = () => ({
+interface Bin { n: number; sumP: number; hits: number }
+interface Acc { n: number; logLoss: number; brier: number; hits: number; points: number; bins: Bin[] }
+
+export interface QualityResult {
+  n: number
+  logLoss: number | null
+  brier: number | null
+  hitRate: number | null
+  points: number
+  calibration: { predicted: number; observed: number; n: number }[]
+}
+
+const emptyAcc = (): Acc => ({
   n: 0,
   logLoss: 0,
   brier: 0,
@@ -22,7 +39,7 @@ const emptyAcc = () => ({
   bins: Array.from({ length: CALIBRATION_BINS }, () => ({ n: 0, sumP: 0, hits: 0 })),
 })
 
-function addPrediction(acc, probs, outcome, tipPoints) {
+function addPrediction(acc: Acc, probs: OutcomeProbs, outcome: Outcome, tipPoints: number | null) {
   const p = Math.max(probs[outcome] || 0, 1e-6)
   acc.n++
   acc.logLoss += -Math.log(p)
@@ -40,7 +57,7 @@ function addPrediction(acc, probs, outcome, tipPoints) {
   }
 }
 
-const finish = (acc) => ({
+const finish = (acc: Acc): QualityResult => ({
   n: acc.n,
   logLoss: acc.n ? acc.logLoss / acc.n : null,
   brier: acc.n ? acc.brier / acc.n : null,
@@ -62,15 +79,19 @@ const finish = (acc) => ({
 // Reference row BASE_RATE: the 1/X/2 frequencies of the season so far
 // (Laplace-smoothed), i.e. a forecast without any team information.
 // `paramsFor(agent)` returns the calcStats params (preset, dyn tuning, …).
-export function computeModelQuality(matchs, agents, paramsFor = () => ({})) {
+export function computeModelQuality(
+  matchs: Match[],
+  agents: string[],
+  paramsFor: (agent: string) => PredictParams | null | undefined = () => ({})
+): Record<string, QualityResult> {
   const played = (matchs || []).filter(hasResult)
   const days = [...new Set(played.map((m) => m.matchDayId))].sort((a, b) => a - b)
-  const acc = Object.fromEntries([...agents, BASE_RATE].map((a) => [a, emptyAcc()]))
+  const acc: Record<string, Acc> = Object.fromEntries([...agents, BASE_RATE].map((a) => [a, emptyAcc()]))
 
   for (const day of days) {
     const prev = played.filter((m) => m.matchDayId < day)
     const seasonInfo = aggregateSeasonInfo(prev)
-    const counts = { win: 1, tie: 1, loss: 1 }
+    const counts: OutcomeProbs = { win: 1, tie: 1, loss: 1 }
     for (const m of prev) counts[outcomeOf(m)]++
     const total = counts.win + counts.tie + counts.loss
     const baseProbs = { win: counts.win / total, tie: counts.tie / total, loss: counts.loss / total }

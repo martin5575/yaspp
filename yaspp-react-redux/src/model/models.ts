@@ -1,3 +1,20 @@
+// Prediction models ("agents"). Every model turns the data before a match
+// into expected goals (see predict.ts).
+
+export interface ModelParams {
+  alpha?: number
+  recentN?: number
+  useDefenseFactor?: boolean
+}
+
+export interface ModelDefinition {
+  key: string
+  short: string
+  description: string
+  params?: ModelParams
+  isFixed?: boolean
+}
+
 export const TotalGoalsVsTotalGoals = "tg_vs_tg"
 export const TotalGoalsVsTotalGoalsWithDefenseFactor = "tgdf_vs_tgdf"
 export const HomeGoalsVsAwayGoals = "hg_vs_ag"
@@ -8,7 +25,7 @@ export const OneToZero = "1_0"
 export const OneToOne = "1_1"
 export const TotalPointsVsTotalPoints = "tp_vs_tp"
 
-export const getKeys = () => {
+export const getKeys = (): string[] => {
     return [
         TotalGoalsVsTotalGoals,
         TotalGoalsVsTotalGoalsWithDefenseFactor,
@@ -22,7 +39,7 @@ export const getKeys = () => {
     ]
 }
 
-const definitions = [
+const definitions: ModelDefinition[] = [
     {
         key: TotalGoalsVsTotalGoals,
         short: "t-t",
@@ -79,25 +96,26 @@ const definitions = [
     }
 ]
 
-const find = (key) => definitions.find(x=>x.key===key)
+const find = (key: string) => definitions.find(x=>x.key===key)
 
-export const getDescription = (key) => {
+export const getDescription = (key: string) => {
     const item = find(key)
     return item ? item.description : ""
 }
 
-export const getShort = (key) => {
+export const getShort = (key: string) => {
     const item = find(key)
     return item ? item.short : ""
 }
 
-export const getParams = (key) => {
+export const getParams = (key: string) => {
     const item = find(key)
     return item ? item.params : undefined
 }
 
 export const getDefinitions = () => definitions
 
-export const getNextId = (currentId) => ++currentId % definitions.length
+export const getNextId = (currentId: number) => ++currentId % definitions.length
 
-export const getKey = (currentId) => definitions[currentId].key
+export const getKey = (currentId: number) => definitions[currentId].key
+export const isFixedModel = (key: string): boolean => !!find(key)?.isFixed

@@ -1,6 +1,6 @@
 import React from 'react'
 import './MatchDetailsHeatmap.css'
-import { calcResultProbs } from '../maths/probabilities'
+import { calcResultProbs } from '../model'
 
 export function MatchDetailsHeatmap(props) {
   const hg = props.stats.home

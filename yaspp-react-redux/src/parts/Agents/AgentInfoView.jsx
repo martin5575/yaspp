@@ -1,7 +1,6 @@
 import React, { useState } from 'react'
-import { getDefinitions, getParams } from '../../stats/statsType'
+import { getDefinitions, getParams, aggregateSeasonInfo } from '../../model'
 import * as actionBuilder from '../../actions/ActionBuilder'
-import { aggregateSeasonInfo } from '../../stats/seasonInfo'
 import { getAllLeagues, getAllTeams, getAllYearsByLeague, getAllMatchs } from '../../reducers/selectors/modelSelector'
 import { getSelectedLeague, getSelectedYear } from '../../reducers/selectors/uiSelector'
 

@@ -1,11 +1,7 @@
 import React from 'react'
 import './MatchDetailsTop3.css'
-import { formatStats, calcStats } from '../stats/seasonInfo'
-import {
-  formatRate,
-  formatPercentage,
-  calcResultProbs,
-} from '../maths/probabilities'
+import { calcStats, calcResultProbs } from '../model'
+import { formatStats, formatRate, formatPercentage } from '../utils/format'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Button, Card,CardBody, CardTitle } from 'reactstrap'
 import _ from 'lodash'

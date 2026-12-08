@@ -3,7 +3,7 @@ import {
   calcWinLossTieProbs,
   calcTieProbs,
   DEFAULT_RHO,
-} from './probabilities'
+} from '.'
 
 // @ts-ignore
 test('zero prob, zero length, ie prob for 0:0 only', () => {
