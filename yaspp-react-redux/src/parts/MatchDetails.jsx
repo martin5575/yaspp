@@ -6,7 +6,8 @@ import { MatchDetailsPlusMinus } from './MatchDetailsPlusMinus'
 import MatchDetailsStats from './MatchDetailsStats'
 import { MatchDetailsFacts } from './MatchDetailsFacts'
 import { MatchDetailsWhy } from './MatchDetailsWhy'
-import { getKey, getShort, getDescription } from '../model'
+import { MatchDetailsLive } from './MatchDetailsLive'
+import { getKey, getShort, getDescription, liveState } from '../model'
 import './MatchDetails.css'
 
 const logoSize = 20;
@@ -18,11 +19,12 @@ export function MatchDetails(props) {
     const stats = props.stats;
     const selectedModelId = props.selectedModelId;
     const previousMatchs = props.previousMatchs;
-  const [activeView, setActiveView] = useState('why')
+  const [activeView, setActiveView] = useState(() => (match && ['running', 'halftime'].includes(liveState(match).status) ? 'live' : 'why'))
     if (!teams || !match || !seasonInfo) return <div>empty</div>
 
   const views = [
     { id: 'why', label: 'Warum?' },
+    { id: 'live', label: 'Live', running: ['running', 'halftime'].includes(liveState(match).status) },
     { id: 'overview', label: 'Overview' },
     { id: 'plusminus', label: '+/-' },
     { id: 'heatmap', label: 'Heatmap' },
@@ -90,7 +92,7 @@ export function MatchDetails(props) {
               className={`md-tab ${activeView===v.id ? 'active' : ''}`}
               onClick={()=>setActiveView(v.id)}
             >
-              <span className='md-tab-label'>{v.label}</span>
+              <span className='md-tab-label'>{v.running && <span className='live-dot' aria-label='läuft' />}{v.label}</span>
             </button>
           ))}
         </div>
@@ -107,6 +109,15 @@ export function MatchDetails(props) {
             modelKey={getKey(selectedModelId)}
             scheme={props.scheme}
             stats={stats}
+          />
+        )}
+        {activeView==='live' && (
+          <MatchDetailsLive
+            teams={teams}
+            match={match}
+            seasonInfo={seasonInfo}
+            previousMatchs={previousMatchs}
+            params={props.params}
           />
         )}
         {activeView==='overview' && Overview}

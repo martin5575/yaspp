@@ -250,3 +250,67 @@ export const zoneBoundaries = (zones: { from: number; to: number }[], teams: num
 }
 
 export const isTeamAtStake = (stakes: Set<string>, id: TeamId): boolean => stakes.has(String(id))
+
+// ── Live state ─────────────────────────────────────────────────────────────
+
+// Label for the state at the start of slice t (0 = kick-off, 10 = half time,
+// 20 = final whistle)
+export const sliceStartLabel = (t: number): string => {
+  if (t <= 0) return 'Anpfiff'
+  if (t < 9) return `${t * 5}. Minute`
+  if (t === 9) return '45. Minute, Nachspielzeit'
+  if (t === 10) return 'Halbzeit'
+  if (t < 19) return `${45 + (t - 10) * 5}. Minute`
+  if (t === 19) return '90. Minute, Nachspielzeit'
+  return 'Abpfiff'
+}
+
+// Slice that is being played in match minute m of the given half
+export const sliceOfMinute = (minute: number, half: 1 | 2): number => {
+  if (half === 1) return minute >= 45 ? 9 : clamp(Math.floor(Math.max(0, minute) / 5), 0, 8)
+  return minute >= 90 ? 19 : 10 + clamp(Math.floor((minute - 45) / 5), 0, 8)
+}
+
+// Typical timing of a match in minutes after kick-off
+const FIRST_HALF_END = 48 // 45 + stoppage
+const SECOND_HALF_START = 63 // + 15 minutes break
+
+export interface LiveState {
+  // slice that is played now (10 at half time, 20 when over)
+  slice: number
+  score: [number, number]
+  // estimated match minute (null before kick-off / at half time / after)
+  minute: number | null
+  status: 'before' | 'running' | 'halftime' | 'over'
+}
+
+// Where a match stands now. The minute is estimated from the kick-off time
+// (OpenLigaDB has no live clock); the minute of the last goal is a lower bound.
+export function liveState(
+  match: {
+    matchDateTime?: string
+    isFinished?: boolean
+    fullTimeHome?: number | string | null
+    fullTimeAway?: number | string | null
+    liveHome?: number
+    liveAway?: number
+    liveMinute?: number
+  },
+  now: number = Date.now()
+): LiveState {
+  const final: [number, number] = [goalsOf(match.fullTimeHome), goalsOf(match.fullTimeAway)]
+  if (match.isFinished) return { slice: SLICES, score: final, minute: null, status: 'over' }
+  const kickoff = match.matchDateTime ? Date.parse(match.matchDateTime) : NaN
+  const elapsed = (now - kickoff) / 60000
+  if (!Number.isFinite(elapsed) || elapsed < 0) return { slice: 0, score: [0, 0], minute: null, status: 'before' }
+  const score: [number, number] = [match.liveHome ?? 0, match.liveAway ?? 0]
+  const goalMinute = match.liveMinute ?? 0
+  if (elapsed < FIRST_HALF_END && goalMinute <= 45) {
+    const minute = Math.max(Math.floor(elapsed), goalMinute)
+    return { slice: sliceOfMinute(minute, 1), score, minute, status: 'running' }
+  }
+  if (elapsed < SECOND_HALF_START && goalMinute <= 45) return { slice: 10, score, minute: null, status: 'halftime' }
+  const minute = Math.max(45 + Math.floor(elapsed - SECOND_HALF_START), goalMinute, 46)
+  if (minute > 100) return { slice: 19, score, minute: 90, status: 'running' }
+  return { slice: sliceOfMinute(minute, 2), score, minute, status: 'running' }
+}

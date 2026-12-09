@@ -42,7 +42,7 @@ function venueText(venue, homeName, awayName) {
   }
 }
 
-function OutcomeBar({ probs, homeName, awayName }) {
+export function OutcomeBar({ probs, homeName, awayName }) {
   const parts = [
     { key: 'win', label: homeName, p: probs.win },
     { key: 'tie', label: 'Remis', p: probs.tie },

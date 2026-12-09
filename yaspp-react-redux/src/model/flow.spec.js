@@ -24,6 +24,9 @@ import {
   Flow,
   Dynamic,
   FLOW_PARAMS,
+  liveState,
+  sliceOfMinute,
+  sliceStartLabel,
 } from '.'
 
 describe('goalSlices', () => {
@@ -151,5 +154,40 @@ describe('model "sv" (match flow) in calcStats', () => {
     expect(FLOW_PARAMS.time).toHaveLength(SLICES)
     expect(FLOW_PARAMS.score).toHaveLength(3)
     expect(Math.max(...FLOW_PARAMS.time)).toBe(FLOW_PARAMS.time[19])
+  })
+})
+
+describe('live state', () => {
+  const kickoff = '2026-12-12T15:30:00'
+  const at = (min) => Date.parse(kickoff) + min * 60000
+  const match = { matchDateTime: kickoff, isFinished: false }
+  test('before, first half, half time, second half', () => {
+    expect(liveState(match, at(-10)).status).toBe('before')
+    expect(liveState(match, at(12))).toMatchObject({ status: 'running', minute: 12, slice: 2, score: [0, 0] })
+    expect(liveState(match, at(46)).slice).toBe(9)
+    expect(liveState(match, at(55))).toMatchObject({ status: 'halftime', slice: 10 })
+    expect(liveState(match, at(63 + 25))).toMatchObject({ status: 'running', minute: 70, slice: 15 })
+    expect(liveState(match, at(63 + 47)).slice).toBe(19)
+  })
+  test('score and minute of the last goal', () => {
+    const m = { ...match, liveHome: 2, liveAway: 1, liveMinute: 58 }
+    // the clock estimate says half time, but a goal in the 58th minute was scored
+    expect(liveState(m, at(55))).toMatchObject({ status: 'running', minute: 58, slice: 12, score: [2, 1] })
+  })
+  test('finished match', () => {
+    expect(liveState({ ...match, isFinished: true, fullTimeHome: 3, fullTimeAway: 1 })).toMatchObject({ status: 'over', score: [3, 1], slice: SLICES })
+  })
+  test('slices of minutes and labels', () => {
+    expect([0, 4, 5, 44, 45, 47].map((m) => sliceOfMinute(m, 1))).toEqual([0, 0, 1, 8, 9, 9])
+    expect([46, 50, 89, 90, 94].map((m) => sliceOfMinute(m, 2))).toEqual([10, 11, 18, 19, 19])
+    expect(sliceStartLabel(0)).toBe('Anpfiff')
+    expect(sliceStartLabel(10)).toBe('Halbzeit')
+    expect(sliceStartLabel(15)).toBe('70. Minute')
+  })
+  test('from a live score the remaining match is played', () => {
+    const m = flowResultProbs(1.5, 1.2, FLOW_PARAMS, {}, { fromSlice: 15, from: [2, 1] })
+    expect(m[0][0]).toBe(0)
+    expect(m[2][1]).toBeGreaterThan(0.3)
+    expect(outcomeProbs(m).win).toBeGreaterThan(0.6)
   })
 })

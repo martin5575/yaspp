@@ -3,6 +3,7 @@ import type { MatchDay, StoredMatch, Team } from '../data/schema.ts'
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- raw API JSON */
 type OlResult = { resultName?: string; resultTypeID?: number; pointsTeam1: number; pointsTeam2: number }
+type OlGoal = { goalID?: number; scoreTeam1: number; scoreTeam2: number; matchMinute?: number | null }
 export type OlTeam = { teamId: number; shortName: string; teamIconUrl: string; teamName: string }
 export type OlMatch = {
   matchID: number
@@ -14,6 +15,7 @@ export type OlMatch = {
   leagueId: number
   lastUpdateDateTime: string
   matchResults: OlResult[]
+  goals?: OlGoal[]
 }
 export type OlGroup = { groupOrderID: number | string; groupName: string; groupID: number | string }
 function mapMatch(olMatch: OlMatch, league: string, year: number): StoredMatch {
@@ -44,6 +46,10 @@ function mapMatch(olMatch: OlMatch, league: string, year: number): StoredMatch {
   const halfTimeAway = halfTimeResult ? halfTimeResult.pointsTeam2 : '-'
   const fullTimeHome = pitchResult ? pitchResult.pointsTeam1 : '-'
   const fullTimeAway = pitchResult ? pitchResult.pointsTeam2 : '-'
+  // running match: current score and minute from the goals (live prediction)
+  const lastGoal = !isFinished && olMatch.goals?.length
+    ? olMatch.goals.reduce((a, b) => (b.scoreTeam1 + b.scoreTeam2 > a.scoreTeam1 + a.scoreTeam2 ? b : a))
+    : null
   return {
     id,
     teamHomeId,
@@ -60,6 +66,13 @@ function mapMatch(olMatch: OlMatch, league: string, year: number): StoredMatch {
     fullTimeHome,
     fullTimeAway,
     ...(extraTimeResult ? { afterExtraTime: true } : {}),
+    ...(lastGoal
+      ? {
+          liveHome: lastGoal.scoreTeam1,
+          liveAway: lastGoal.scoreTeam2,
+          ...(lastGoal.matchMinute != null ? { liveMinute: lastGoal.matchMinute } : {}),
+        }
+      : {}),
     ...(penaltyResult
       ? { penaltyHome: penaltyResult.pointsTeam1, penaltyAway: penaltyResult.pointsTeam2 }
       : {}),

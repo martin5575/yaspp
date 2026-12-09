@@ -249,9 +249,9 @@ The WM26 OpenLigaDB data contains all 8 rounds (3 group + R32 + R16 + QF + SF + 
   - Kalibrierung ≤ 3 pp: nur mit s ≈ 0,7 erreichbar.
   - Ideen für später: gegnerbereinigte Stärken und ein eigener Heimvorteil je Team. Außerdem wird die Torzahl der Gäste leicht überschätzt (λ 1,37 statt 1,34 tatsächlich).
 
-## 17. V2.6 Spielverlaufsmodell (Forschungsstand)
+## 17. V2.6 Spielverlaufsmodell ✅
 
-Entwurf: zielbild-v2.md §9. Umgesetzt sind Modellkern, Daten und Kalibrierung. Die App nutzt das Modell noch nicht.
+Entwurf: zielbild-v2.md §9. Umgesetzt sind Modellkern, Daten, Kalibrierung, das Vergleichsmodell „sv“ und die Live-Prognose (Abschnitt „In der App“ unten).
 
 - **Daten**: `research/data/goals-bl.json` mit Halbzeitstand und Torminuten aller Backtest-Spiele 2015–2025.
   - BL1 ist fast vollständig: pro Saison haben 0–14 Spiele Lücken.
@@ -297,4 +297,11 @@ Entwurf: zielbild-v2.md §9. Umgesetzt sind Modellkern, Daten und Kalibrierung. 
   - **Leverkusen 2023/24:** insgesamt 1,13× Tore und nur 0,64× Gegentore, also viel stärker, als dyn erwartete. Die Situationen selbst sind unauffällig: 10 statt 7,5 Tore bei Rückstand (z 0,9), 22 statt 20,5 Tore ab der 76. Minute (z 0,3). Die späten Tore erklärt das allgemeine Modell, also viele Tore in der Schlussphase und häufige Gleichstände.
   - **Bayern:** keine Saison mit |z| ≥ 2. 2025/26 kam am nächsten: 23 statt 15,2 Tore bei Rückstand (z 2,0).
   - **Folgerung:** Die Effekte von Spielstand und Spielzeit gelten für die ganze Liga. Teamspezifische Faktoren würden nur Rauschen anpassen.
+- **In der App**:
+  - **Modell „sv“** (Spielverlauf): Es nutzt die Teamstärken von dyn und rechnet das Spiel über die 20 Abschnitte. Die Faktoren stammen aus BL1+BL2 2022–2025 (`src/model/flowParams.ts`, erzeugt mit `npm run flow -- --app`). Die Saisonphase bleibt in der App draußen.
+  - sv ist im Cockpit wählbar und erscheint unter Agenten und in der Modellgüte. dyn bleibt Standard.
+  - Wahrscheinlichkeiten, Heatmap, Top 3, +/-, Tipp und Modellgüte nehmen die Ergebnismatrix des Modells, wenn es eine liefert (`statsMatrix`, `statsOutcomes`, `getTopTippsForStats`).
+  - **Backtest**: sv 1,0366 Log-Loss / 1,256 Pkt / 6,6 pp gegen dyn 1,0381 / 1,261 / 7,1 pp. Die Jahre 2022–2025 stecken in den App-Faktoren und sind daher nicht ganz unabhängig.
+  - **Tab „Live“** in den Spieldetails: Spielstand (+/−) und Minute (Regler über die 20 Abschnitte) sind einstellbar. Angezeigt werden die Ausgangswahrscheinlichkeiten, die vier wahrscheinlichsten Endstände und die noch erwarteten Tore.
+  - Bei laufenden Spielen ist der Tab vorbelegt und öffnet sich zuerst; der Reiter zeigt einen roten Punkt. Der Spielstand kommt aus den OpenLigaDB-Toren (`liveHome`, `liveAway`, `liveMinute`). Die Minute wird aus der Anstoßzeit geschätzt (`liveState`), die Minute des letzten Tors gilt als Untergrenze.
 

@@ -1,6 +1,6 @@
 # YASPP – Zielbild V2
 
-Stand: 09.12.2026 · beschlossen, Abschnitt 9 (Spielverlaufsmodell) geplant · Grundlage: `plan.md` Abschnitte 1–10
+Stand: 09.12.2026 · beschlossen, Abschnitt 9 (Spielverlaufsmodell) umgesetzt, siehe plan.md §17 · Grundlage: `plan.md` Abschnitte 1–10
 
 ---
 
@@ -164,7 +164,7 @@ Regeln:
 | **V2.3 Erklärung & Tabelle** | „Warum dieser Tipp?“, Simulator-Spalten in der Tabelle, Code-Splitting | Bundle-Ziel erreicht |
 | **V2.4 TypeScript & Aufräumen** | TS für `data/` und `store/`, Redux Toolkit, moment/ramda raus (moment schon in V2.3 fürs Bundle-Ziel), `research/README.md` | Technik auf Stand |
 | **V2.5 Modellgüte** | Kalibrierung, Abdeckung und Simulator-Zeit messen und in CI prüfen; Modell per Backtest verbessern (Dämpfung der Teamstärken) | Ziele aus §6 messbar, Log-Loss-Ziel erreicht |
-| **V2.6 Spielverlaufsmodell** (geplant) | Torminuten in die Backtest-Daten, Modell mit 20 Abschnitten pro Spiel und Faktoren für Spielstand, Spielzeit, Serie und Saisonphase (siehe 9), Kalibrierung und Vergleich mit `dyn` | Neues Standardmodell, wenn es auf den Prüfsaisons besser ist |
+| **V2.6 Spielverlaufsmodell** | Torminuten in die Backtest-Daten, Modell mit 20 Abschnitten pro Spiel und Faktoren für Spielstand, Spielzeit, Serie und Saisonphase (siehe 9), Kalibrierung und Vergleich mit `dyn` | Neues Standardmodell, wenn es auf den Prüfsaisons besser ist |
 
 V2.0 zuerst, weil jede spätere Etappe auf dem gemeinsamen Modellkern und dem Backtest in CI aufbaut. Die Reihenfolge von V2.2–V2.4 ist flexibel.
 
@@ -180,7 +180,7 @@ V2.0 zuerst, weil jede spätere Etappe auf dem gemeinsamen Modellkern und dem Ba
 
 ---
 
-## 9. Spielverlaufsmodell (V2.6, geplant)
+## 9. Spielverlaufsmodell (V2.6)
 
 `dyn` schätzt die Tore für die ganzen 90 Minuten auf einmal. Wie ein Spiel verläuft, spielt dabei keine Rolle. Das Spielverlaufsmodell rechnet das Spiel dagegen Abschnitt für Abschnitt durch. Wie viele Tore im nächsten Abschnitt zu erwarten sind, hängt vom bisherigen Verlauf ab. Wer zurückliegt, greift an; wer führt, kontert.
 

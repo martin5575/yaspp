@@ -32,6 +32,10 @@ export interface StoredMatch extends Match {
   afterExtraTime?: boolean
   penaltyHome?: number
   penaltyAway?: number
+  // running match: score after the last goal and its minute (OpenLigaDB goals)
+  liveHome?: number
+  liveAway?: number
+  liveMinute?: number
 }
 
 export interface TeamOfSeason {
