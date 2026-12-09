@@ -8,14 +8,17 @@
 // points or calibration. Data: research/data/matches-bl.json
 // (scripts/fetch-backtest-data.mjs).
 import { readFileSync, writeFileSync } from 'node:fs'
-import { getKeys, getShort, BASE_RATE, Dynamic } from '../src/model/index.ts'
-import { evaluate, FIRST_YEAR, LAST_YEAR, LEAGUES, TRAIN_YEARS, TEST_YEARS, CALIBRATION_MIN_N, type Summary } from './backtest-lib.ts'
+import { getKeys, getShort, BASE_RATE, Dynamic, Flow } from '../src/model/index.ts'
+import { evaluate, range, FIRST_YEAR, LAST_YEAR, LEAGUES, TRAIN_YEARS, TEST_YEARS, CALIBRATION_MIN_N, type Summary } from './backtest-lib.ts'
 
 // Allowed slack before the check fails (the data is fixed, so this only
 // absorbs rounding and floating-point differences between platforms)
 const TOLERANCE = { logLoss: 0.0005, pointsPerMatch: 0.002, calibrationError: 0.002 }
-// Targets from zielbild-v2.md §6 (reported, not enforced)
-const TARGET = { logLoss: 1.04, pointsPerMatch: 1.27, calibrationError: 0.03 }
+// Targets from zielbild-v2.md §6 (reported, not enforced). Points per league
+// since V2.9: BL2 is clearly harder to predict, so one target over both
+// leagues mostly measured the league mix.
+const TARGET = { logLoss: 1.04, calibrationError: 0.03 }
+const POINTS_TARGET: Record<string, number> = { bl1: 1.33, bl2: 1.22 }
 
 const baselineUrl = new URL('./backtest-baseline.json', import.meta.url)
 
@@ -50,10 +53,29 @@ console.log(`\ndyn nach Saisons${pad('Log-Loss', 16)}${pad('Pkt/Sp', 8)}${pad('K
 console.log(line(`Training ${TRAIN_YEARS[0]}–${TRAIN_YEARS.at(-1)}`, train))
 console.log(line(`Prüfung ${TEST_YEARS[0]}–${TEST_YEARS.at(-1)}`, test))
 
+const byLeague = Object.fromEntries(LEAGUES.map((l) => [l, evaluate([Dynamic], { leagues: [l] })[Dynamic]]))
+console.log(`\ndyn nach Ligen${pad('Log-Loss', 18)}${pad('Pkt/Sp', 8)}${pad('Kalib.', 9)}`)
+for (const [l, s] of Object.entries(byLeague)) console.log(line(l.toUpperCase(), s))
+
+// Paired comparison on the same matches: per league season the points of
+// sv minus dyn; the spread over the seasons gives the standard error.
+const diffs = LEAGUES.flatMap((l) =>
+  range(FIRST_YEAR, LAST_YEAR).map((y) => {
+    const q = evaluate([Dynamic, Flow], { leagues: [l], years: [y] })
+    return { n: q[Dynamic].n, d: q[Flow].pointsPerMatch! - q[Dynamic].pointsPerMatch! }
+  })
+)
+const nAll = diffs.reduce((a, x) => a + x.n, 0)
+const mean = diffs.reduce((a, x) => a + x.n * x.d, 0) / nAll
+const se = Math.sqrt(diffs.reduce((a, x) => a + x.n * (x.d - mean) ** 2, 0) / nAll / (diffs.length - 1))
+console.log(`\nsv − dyn, Punkte auf denselben Spielen: ${mean >= 0 ? '+' : ''}${mean.toFixed(3)} ± ${se.toFixed(3)} (Standardfehler über ${diffs.length} Saisons)`)
+
 const target = (ok: boolean) => (ok ? '✓' : '✗')
 console.log(
-  `\nZiele V2: Log-Loss ≤ ${TARGET.logLoss} ${target(d.logLoss <= TARGET.logLoss)}, ` +
-    `Punkte ≥ ${TARGET.pointsPerMatch} ${target((d.pointsPerMatch ?? 0) >= TARGET.pointsPerMatch)}, ` +
+  `\nZiele: Log-Loss ≤ ${TARGET.logLoss} ${target(d.logLoss <= TARGET.logLoss)}, ` +
+    Object.entries(POINTS_TARGET)
+      .map(([l, t]) => `Punkte ${l.toUpperCase()} ≥ ${t} ${target((byLeague[l]?.pointsPerMatch ?? 0) >= t)}, `)
+      .join('') +
     `Kalibrierung ≤ ${pctPt(TARGET.calibrationError)} ${target(d.calibrationError <= TARGET.calibrationError)}`
 )
 

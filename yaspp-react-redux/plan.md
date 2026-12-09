@@ -350,3 +350,23 @@ Entwurf: zielbild-v2.md §9. Umgesetzt sind Modellkern, Daten, Kalibrierung, das
   - Agenten-Bundle 154 → 114 KB, Haupt-Bundle 301 → 298 KB (war durch V2.7 knapp über das 300-KB-Ziel gerutscht).
 - **Smoke-Test** prüft zusätzlich die Agenten-Ansicht mit den d3-Diagrammen „Chart Details“ und „Multi Season“.
 
+## 20. V2.9 Ziele je Liga & Quotenstudie ✅
+
+- **Punkteziele je Liga** (zielbild-v2.md §6): BL2 ist deutlich schwerer vorherzusagen. Das gemeinsame Ziel ≥ 1,27 hat daher vor allem den Ligamix gemessen. Neu: BL1 ≥ 1,33 und BL2 ≥ 1,22, ausgehend von dyn V2.8 mit BL1 1,314 und BL2 1,200.
+- **`npm run backtest`** zeigt dyn je Liga und den direkten Vergleich sv − dyn auf denselben Spielen mit Standardfehler über die 20 Ligasaisons. Der Standardfehler dieses Paarvergleichs liegt bei etwa 0,003 Punkten, der des Punkteschnitts allein bei 0,018. Modellvergleiche laufen deshalb über die Differenz.
+- **Quotenstudie** (`npm run odds:fetch`, `npm run odds`; Quoten nur lokal, siehe research/README.md):
+  - 1X2-Quoten von football-data.co.uk für BL1+BL2 2016–2025. 6116 von 6120 Spielen sind über Datum und Ergebnis zugeordnet.
+  - Aus den Quoten werden Wahrscheinlichkeiten (Marge herausgerechnet). Daraus werden die erwarteten Tore bestimmt, bei denen Poisson + Dixon-Coles dieselben Sieg- und Niederlagenwahrscheinlichkeiten ergibt. Der Tipp wird wie bei dyn nach den erwarteten Punkten gewählt.
+  - Mischung: λ = λ_Quoten^w · λ_dyn^(1−w). Auf den Trainingssaisons ist w = 1 am besten, also nur Quoten.
+
+  | Schlussquoten, nur Quoten (w = 1) | Log-Loss | Pkt/Spiel | Δ Pkt zu dyn |
+  |---|---|---|---|
+  | Training 2016–2020 | 1,0225 (dyn 1,0356) | 1,260 | +0,019 ± 0,011 |
+  | Prüfung 2021–2025 | 1,0031 (dyn 1,0250) | 1,326 | +0,053 ± 0,018 |
+  | BL1 2016–2025 | 0,9777 (dyn 0,9994) | **1,345** | +0,031 ± 0,017 |
+  | BL2 2016–2025 | 1,0480 (dyn 1,0612) | **1,241** | +0,041 ± 0,015 |
+
+  Frühere Quoten (Marktschnitt vor dem Schlusskurs) sind fast genauso gut: Prüfung 1,322 Punkte, BL1 1,334, BL2 1,250.
+- **Ergebnis**: Der Markt schlägt dyn deutlich, im Log-Loss und um 0,02–0,05 Punkte pro Spiel. Mit Quoten wären beide neuen Ziele erreicht; mit Toren allein ist der Abstand größer als alles, was die Modellschritte V2.5–V2.8 gebracht haben. Eine Mischung aus Modell und Quoten bringt nichts über die Quoten hinaus.
+- **Offen, Entscheidung**: Quoten in der App bräuchten eine Quelle, deren Bedingungen eine öffentliche App erlauben. football-data.co.uk erlaubt nur private Nutzung. Möglich wäre eine nur lokal genutzte Erweiterung, z. B. eine Quoten-Spalte nur im Dev-Server.
+

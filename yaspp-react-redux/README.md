@@ -20,6 +20,7 @@ npm run bench      # Laufzeit Simulator, 10 000 Pfade
 npm run flow       # Spielverlaufsmodell: Faktoren schätzen, mit dyn vergleichen
 npm run check      # Typen, Tests mit Abdeckung, Backtest, Simulator-Zeit
 npm run e2e        # Smoke-Test der Oberfläche (Playwright, feste Testdaten statt OpenLigaDB)
+npm run odds       # Studie: Tipps nach Wettquoten gegen dyn (Quoten nur lokal, npm run odds:fetch)
 npm run build      # Produktions-Build nach build/
 ```
 

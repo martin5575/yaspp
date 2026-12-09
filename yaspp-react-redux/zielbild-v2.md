@@ -145,7 +145,9 @@ Regeln:
 | Ziel | Messung | Wert V1 | Ziel V2 |
 |---|---|---|---|
 | Prognosegüte | 1X2-Log-Loss `dyn`, Backtest BL1+BL2 2016–2025 | 1,044 | ≤ 1,040, nie schlechter |
-| Kicktipp-Ertrag | Punkte pro Spiel `dyn`, gleicher Backtest | 1,261 | ≥ 1,27 |
+| Kicktipp-Ertrag | Punkte pro Spiel `dyn`, gleicher Backtest, je Liga (seit V2.9; vorher ≥ 1,27 über beide Ligen) | BL1 1,314 / BL2 1,200 (Stand V2.8) | BL1 ≥ 1,33, BL2 ≥ 1,22 |
+| Modellvergleich | Punktedifferenz auf denselben Spielen, Standardfehler über die Saisons (`npm run backtest`) | – | Verbesserung nur, wenn größer als 2 Standardfehler |
+| Abstand zum Markt | Punkte nach Wettquoten minus `dyn`, Prüfsaisons (`npm run odds`) | – (Stand V2.9: +0,05) | kleiner werden |
 | Kalibrierung | max. Abweichung im Kalibrierungsdiagramm (10-%-Bereiche mit ≥ 100 Spielen) | nicht gemessen | ≤ 3 Prozentpunkte |
 | Tippen in einer Minute | Spieltag-Cockpit öffnen bis Tipps kopiert | nicht möglich | ≤ 3 Klicks |
 | Ladezeit Handy | Haupt-Bundle | 657 KB | < 300 KB |
@@ -174,7 +176,7 @@ V2.0 zuerst, weil jede spätere Etappe auf dem gemeinsamen Modellkern und dem Ba
 
 ## 8. Entscheidungen (08.12.2026)
 
-1. **Wettquoten:** nicht in V2. Kandidat für V3 („schlägt das Modell den Markt?“), sobald es eine Datenquelle gibt, die ohne Backend und legal abrufbar ist.
+1. **Wettquoten:** nicht in der App von V2. Kandidat für V3 („schlägt das Modell den Markt?“), sobald es eine Datenquelle gibt, die ohne Backend und legal abrufbar ist. Studie V2.9 (plan.md §20): Ja, der Markt schlägt das Modell, Tipps nach Quoten bringen etwa +0,05 Punkte pro Spiel. football-data.co.uk erlaubt die Nutzung aber nur Privatpersonen; die Quoten bleiben deshalb lokal und kommen nicht in die öffentliche App.
 2. **TypeScript:** Pflicht für `model/` und `data/`. UI-Dateien werden umgestellt, wenn man sie ohnehin anfasst.
 3. **Store:** Redux Toolkit, weil der Umbau kleiner ist. Mit IndexedDB als Datenhaltung bleibt im Store nur der UI-Zustand.
 4. **Feste Modelle (2:1, 1:0, 1:1) und `p-p`:** bleiben als Basislinie in der Modellgüte, werden in der Spielansicht aber nicht mehr angeboten.

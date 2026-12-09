@@ -23,3 +23,6 @@ yarn-error.log*
 *.swp
 *.swo
 /build
+
+# betting odds from football-data.co.uk: private use only, not redistributed
+/research/odds/

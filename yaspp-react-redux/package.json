@@ -34,6 +34,8 @@
     "bench": "node scripts/bench-simulation.ts",
     "flow": "node scripts/flow-calibrate.ts",
     "flow:teams": "node scripts/flow-teams.ts",
+    "odds:fetch": "node scripts/fetch-odds.mjs",
+    "odds": "node scripts/odds-study.ts",
     "e2e": "npm run build && playwright test",
     "check": "npm run typecheck && npm run test:coverage && npm run backtest && npm run bench"
   },

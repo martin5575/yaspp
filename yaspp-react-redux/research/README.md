@@ -83,3 +83,7 @@ npm run flow:teams -- Mainz  # einzelne Teams je Saison
 Spiele mit fehlenden Torminuten werden beim Schätzen weggelassen (BL1: wenige,
 BL2 2015, 2018, 2019, 2023–2025: viele). Ergebnisse und Befunde: `plan.md` §17.
 
+## Wettquoten (`odds/`, nur lokal)
+
+Historische 1X2-Quoten für BL1 und BL2 von football-data.co.uk, geladen mit `npm run odds:fetch` (`scripts/fetch-odds.mjs`). Die Seite erlaubt die Nutzung nur Privatpersonen und zur Vorhersage von Ligaspielen. Der Ordner ist deshalb in `.gitignore`, die Dateien werden weder committet noch ausgeliefert. Ins Repo kommen nur das Ladeskript, die Studie (`scripts/odds-study.ts`, `npm run odds`) und die Kennzahlen in plan.md §20.
+
