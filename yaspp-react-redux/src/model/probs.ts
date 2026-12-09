@@ -108,9 +108,21 @@ export const statsOutcomes = (stats: WithMatrix): OutcomeProbs => {
 
 export type Rng = () => number
 
-// Poisson random number (Knuth), fine for the λ of football matches
+// Above this λ Knuth gets slow (O(λ) draws) and exp(−λ) underflows to 0 at
+// λ ≈ 745, which made the loop never end; use a normal approximation instead.
+export const POISSON_KNUTH_MAX = 30
+
+// Poisson random number: Knuth for the λ of football matches, normal
+// approximation N(λ, λ) (Box-Muller, rounded, ≥ 0) for large λ
 export const samplePoisson = (lambda: number, rng: Rng = Math.random): number => {
-  if (lambda <= 0) return 0
+  if (!(lambda > 0)) return 0  // also NaN
+  if (!Number.isFinite(lambda)) return Number.MAX_SAFE_INTEGER
+  if (lambda > POISSON_KNUTH_MAX) {
+    const u1 = 1 - rng()  // (0, 1], avoids log(0)
+    const u2 = rng()
+    const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2)
+    return Math.max(0, Math.round(lambda + Math.sqrt(lambda) * z))
+  }
   const L = Math.exp(-lambda)
   let k = 0
   let p = 1
