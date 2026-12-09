@@ -3,6 +3,15 @@
 
 <head>
   <meta charset="utf-8">
+  <script>
+    // Served under a path prefix (e.g. mkk55.de/yaspp) without a trailing slash,
+    // the relative asset URLs (base './') would resolve against the parent
+    // directory. Add the slash before anything else loads.
+    (function (l) {
+      var last = l.pathname.split('/').pop()
+      if (last && last.indexOf('.') < 0) l.replace(l.pathname + '/' + l.search + l.hash)
+    })(window.location)
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f8f9fa">
   <!-- iOS home-screen app -->
