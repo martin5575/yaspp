@@ -1,0 +1,8 @@
+node_modules
+build
+coverage
+research
+.git
+.vscode
+.claude
+*.log
