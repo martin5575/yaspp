@@ -315,21 +315,28 @@ export default function SimulationView({ store, triggerClass }) {
   const nTeams   = teamIds.length;
   const N        = results?.nPaths || nPaths;
 
-  function setGlobal(key, val) {
-    const n = clampInput(val, LIMITS[key]);
+  // While typing (onChange) only the max is enforced: clamping the min per
+  // keystroke would turn the "1" of "10" into 3. The full range applies on
+  // blur (final), which writes only when it changes the value, so blurring an
+  // untouched field does not turn a model value into an override.
+  function clampFor(key, val, final) {
+    const n = clampInput(val, final ? LIMITS[key] : { min: -Infinity, max: LIMITS[key].max });
+    return final && n === Number(val) ? null : n;
+  }
+  function setGlobal(key, val, final = false) {
+    const n = clampFor(key, val, final);
     if (n === null) return;
     setGlobalParams(p => ({ ...p, [key]: n }));
   }
-  function setOverride(id, key, val) {
-    const n = clampInput(val, LIMITS[key]);
+  function setOverride(id, key, val, final = false) {
+    const n = clampFor(key, val, final);
     if (n === null) return;
     // keep the raw text while in range so partial input like "1." stays editable
     const v = n === Number(val) ? val : n;
     setOverrides(o => ({ ...o, [id]: { ...(o[id]||{}), [key]: v } }));
   }
-  function setPaths(val) {
-    // only the max while typing (clamping the min would turn "2" of "2000" into 100)
-    const n = clampInput(val, { min: 0, max: LIMITS.nPaths.max });
+  function setPaths(val, final = false) {
+    const n = clampFor('nPaths', val, final);
     if (n !== null) setNPaths(Math.round(n));
   }
 
@@ -508,7 +515,8 @@ export default function SimulationView({ store, triggerClass }) {
                     <div className="sim-input-hint">
                       <Input type="number" bsSize="sm" min={LIMITS.hostAdvantage.min} max={LIMITS.hostAdvantage.max} step="0.02"
                         value={fmt(hostAdvantage)}
-                        onChange={e => setGlobal('hostAdvantage', e.target.value)} />
+                        onChange={e => setGlobal('hostAdvantage', e.target.value)}
+                        onBlur={e => setGlobal('hostAdvantage', e.target.value, true)} />
                       <span>gilt nur für Gastgeber-Nationen</span>
                     </div>
                     <Label>Gastgeber</Label>
@@ -529,7 +537,8 @@ export default function SimulationView({ store, triggerClass }) {
                     <div className="sim-input-hint">
                       <Input type="number" bsSize="sm" min={LIMITS.homeAdvantage.min} max={LIMITS.homeAdvantage.max} step="0.05"
                         value={fmt(homeAdvantage)}
-                        onChange={e => setGlobal('homeAdvantage', e.target.value)} />
+                        onChange={e => setGlobal('homeAdvantage', e.target.value)}
+                        onBlur={e => setGlobal('homeAdvantage', e.target.value, true)} />
                       <span>λ_Heim = Angriff × Abwehr × <b>{fmt(homeAdvantage)}</b> × ⌀</span>
                     </div>
                   </>
@@ -537,23 +546,27 @@ export default function SimulationView({ store, triggerClass }) {
                 <Label>Gewichtung Formwerte (α)</Label>
                 <div className="sim-input-hint">
                   <Input type="number" bsSize="sm" min={LIMITS.alpha.min} max={LIMITS.alpha.max} step="0.05"
-                    value={globalParams.alpha} onChange={e => setGlobal('alpha', e.target.value)} />
+                    value={globalParams.alpha} onChange={e => setGlobal('alpha', e.target.value)}
+                    onBlur={e => setGlobal('alpha', e.target.value, true)} />
                   <span>0 = nur Langzeit, 1 = nur letzten N</span>
                 </div>
                 <Label>Letzte N Spiele</Label>
                 <Input type="number" bsSize="sm" min={LIMITS.recentN.min} max={LIMITS.recentN.max} step="1"
-                  value={globalParams.recentN} onChange={e => setGlobal('recentN', e.target.value)} />
+                  value={globalParams.recentN} onChange={e => setGlobal('recentN', e.target.value)}
+                  onBlur={e => setGlobal('recentN', e.target.value, true)} />
                 <Label>Lernrate γ</Label>
                 <div className="sim-input-hint">
                   <Input type="number" bsSize="sm" min={LIMITS.gamma.min} max={LIMITS.gamma.max} step="0.01"
-                    value={globalParams.gamma} onChange={e => setGlobal('gamma', e.target.value)} />
+                    value={globalParams.gamma} onChange={e => setGlobal('gamma', e.target.value)}
+                    onBlur={e => setGlobal('gamma', e.target.value, true)} />
                   <span>EMA pro Spiel</span>
                 </div>
               <Label>Liga-Ø (Tore/Team/Sp)</Label>
                 <div className="sim-input-hint">
                   <Input type="number" bsSize="sm" min={LIMITS.leagueAvgOverride.min} max={LIMITS.leagueAvgOverride.max} step="0.05"
                     value={fmt(effectiveLeagueAvg)}
-                    onChange={e => setGlobal('leagueAvgOverride', e.target.value)} />
+                    onChange={e => setGlobal('leagueAvgOverride', e.target.value)}
+                    onBlur={e => setGlobal('leagueAvgOverride', e.target.value, true)} />
                   <span className={globalParams.leagueAvgOverride != null ? 'sim-preset-active' : ''}>
                     {globalParams.leagueAvgOverride != null ? 'überschrieben' : 'aus Saison-Daten'}
                   </span>
@@ -589,13 +602,15 @@ export default function SimulationView({ store, triggerClass }) {
                           <Input type="number" bsSize="sm" className="sim-param-input"
                             min={LIMITS.attack.min} max={LIMITS.attack.max} step="0.05"
                             value={ov.attack !== undefined ? ov.attack : fmt(base.attack)}
-                            onChange={e => setOverride(id, 'attack', e.target.value)} />
+                            onChange={e => setOverride(id, 'attack', e.target.value)}
+                            onBlur={e => setOverride(id, 'attack', e.target.value, true)} />
                         </td>
                         <td>
                           <Input type="number" bsSize="sm" className="sim-param-input"
                             min={LIMITS.defense.min} max={LIMITS.defense.max} step="0.05"
                             value={ov.defense !== undefined ? ov.defense : fmt(base.defense)}
-                            onChange={e => setOverride(id, 'defense', e.target.value)} />
+                            onChange={e => setOverride(id, 'defense', e.target.value)}
+                            onBlur={e => setOverride(id, 'defense', e.target.value, true)} />
                         </td>
                       </tr>
                     );
@@ -613,7 +628,8 @@ export default function SimulationView({ store, triggerClass }) {
               <Input type="number" bsSize="sm" min={LIMITS.nPaths.min} max={LIMITS.nPaths.max} step="500"
                 value={nPaths} style={{ width: 110 }}
                 disabled={simState === 'running'}
-                onChange={e => setPaths(e.target.value)} />
+                onChange={e => setPaths(e.target.value)}
+                onBlur={e => setPaths(e.target.value, true)} />
               <Button color="primary" size="sm" disabled={simState === 'running'} onClick={runSimulation}>
                 {simState === 'running' ? 'Läuft…' : 'Starten'}
               </Button>
