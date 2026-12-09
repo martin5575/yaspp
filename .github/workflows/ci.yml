@@ -33,7 +33,11 @@ jobs:
           BENCH_BUDGET_MS: '4000'
       - name: Build
         run: npm run build
+      # Only the browser, no system packages: the runner image already has the
+      # libraries the headless shell needs (apt mirrors were sometimes slow).
+      - name: Install Playwright browser
+        run: npx playwright install chromium --only-shell
+        timeout-minutes: 5
       - name: UI smoke test (Playwright, fixed data instead of OpenLigaDB)
-        run: |
-          npx playwright install --with-deps chromium --only-shell
-          npx playwright test
+        run: npx playwright test
+        timeout-minutes: 5
