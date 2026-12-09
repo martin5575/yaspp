@@ -1,0 +1,58 @@
+// UI smoke test (zielbild-v2.md §5.4): the built app loads a season, shows
+// tips, explains a match, plays the live view and runs the simulator.
+// OpenLigaDB is replaced by fixed data (fixtures.ts); nothing goes online.
+import { test, expect } from '@playwright/test'
+import { respond } from './fixtures.ts'
+
+test.beforeEach(async ({ page }) => {
+  await page.route('**/*', (route) => {
+    const url = new URL(route.request().url())
+    if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') return route.continue()
+    if (url.hostname === 'api.openligadb.de') {
+      const body = respond(url.pathname)
+      if (body !== undefined) return route.fulfill({ json: body })
+    }
+    return route.fulfill({ status: 404, body: '' })
+  })
+})
+
+test('matchday with tips, details and live view', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto('/')
+  const rows = page.locator('.match-row')
+  await expect(rows.first()).toBeVisible({ timeout: 20000 })
+  // current matchday (12) of the fixture: 9 open matches, each with a tip
+  await expect(rows).toHaveCount(9)
+  await expect(page.getByText('12. Spieltag').first()).toBeVisible()
+  await expect(rows.first()).toContainText(/\d:\d/)
+
+  await rows.first().click()
+  await expect(page.locator('.why-hero')).toContainText('erwartete Tore')
+  await expect(page.locator('.why-tipp-pill')).toContainText(/Tipp \d:\d/)
+
+  await page.locator('.md-tab', { hasText: 'Live' }).click()
+  const live = page.locator('.live')
+  await expect(live).toContainText('So geht es aus')
+  await live.getByRole('button', { name: /ein Tor mehr/ }).first().click()
+  await live.getByRole('slider', { name: 'Spielminute' }).fill('15')
+  await expect(live).toContainText('70. Minute')
+  await expect(live.locator('.live-final').first()).toContainText(/[1-9]:\d/)
+  expect(errors).toEqual([])
+})
+
+test('season simulation runs', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  await page.goto('/')
+  await expect(page.locator('.match-row').first()).toBeVisible({ timeout: 20000 })
+  await page.getByTitle('Saison-Simulation').first().click()
+  await page.locator('input[type=number][step="500"]').fill('500')
+  await page.getByRole('button', { name: 'Starten' }).click()
+  const results = page.locator('.sim-results-table')
+  await expect(page.getByRole('button', { name: 'Starten' })).toBeVisible({ timeout: 30000 })
+  expect(errors).toEqual([])
+  await expect(results).toBeVisible()
+  await expect(results.locator('tbody tr')).toHaveCount(18)
+})

@@ -59,7 +59,7 @@ describe('simulator and match prediction use the same strengths', () => {
 })
 
 test('team ids as strings match numeric match ids', () => {
-  const s = simulationStrengths(season, ['1', '2'], { alpha: 0, shrink: 1 })
+  const s = simulationStrengths(season, ['1', '2'], { alpha: 0, shrink: 1, adjusted: false })
   // league avg 17 goals / 16 team games; team 1: 7 goals in 4 games
   expect(s.leagueAvg).toBeCloseTo(17 / 16, 10)
   expect(s.teamParams['1'].attack).toBeCloseTo(7 / 4 / (17 / 16), 10)

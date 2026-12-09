@@ -6,6 +6,7 @@ import type { TeamSeasonInfo } from './seasonStats.ts'
 import * as models from './models.ts'
 import { applyPrior, DEFAULT_PRIOR_WEIGHT, dynLambda, dynRating, getHomeFactor, getLeagueAvg } from './strength.ts'
 import { flowResultProbs, expectedGoals } from './flow.ts'
+import { adjustedRatings } from './ratings.ts'
 import { FLOW_PARAMS } from './flowParams.ts'
 
 type Info = TeamSeasonInfo | undefined
@@ -14,7 +15,7 @@ const getDynAvg = (
   infoHome: Info,
   infoAway: Info,
   previousMatchs: Match[],
-  params: models.ModelParams,
+  params: PredictParams,
   teamHomeId: TeamId,
   teamAwayId: TeamId,
   homeFactor: number,
@@ -22,6 +23,20 @@ const getDynAvg = (
 ): ExpectedGoals => {
   // infoHome / infoAway already contain the preset prior (see applyPrior), so
   // teams without any game in this season still get a long-term value.
+  if (params.adjusted) {
+    // opponent-adjusted ratings, all teams fitted together (ratings.ts)
+    const r = adjustedRatings(previousMatchs, [String(teamHomeId), String(teamAwayId)], {
+      preset: params.preset,
+      priorWeight: params.priorWeight ?? params.preset?.priorWeight ?? DEFAULT_PRIOR_WEIGHT,
+      presetShrink: params.presetShrink,
+      alpha: params.alpha ?? 0,
+      recentN: params.recentN ?? 6,
+      leagueAvg,
+    })
+    const h = r.get(String(teamHomeId))!
+    const a = r.get(String(teamAwayId))!
+    return dynLambda({ attack: leagueAvg * h.attack, defense: h.defense }, { attack: leagueAvg * a.attack, defense: a.defense }, leagueAvg, homeFactor, params)
+  }
   const home = dynRating(infoHome, teamHomeId, previousMatchs, params)
   const away = dynRating(infoAway, teamAwayId, previousMatchs, params)
   if (!home || !away) {
@@ -63,7 +78,7 @@ const getStats = (
   infoAway: Info,
   statsType: string,
   previousMatchs: Match[],
-  params: models.ModelParams,
+  params: PredictParams,
   teamHomeId: TeamId,
   teamAwayId: TeamId,
   homeFactor: number,

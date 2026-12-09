@@ -305,3 +305,28 @@ Entwurf: zielbild-v2.md §9. Umgesetzt sind Modellkern, Daten, Kalibrierung, das
   - **Tab „Live“** in den Spieldetails: Spielstand (+/−) und Minute (Regler über die 20 Abschnitte) sind einstellbar. Angezeigt werden die Ausgangswahrscheinlichkeiten, die vier wahrscheinlichsten Endstände und die noch erwarteten Tore.
   - Bei laufenden Spielen ist der Tab vorbelegt und öffnet sich zuerst; der Reiter zeigt einen roten Punkt. Der Spielstand kommt aus den OpenLigaDB-Toren (`liveHome`, `liveAway`, `liveMinute`). Die Minute wird aus der Anstoßzeit geschätzt (`liveState`), die Minute des letzten Tors gilt als Untergrenze.
 
+## 18. V2.7 Gegnerbereinigte Stärken & Smoke-Test ✅
+
+- **Gegnerbereinigte Stärken** (`src/model/ratings.ts`):
+  - Angriff und Abwehr aller Teams werden gemeinsam geschätzt (Poisson-Modell, iterative Skalierung): Ein Tor gegen eine starke Abwehr zählt mehr als gegen eine schwache.
+  - Die Vorsaison geht wie bisher als `priorWeight` (10) Zusatzspiele ein; die Form der letzten 6 Spiele wird gegen die Abwehr der Gegner gerechnet und mit α beigemischt.
+  - Abwehrwerte sind auf den Ligaschnitt 1 normiert (nur Angriff × Abwehr ist bestimmt; die Prognosen ändern sich dadurch nicht).
+  - Einmal pro Datenstand berechnet (Cache je Spieleliste und Einstellungen), daher kein Laufzeitnachteil.
+- **Neuer dyn-Standard** (`adjusted: true`, α 0,1 statt 0,35, Dämpfung 0,9). Parametersuche auf 2016–2020 (`npm run tune -- adjusted=0,1`), geprüft auf 2021–2025; gewählt wurde Dämpfung 0,9 (kaum Punktverlust):
+
+  | BL1+BL2 2016–2025 | Log-Loss | Pkt/Spiel | Kalibrierung |
+  |---|---|---|---|
+  | dyn bis V2.6 | 1,0381 | 1,261 | 7,1 pp |
+  | **dyn V2.7** (bereinigt, Dämpfung 0,9) | **1,0333** | 1,258 | 6,8 pp |
+  | bereinigt, Dämpfung 0,8 | 1,0306 | 1,254 | 5,3 pp |
+  | sv (Spielverlauf auf dyn V2.7) | 1,0322 | 1,252 | 7,7 pp |
+
+  Der Punkteunterschied (−0,003) liegt im Rauschen (Standardfehler etwa 0,007). Mit mehr Formgewicht wird der Log-Loss wieder schlechter: Die gemeinsame Schätzung trägt den Großteil des Signals schon.
+- **Simulator und „Warum?“** rechnen mit denselben Stärken (`simulationStrengths`, `explainDyn`). Die Detailrechnung zeigt Rohwerte, die Stärke der bisherigen Gegner und die bereinigten Werte; ein Hinweis sagt, ob ein Team bisher eher starke oder schwache Gegner hatte.
+- **Überschätzte Auswärtstore** (λ 1,365 statt tatsächlich 1,338): Kein systematischer Fehler im Modell, sondern einzelne Saisons, in denen der Heimvorteil der Vorsaison nicht passte (z. B. BL1 2020/21 nach den Geisterspielen, Gäste-λ 1,53 statt 1,36). Ein fester Heimvorteil (1,10) oder zwei Vorsaisons verbessern den Log-Loss nur um 0,001–0,002 und kosten 0,007–0,011 Punkte; daher bleibt der Heimvorteil der Vorsaison.
+- **Smoke-Test der Oberfläche** (`npm run e2e`, `e2e/smoke.e2e.ts`, in CI nach dem Build):
+  - Playwright gegen den Produktions-Build; OpenLigaDB wird durch feste Testdaten ersetzt (`e2e/fixtures.ts`: 18 Teams, 11 gespielte Spieltage, Daten relativ zu heute), es geht nichts ins Netz.
+  - Prüft: Spieltag mit 9 Tipps, „Warum?“, Live-Tab mit Spielstand und Minute, Saison-Simulation mit 18 Teams, keine Fehler in der Konsole.
+  - Gefunden und behoben: Ein Spiel, dessen Anstoß über 150 Minuten zurückliegt und das noch nicht beendet ist (verlegt oder nicht nachgetragen), galt im Live-Tab als „läuft, 90. Minute“; jetzt Status „kein Ergebnis eingetragen“.
+- **Offen**: d3 nur mit benötigten Modulen (Zielbild 5.1); Eingaben im Simulator ohne Grenzen (z. B. Heimvorteil 500 lässt die Simulation hängen).
+

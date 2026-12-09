@@ -49,7 +49,7 @@ describe('explanation adds up to the dyn prediction', () => {
 
 test('pieces: preset share, form, attack blend, venue', () => {
   const info = aggregateSeasonInfo(season)
-  const ex = explainDyn(info, 1, 2, season, { preset })
+  const ex = explainDyn(info, 1, 2, season, { preset, adjusted: false })
   // team 1 played 4 games, k = 10
   expect(ex.home.played).toBe(4)
   expect(ex.home.presetShare).toBeCloseTo(10 / 14, 12)
@@ -57,7 +57,7 @@ test('pieces: preset share, form, attack blend, venue', () => {
   expect(ex.home.presetRate).toBeCloseTo(1.4 * 1.5, 12)
   expect(ex.home.longTermRate).toBeCloseTo((7 + 10 * 2.1) / 14, 12)
   expect(ex.home.formGames).toBe(4)
-  expect(ex.home.attack).toBeCloseTo(0.65 * ex.home.longTermRate + 0.35 * ex.home.formRate, 12)
+  expect(ex.home.attack).toBeCloseTo((1 - ex.alpha) * ex.home.longTermRate + ex.alpha * ex.home.formRate, 12)
   expect(ex.venue).toEqual({ kind: 'home', factor: 1.12 })
   // Dixon-Coles with ρ < 0 adds draws
   expect(ex.dixonColes.tie).toBeGreaterThan(ex.dixonColes.tieWithout)
@@ -69,4 +69,15 @@ test('pieces: preset share, form, attack blend, venue', () => {
 
 test('no data at all → null', () => {
   expect(explainDyn([], 1, 2, [], {})).toBeNull()
+})
+
+test('opponent-adjusted: adds the schedule and matches calcStats', () => {
+  const info = aggregateSeasonInfo(season)
+  const ex = explainDyn(info, 1, 2, season, { preset })
+  expect(ex.adjusted).toBe(true)
+  expect(ex.home.plainAttack).toBeCloseTo(0.9 * ex.home.longTermRate + 0.1 * ex.home.formRate, 12)
+  expect(ex.home.opponentDefense).toBeGreaterThan(0)
+  const s = calcStats(info, 1, 2, Dynamic, season, { preset })
+  expect(ex.lambda.home).toBeCloseTo(s.home, 10)
+  expect(ex.lambda.away).toBeCloseTo(s.away, 10)
 })

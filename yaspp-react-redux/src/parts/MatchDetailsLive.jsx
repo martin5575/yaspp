@@ -61,6 +61,7 @@ export function MatchDetailsLive({ teams, match, seasonInfo, previousMatchs, par
           </>
         )}
         {live.status === 'before' && 'Noch nicht angepfiffen. Spiel durch, wie es von einem Spielstand aus weitergeht.'}
+        {live.status === 'pending' && 'Kein Ergebnis eingetragen (verlegt oder noch nicht nachgetragen). Spiel durch, wie es von einem Spielstand aus weitergeht.'}
         {live.status === 'over' && `Beendet ${live.score[0]}:${live.score[1]}. Spiel durch, wie es von einem Spielstand aus weitergegangen wäre.`}
       </p>
 

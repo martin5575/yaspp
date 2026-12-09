@@ -281,8 +281,13 @@ export interface LiveState {
   score: [number, number]
   // estimated match minute (null before kick-off / at half time / after)
   minute: number | null
-  status: 'before' | 'running' | 'halftime' | 'over'
+  // pending: kick-off long past, but no final result yet (postponed or not
+  // entered); nothing is known about the score
+  status: 'before' | 'running' | 'halftime' | 'over' | 'pending'
 }
+
+// later than this after kick-off an unfinished match is no longer running
+const MAX_RUNNING_MINUTES = 150
 
 // Where a match stands now. The minute is estimated from the kick-off time
 // (OpenLigaDB has no live clock); the minute of the last goal is a lower bound.
@@ -303,6 +308,7 @@ export function liveState(
   const kickoff = match.matchDateTime ? Date.parse(match.matchDateTime) : NaN
   const elapsed = (now - kickoff) / 60000
   if (!Number.isFinite(elapsed) || elapsed < 0) return { slice: 0, score: [0, 0], minute: null, status: 'before' }
+  if (elapsed > MAX_RUNNING_MINUTES) return { slice: 0, score: [0, 0], minute: null, status: 'pending' }
   const score: [number, number] = [match.liveHome ?? 0, match.liveAway ?? 0]
   const goalMinute = match.liveMinute ?? 0
   if (elapsed < FIRST_HALF_END && goalMinute <= 45) {

@@ -2,7 +2,7 @@
 // with the hold-out seasons shown for the best candidates.
 //
 //   node scripts/tune.ts                       → default grid
-//   node scripts/tune.ts shrink=0.7,0.8,0.9 alpha=0.2,0.35
+//   node scripts/tune.ts shrink=0.7,0.8,0.9 alpha=0.1,0.35 adjusted=0,1
 //
 // Every argument name=v1,v2,… replaces the grid for that parameter. Ranking by
 // log-loss on the training seasons; Kicktipp points and calibration are shown.
@@ -16,6 +16,8 @@ const grid: Record<string, number[]> = {
   priorWeight: [DEFAULT_PRIOR_WEIGHT],
   alpha: [DEFAULT_ALPHA],
   recentN: [DEFAULT_RECENT_N],
+  // 1 = opponent-adjusted ratings (default since V2.7), 0 = plain season averages
+  adjusted: [1],
 }
 for (const arg of process.argv.slice(2)) {
   const [k, v] = arg.split('=')
@@ -24,7 +26,7 @@ for (const arg of process.argv.slice(2)) {
 }
 
 const combos: PredictParams[] = Object.entries(grid).reduce<PredictParams[]>(
-  (acc, [k, vs]) => acc.flatMap((c) => vs.map((v) => ({ ...c, [k]: v }))),
+  (acc, [k, vs]) => acc.flatMap((c) => vs.map((v) => ({ ...c, [k]: k === 'adjusted' ? v === 1 : v }))),
   [{}]
 )
 

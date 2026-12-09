@@ -19,7 +19,9 @@ import {
   DEFAULT_RECENT_N,
   DEFAULT_SHRINK,
   DEFAULT_PRESET_SHRINK,
+  DEFAULT_ADJUSTED,
 } from './strength.ts'
+import { adjustedRatings } from './ratings.ts'
 import { calcResultProbs, calcWinLossTieProbs, calcTieProbs, DEFAULT_RHO } from './probs.ts'
 import type { PredictParams } from './predict.ts'
 
@@ -43,6 +45,13 @@ export interface TeamExplanation {
   defense: number | null
   seasonDefense: number | null
   presetDefense: number | null
+  // opponent-adjusted model: values before the adjustment and the average
+  // defence of the opponents so far (1 = league average, < 1 = strong
+  // opponents); attack/defense above are then the adjusted values
+  plainAttack?: number
+  plainDefense?: number | null
+  opponentDefense?: number | null
+  opponentAttack?: number | null
 }
 
 export type VenueKind = 'home' | 'host-home' | 'host-away' | 'neutral'
@@ -55,6 +64,8 @@ export interface DynExplanation {
   // exponent pulling the ratings towards the league average (1 = none)
   shrink: number
   presetShrink: number
+  // opponent-adjusted ratings (ratings.ts)
+  adjusted: boolean
   home: TeamExplanation
   away: TeamExplanation
   venue: { kind: VenueKind; factor: number }
@@ -135,6 +146,26 @@ export function explainDyn(
   const home = explainTeam(rawHome, teamHomeId, prev, preset, k, alpha, recentN, presetShrink)
   const away = explainTeam(rawAway, teamAwayId, prev, preset, k, alpha, recentN, presetShrink)
   if (!home || !away) return null
+  const adjusted = p.adjusted ?? DEFAULT_ADJUSTED
+  // same league average as calcStats / simulationStrengths
+  const leagueAvg = getLeagueAvg(prev.filter(hasResult), preset?.leagueAvg ?? 1.3)
+  if (adjusted) {
+    const r = adjustedRatings(prev, [String(teamHomeId), String(teamAwayId)], { preset, priorWeight: k, presetShrink, alpha, recentN, leagueAvg })
+    const adjust = (t: TeamExplanation, id: TeamId) => {
+      const own = r.get(String(id))!
+      const games = prev.filter(hasResult).filter((m) => sameTeam(m.teamHomeId, id) || sameTeam(m.teamAwayId, id))
+      const opp = games.map((m) => r.get(String(sameTeam(m.teamHomeId, id) ? m.teamAwayId : m.teamHomeId)))
+      const mean = (xs: number[]) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null)
+      t.plainAttack = t.attack
+      t.plainDefense = t.defense
+      t.opponentDefense = mean(opp.map((o) => o?.defense ?? 1))
+      t.opponentAttack = mean(opp.map((o) => o?.attack ?? 1))
+      t.attack = leagueAvg * own.attack
+      t.defense = own.defense
+    }
+    adjust(home, teamHomeId)
+    adjust(away, teamAwayId)
+  }
 
   const venue = getVenue(preset, prev)
   const hk = presetKey(preset, teamHomeId)
@@ -148,8 +179,6 @@ export function explainDyn(
         ? 'host-away'
         : 'neutral'
 
-  // same league average as calcStats / simulationStrengths
-  const leagueAvg = getLeagueAvg(prev.filter(hasResult), preset?.leagueAvg ?? 1.3)
   const opts = { useDefenseFactor, shrink }
   const raw = dynLambda(home, away, leagueAvg, 1, { useDefenseFactor, shrink: 1 })
   const damped = dynLambda(home, away, leagueAvg, 1, opts)
@@ -161,6 +190,7 @@ export function explainDyn(
     useDefenseFactor,
     shrink,
     presetShrink,
+    adjusted,
     home,
     away,
     venue: { kind, factor },

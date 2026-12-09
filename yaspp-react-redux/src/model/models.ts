@@ -1,6 +1,6 @@
 // Prediction models ("agents"). Every model turns the data before a match
 // into expected goals (see predict.ts).
-import { DEFAULT_SHRINK, DEFAULT_PRESET_SHRINK } from './strength.ts'
+import { DEFAULT_SHRINK, DEFAULT_PRESET_SHRINK, DEFAULT_ALPHA, DEFAULT_RECENT_N, DEFAULT_ADJUSTED } from './strength.ts'
 
 export interface ModelParams {
   alpha?: number
@@ -11,6 +11,8 @@ export interface ModelParams {
   shrink?: number
   // dyn: exponent on the preset ratings (1 = last season as is, < 1 = regressed towards the average)
   presetShrink?: number
+  // dyn: opponent-adjusted ratings fitted for all teams together (ratings.ts)
+  adjusted?: boolean
 }
 
 export interface ModelDefinition {
@@ -71,13 +73,14 @@ const definitions: ModelDefinition[] = [
     {
         key: Dynamic,
         short: "dyn",
-        description: "Kombiniert den Saisondurchschnitt mit der aktuellen Form (gleitender Durchschnitt der letzten N Spiele). α gewichtet die Formstärke gegenüber dem Langzeitdurchschnitt. Zusätzlich werden die Defensivstärke des Gegners und der Heimvorteil berücksichtigt (bei Turnieren nur für Gastgeber). Die Stärken werden leicht zum Ligaschnitt hin gedämpft, weil einzelne Ergebnisse oft Zufall sind; so passen die Wahrscheinlichkeiten besser zur Wirklichkeit.",
+        description: "Schätzt Angriff und Abwehr aller Teams gemeinsam: Tore gegen eine starke Abwehr zählen mehr als gegen eine schwache. Die Vorsaison geht als Startwert ein, die Form der letzten N Spiele mit Gewicht α. Zusätzlich wird der Heimvorteil berücksichtigt (bei Turnieren nur für Gastgeber). Die Stärken werden leicht zum Ligaschnitt hin gedämpft, weil einzelne Ergebnisse oft Zufall sind; so passen die Wahrscheinlichkeiten besser zur Wirklichkeit.",
         params: {
-            alpha: 0.35,
-            recentN: 6,
+            alpha: DEFAULT_ALPHA,
+            recentN: DEFAULT_RECENT_N,
             useDefenseFactor: true,
             shrink: DEFAULT_SHRINK,
-            presetShrink: DEFAULT_PRESET_SHRINK
+            presetShrink: DEFAULT_PRESET_SHRINK,
+            adjusted: DEFAULT_ADJUSTED
         }
     },
     {
@@ -85,11 +88,12 @@ const definitions: ModelDefinition[] = [
         short: "sv",
         description: "Spielverlauf: Teamstärken wie dyn, aber das Spiel wird in 20 Abschnitten durchgerechnet (je Halbzeit 9 × 5 Minuten und Nachspielzeit). Wie viele Tore im nächsten Abschnitt fallen, hängt von der Spielzeit und vom Spielstand ab: Wer knapp zurückliegt, greift an und trifft öfter, der Gegner kontert. Die Faktoren stammen aus den Torminuten der Bundesliga 2022–2025.",
         params: {
-            alpha: 0.35,
-            recentN: 6,
+            alpha: DEFAULT_ALPHA,
+            recentN: DEFAULT_RECENT_N,
             useDefenseFactor: true,
             shrink: DEFAULT_SHRINK,
-            presetShrink: DEFAULT_PRESET_SHRINK
+            presetShrink: DEFAULT_PRESET_SHRINK,
+            adjusted: DEFAULT_ADJUSTED
         }
     },
     {

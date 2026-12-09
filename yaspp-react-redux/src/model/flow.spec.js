@@ -168,6 +168,8 @@ describe('live state', () => {
     expect(liveState(match, at(55))).toMatchObject({ status: 'halftime', slice: 10 })
     expect(liveState(match, at(63 + 25))).toMatchObject({ status: 'running', minute: 70, slice: 15 })
     expect(liveState(match, at(63 + 47)).slice).toBe(19)
+    // hours later and still not finished: postponed or not entered, not live
+    expect(liveState(match, at(200))).toMatchObject({ status: 'pending', slice: 0 })
   })
   test('score and minute of the last goal', () => {
     const m = { ...match, liveHome: 2, liveAway: 1, liveMinute: 58 }

@@ -14,5 +14,5 @@
     "checkJs": false,
     "types": ["node"]
   },
-  "include": ["src/model/**/*.ts", "src/data/**/*.ts", "src/utils/**/*.ts", "src/store/**/*.ts", "src/services/**/*.ts", "scripts/**/*.ts"]
+  "include": ["src/model/**/*.ts", "src/data/**/*.ts", "src/utils/**/*.ts", "src/store/**/*.ts", "src/services/**/*.ts", "scripts/**/*.ts", "e2e/**/*.ts", "playwright.config.ts"]
 }

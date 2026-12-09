@@ -180,13 +180,17 @@ const leaguePreset = {
 
 test('dyn: home advantage favours the home team for otherwise equal teams', () => {
   const ms = [
-    { teamHomeId: 1, teamAwayId: 2, fullTimeHome: 1, fullTimeAway: 1, matchDayId: 1, league: 'bl1' },
-    { teamHomeId: 2, teamAwayId: 1, fullTimeHome: 1, fullTimeAway: 1, matchDayId: 2, league: 'bl1' },
+    { teamHomeId: 1, teamAwayId: 2, fullTimeHome: 1, fullTimeAway: 1, matchDayId: 1, league: 'bl1', isFinished: true },
+    { teamHomeId: 2, teamAwayId: 1, fullTimeHome: 1, fullTimeAway: 1, matchDayId: 2, league: 'bl1', isFinished: true },
   ]
   const info = aggregateSeasonInfo(ms)
   const s = calcStats(info, 1, 2, Dynamic, ms, { preset: { homeAdvantage: 1.2 }, shrink: 1 })
-  expect(s.home).toBeCloseTo(1.2, 6)
-  expect(s.away).toBeCloseTo(1 / 1.2, 6)
+  // equal teams: the venue factor alone separates them (λ_home / λ_away = 1.2²)
+  expect(s.home / s.away).toBeCloseTo(1.44, 6)
+  expect(s.home).toBeGreaterThan(1)
+  const plain = calcStats(info, 1, 2, Dynamic, ms, { preset: { homeAdvantage: 1.2 }, shrink: 1, adjusted: false })
+  expect(plain.home).toBeCloseTo(1.2, 6)
+  expect(plain.away).toBeCloseTo(1 / 1.2, 6)
 })
 
 test('dyn: no preset → home advantage estimated from the season, shrunk to default', () => {

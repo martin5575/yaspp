@@ -19,6 +19,7 @@ npm run tune       # Parametersuche für dyn auf den Trainingssaisons 2016–202
 npm run bench      # Laufzeit Simulator, 10 000 Pfade
 npm run flow       # Spielverlaufsmodell: Faktoren schätzen, mit dyn vergleichen
 npm run check      # Typen, Tests mit Abdeckung, Backtest, Simulator-Zeit
+npm run e2e        # Smoke-Test der Oberfläche (Playwright, feste Testdaten statt OpenLigaDB)
 npm run build      # Produktions-Build nach build/
 ```
 

@@ -40,19 +40,19 @@
     },
     "dyn": {
       "n": 6120,
-      "logLoss": 1.0381,
-      "brier": 0.6235,
-      "hitRate": 0.4815,
-      "pointsPerMatch": 1.2608,
-      "calibrationError": 0.0709
+      "logLoss": 1.0333,
+      "brier": 0.6204,
+      "hitRate": 0.481,
+      "pointsPerMatch": 1.258,
+      "calibrationError": 0.0679
     },
     "flow": {
       "n": 6120,
-      "logLoss": 1.0366,
-      "brier": 0.6224,
-      "hitRate": 0.4809,
-      "pointsPerMatch": 1.2562,
-      "calibrationError": 0.0658
+      "logLoss": 1.0322,
+      "brier": 0.6196,
+      "hitRate": 0.4812,
+      "pointsPerMatch": 1.2518,
+      "calibrationError": 0.077
     },
     "tp_vs_tp": {
       "n": 6120,

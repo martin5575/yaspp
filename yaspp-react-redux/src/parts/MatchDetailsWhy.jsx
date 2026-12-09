@@ -67,6 +67,15 @@ export function OutcomeBar({ probs, homeName, awayName }) {
   )
 }
 
+// how hard the opponents so far were (opponent-adjusted dyn)
+function scheduleText(t, name) {
+  const d = t.opponentDefense
+  if (d == null || !t.played) return ''
+  if (d < 0.95) return `${name} hatte bisher eher starke Gegner, die Tore zählen etwas mehr.`
+  if (d > 1.05) return `${name} hatte bisher eher schwache Gegner, die Tore zählen etwas weniger.`
+  return `${name} hatte bisher durchschnittliche Gegner.`
+}
+
 function DetailRow({ label, home, away, hint, strong }) {
   return (
     <tr className={strong ? 'why-strong' : undefined}>
@@ -138,7 +147,7 @@ export function MatchDetailsWhy({ teams, match, seasonInfo, previousMatchs, para
         <div className="why-col-head">{homeName}</div>
         <div className="why-col-head">{awayName}</div>
 
-        <div className="why-label">Angriff<small>Tore pro Spiel</small></div>
+        <div className="why-label">Angriff<small>Tore pro Spiel{ex.adjusted ? ', gegen Ligaschnitt' : ''}</small></div>
         <div>{num(home.attack)} <Tag tag={attackTag(home.attack, ex.leagueRate)} /></div>
         <div>{num(away.attack)} <Tag tag={attackTag(away.attack, ex.leagueRate)} /></div>
 
@@ -166,6 +175,12 @@ export function MatchDetailsWhy({ teams, match, seasonInfo, previousMatchs, para
             {played === 0
               ? 'Noch keine Spiele: die Stärke kommt ganz aus der Vorsaison.'
               : `Nach ${played} Spielen zählt die Vorsaison noch zu etwa ${pct(presetShare)}.`}
+          </li>
+        )}
+        {ex.adjusted && played > 0 && (
+          <li>
+            <span className="why-icon" aria-hidden>🧮</span>
+            {scheduleText(home, homeName)} {scheduleText(away, awayName)}
           </li>
         )}
         {damped && (
@@ -212,20 +227,60 @@ export function MatchDetailsWhy({ teams, match, seasonInfo, previousMatchs, para
               home={home.formGames ? `${num(home.formRate)} (${home.formGames})` : '–'}
               away={away.formGames ? `${num(away.formRate)} (${away.formGames})` : '–'}
             />
-            <DetailRow
-              label={`= Angriff (${Math.round(ex.alpha * 100)} % Form)`}
-              home={num(home.attack)}
-              away={num(away.attack)}
-              strong
-              hint={`Angriff = ${num(1 - ex.alpha)} × langfristig + ${num(ex.alpha)} × Form`}
-            />
-            <DetailRow
-              label="Abwehr"
-              home={num(home.defense)}
-              away={num(away.defense)}
-              strong
-              hint="Gegentore im Verhältnis zum Ligaschnitt (inkl. Vorsaison): 1 = Durchschnitt, kleiner = besser"
-            />
+            {ex.adjusted ? (
+              <>
+                <DetailRow
+                  label={`Angriff roh (${Math.round(ex.alpha * 100)} % Form)`}
+                  home={num(home.plainAttack)}
+                  away={num(away.plainAttack)}
+                  hint={`ohne Gegner: ${num(1 - ex.alpha)} × langfristig + ${num(ex.alpha)} × Form`}
+                />
+                <DetailRow label="Abwehr roh" home={num(home.plainDefense)} away={num(away.plainDefense)} />
+                <DetailRow
+                  label="Abwehr der Gegner bisher"
+                  home={num(home.opponentDefense)}
+                  away={num(away.opponentDefense)}
+                  hint="Durchschnitt der Gegner: 1 = Ligaschnitt, kleiner = schwerere Gegner"
+                />
+                <DetailRow
+                  label="Angriff der Gegner bisher"
+                  home={num(home.opponentAttack)}
+                  away={num(away.opponentAttack)}
+                  hint="Durchschnitt der Gegner: 1 = Ligaschnitt, größer = schwerere Gegner"
+                />
+                <DetailRow
+                  label="= Angriff gegnerbereinigt"
+                  home={num(home.attack)}
+                  away={num(away.attack)}
+                  strong
+                  hint="Tore pro Spiel gegen eine durchschnittliche Abwehr; alle Teams gemeinsam geschätzt, die Vorsaison zählt wie zusätzliche Spiele"
+                />
+                <DetailRow
+                  label="= Abwehr gegnerbereinigt"
+                  home={num(home.defense)}
+                  away={num(away.defense)}
+                  strong
+                  hint="Gegentore gegen einen durchschnittlichen Angriff, 1 = Ligaschnitt, kleiner = besser"
+                />
+              </>
+            ) : (
+              <>
+                <DetailRow
+                  label={`= Angriff (${Math.round(ex.alpha * 100)} % Form)`}
+                  home={num(home.attack)}
+                  away={num(away.attack)}
+                  strong
+                  hint={`Angriff = ${num(1 - ex.alpha)} × langfristig + ${num(ex.alpha)} × Form`}
+                />
+                <DetailRow
+                  label="Abwehr"
+                  home={num(home.defense)}
+                  away={num(away.defense)}
+                  strong
+                  hint="Gegentore im Verhältnis zum Ligaschnitt (inkl. Vorsaison): 1 = Durchschnitt, kleiner = besser"
+                />
+              </>
+            )}
           </tbody>
         </table>
         <ul className="why-steps">

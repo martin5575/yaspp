@@ -1,6 +1,7 @@
 // Team strengths: season data + preset prior + recent form + home advantage.
 // Used by the match predictions (predict.ts) and by the simulator
 // (simulationStrengths → simulate.ts), so both rate teams the same way.
+import { adjustedRatings } from './ratings.ts'
 import type { Match, Preset, PresetEntry, TeamId } from './types.ts'
 import { goals, hasResult, kickoff, sameTeam } from './types.ts'
 import { aggregateSeasonInfo, type TeamSeasonInfo } from './seasonStats.ts'
@@ -154,7 +155,11 @@ export const applyPrior = (
 
 // ── Dynamic rating (model "dyn") ───────────────────────────────────────────
 
-export const DEFAULT_ALPHA = 0.35
+// V2.7: with opponent-adjusted ratings the season fit already carries most
+// of the signal; more form weight costs log-loss (plan.md §18)
+export const DEFAULT_ALPHA = 0.1
+// opponent-adjusted ratings (ratings.ts) instead of plain season averages
+export const DEFAULT_ADJUSTED = true
 export const DEFAULT_RECENT_N = 6
 // Exponent on the ratings relative to the league average (1 = as measured).
 // Measured ratings spread wider than the true strengths (noise), so values
@@ -246,8 +251,10 @@ export const simulationStrengths = (
     useDefenseFactor = true,
     shrink = DEFAULT_SHRINK,
     presetShrink = DEFAULT_PRESET_SHRINK,
+    adjusted = DEFAULT_ADJUSTED,
     teams = {},
   }: DynOptions & {
+    adjusted?: boolean
     preset?: Preset | null
     priorWeight?: number
     useDefenseFactor?: boolean
@@ -261,7 +268,16 @@ export const simulationStrengths = (
   const k = priorWeight ?? preset?.priorWeight ?? DEFAULT_PRIOR_WEIGHT
   const seasonInfo = aggregateSeasonInfo(played)
   const teamParams: Record<string, TeamStrength> = {}
-  for (const id of teamIds) {
+  if (adjusted) {
+    const r = adjustedRatings(played, teamIds.map(String), {
+      preset, priorWeight: k, presetShrink, alpha: alpha ?? DEFAULT_ALPHA, recentN: recentN ?? DEFAULT_RECENT_N, leagueAvg, teams,
+    })
+    for (const id of teamIds) {
+      const t = r.get(String(id))!
+      teamParams[String(id)] = { attack: t.attack ** shrink, defense: (useDefenseFactor ? t.defense : 1) ** shrink }
+    }
+  }
+  for (const id of adjusted ? [] : teamIds) {
     const raw = seasonInfo.find((x) => sameTeam(x.team, id))
     const info = applyPrior(raw, id, preset, k, teams[String(id)], presetShrink)
     const r = dynRating(info, id, played, { alpha, recentN })

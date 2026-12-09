@@ -135,7 +135,7 @@ Regeln:
 
 - **Unit-Tests** für den gesamten `model/`-Kern (Ziel: hohe Abdeckung, da hier jeder Fehler die Tipps verfälscht).
 - **Backtest in CI:** Ein Skript rechnet BL1+BL2 2016–2025 durch und schlägt fehl, wenn Log-Loss oder Kicktipp-Punkte von `dyn` schlechter werden als die festgehaltenen Werte.
-- **Ein Smoke-Test der UI** (z. B. Playwright): App lädt, Spieltag zeigt Tipps, Simulator läuft durch.
+- **Ein Smoke-Test der UI** (Playwright, seit V2.7 in CI): App lädt, Spieltag zeigt Tipps, Simulator läuft durch.
 - PRs auf `master` erst nach grüner CI.
 
 ---
@@ -165,6 +165,7 @@ Regeln:
 | **V2.4 TypeScript & Aufräumen** | TS für `data/` und `store/`, Redux Toolkit, moment/ramda raus (moment schon in V2.3 fürs Bundle-Ziel), `research/README.md` | Technik auf Stand |
 | **V2.5 Modellgüte** | Kalibrierung, Abdeckung und Simulator-Zeit messen und in CI prüfen; Modell per Backtest verbessern (Dämpfung der Teamstärken) | Ziele aus §6 messbar, Log-Loss-Ziel erreicht |
 | **V2.6 Spielverlaufsmodell** | Torminuten in die Backtest-Daten, Modell mit 20 Abschnitten pro Spiel und Faktoren für Spielstand, Spielzeit, Serie und Saisonphase (siehe 9), Kalibrierung und Vergleich mit `dyn` | Neues Standardmodell, wenn es auf den Prüfsaisons besser ist |
+| **V2.7 Stärken & Smoke-Test** | Gegnerbereinigte Teamstärken für `dyn`, Ursache der überschätzten Auswärtstore, Smoke-Test der Oberfläche in CI (5.4) | Besserer Log-Loss ohne Punktverlust, UI automatisch geprüft |
 
 V2.0 zuerst, weil jede spätere Etappe auf dem gemeinsamen Modellkern und dem Backtest in CI aufbaut. Die Reihenfolge von V2.2–V2.4 ist flexibel.
 
