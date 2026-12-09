@@ -23,6 +23,8 @@ npm run build      # Produktions-Build nach build/
 ```
 
 Deploy: Push auf `master` → GitHub Actions baut und veröffentlicht auf GitHub Pages.
+Parallel deployt Coolify per GitHub-Webhook automatisch; gebaut wird mit dem `Dockerfile`
+(Node 24, Auslieferung über nginx).
 
 ## Aufbau
 
