@@ -49,7 +49,7 @@ describe('explanation adds up to the dyn prediction', () => {
 
 test('pieces: preset share, form, attack blend, venue', () => {
   const info = aggregateSeasonInfo(season)
-  const ex = explainDyn(info, 1, 2, season, { preset, adjusted: false })
+  const ex = explainDyn(info, 1, 2, season, { preset, adjusted: false, presetShrink: 1 })
   // team 1 played 4 games, k = 10
   expect(ex.home.played).toBe(4)
   expect(ex.home.presetShare).toBeCloseTo(10 / 14, 12)
@@ -75,7 +75,7 @@ test('opponent-adjusted: adds the schedule and matches calcStats', () => {
   const info = aggregateSeasonInfo(season)
   const ex = explainDyn(info, 1, 2, season, { preset })
   expect(ex.adjusted).toBe(true)
-  expect(ex.home.plainAttack).toBeCloseTo(0.9 * ex.home.longTermRate + 0.1 * ex.home.formRate, 12)
+  expect(ex.home.plainAttack).toBeCloseTo((1 - ex.alpha) * ex.home.longTermRate + ex.alpha * ex.home.formRate, 12)
   expect(ex.home.opponentDefense).toBeGreaterThan(0)
   const s = calcStats(info, 1, 2, Dynamic, season, { preset })
   expect(ex.lambda.home).toBeCloseTo(s.home, 10)

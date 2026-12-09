@@ -6,7 +6,7 @@ export const groupByField = (xs, key) => {
 }
 
 export const groupByFunc = (xs, func) => {
-  return xs.reduce((rv, x) => {
+  return (xs || []).reduce((rv, x) => {
     const key = func(x)
     ;(rv[key] = rv[key] || []).push(x)
     return rv
@@ -57,3 +57,30 @@ export const compare = (keys) => (a, b) => {
 }
 
 export const sum = (xs) => xs.reduce((res, x) => res + x, 0)
+
+// stable sort by a key function (replaces lodash sortBy)
+export const sortByKey = (xs, key) =>
+  xs
+    .map((x, i) => [key(x), i, x])
+    .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1]))
+    .map((t) => t[2])
+
+// Calls fn at most once per `wait` ms, with the latest state at the end of the
+// interval; flush() runs a pending call now (replaces lodash throttle).
+export function throttleTrailing(fn, wait) {
+  let timer = null
+  const run = () => {
+    timer = null
+    fn()
+  }
+  const t = () => {
+    if (!timer) timer = setTimeout(run, wait)
+  }
+  t.flush = () => {
+    if (timer) {
+      clearTimeout(timer)
+      run()
+    }
+  }
+  return t
+}

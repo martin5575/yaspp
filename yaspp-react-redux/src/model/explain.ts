@@ -20,6 +20,7 @@ import {
   DEFAULT_SHRINK,
   DEFAULT_PRESET_SHRINK,
   DEFAULT_ADJUSTED,
+  DEFAULT_HALF_LIFE,
 } from './strength.ts'
 import { adjustedRatings } from './ratings.ts'
 import { calcResultProbs, calcWinLossTieProbs, calcTieProbs, DEFAULT_RHO } from './probs.ts'
@@ -150,7 +151,7 @@ export function explainDyn(
   // same league average as calcStats / simulationStrengths
   const leagueAvg = getLeagueAvg(prev.filter(hasResult), preset?.leagueAvg ?? 1.3)
   if (adjusted) {
-    const r = adjustedRatings(prev, [String(teamHomeId), String(teamAwayId)], { preset, priorWeight: k, presetShrink, alpha, recentN, leagueAvg })
+    const r = adjustedRatings(prev, [String(teamHomeId), String(teamAwayId)], { preset, priorWeight: k, presetShrink, alpha, recentN, leagueAvg, halfLife: p.halfLife ?? DEFAULT_HALF_LIFE })
     const adjust = (t: TeamExplanation, id: TeamId) => {
       const own = r.get(String(id))!
       const games = prev.filter(hasResult).filter((m) => sameTeam(m.teamHomeId, id) || sameTeam(m.teamAwayId, id))

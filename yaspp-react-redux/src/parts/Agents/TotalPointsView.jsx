@@ -1,10 +1,9 @@
-import { orderBy } from "lodash"
 import { getShort } from "../../model"
 import { getAgentColorScale } from './colors'
 
 function TotalPointsView(props) {
     const data = props.data || []
-    const sorted = orderBy(data, ["sum"], ["desc"])
+    const sorted = [...data].sort((a, b) => b.sum - a.sum)
     const shortNames = sorted.map(x => getShort(x.agent))
     const color = getAgentColorScale(shortNames)
     const maxSum = Math.max(1, ...sorted.map(x => x.sum || 0))

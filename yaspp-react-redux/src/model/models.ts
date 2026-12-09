@@ -1,6 +1,6 @@
 // Prediction models ("agents"). Every model turns the data before a match
 // into expected goals (see predict.ts).
-import { DEFAULT_SHRINK, DEFAULT_PRESET_SHRINK, DEFAULT_ALPHA, DEFAULT_RECENT_N, DEFAULT_ADJUSTED } from './strength.ts'
+import { DEFAULT_SHRINK, DEFAULT_PRESET_SHRINK, DEFAULT_ALPHA, DEFAULT_RECENT_N, DEFAULT_ADJUSTED, DEFAULT_HALF_LIFE } from './strength.ts'
 
 export interface ModelParams {
   alpha?: number
@@ -13,6 +13,8 @@ export interface ModelParams {
   presetShrink?: number
   // dyn: opponent-adjusted ratings fitted for all teams together (ratings.ts)
   adjusted?: boolean
+  // dyn: half-life of a game's weight in days (0 = all games count the same)
+  halfLife?: number
 }
 
 export interface ModelDefinition {
@@ -73,14 +75,15 @@ const definitions: ModelDefinition[] = [
     {
         key: Dynamic,
         short: "dyn",
-        description: "Schätzt Angriff und Abwehr aller Teams gemeinsam: Tore gegen eine starke Abwehr zählen mehr als gegen eine schwache. Die Vorsaison geht als Startwert ein, die Form der letzten N Spiele mit Gewicht α. Zusätzlich wird der Heimvorteil berücksichtigt (bei Turnieren nur für Gastgeber). Die Stärken werden leicht zum Ligaschnitt hin gedämpft, weil einzelne Ergebnisse oft Zufall sind; so passen die Wahrscheinlichkeiten besser zur Wirklichkeit.",
+        description: "Schätzt Angriff und Abwehr aller Teams gemeinsam: Tore gegen eine starke Abwehr zählen mehr als gegen eine schwache. Die Vorsaison geht als Startwert ein; jüngere Spiele zählen mehr (Gewicht halbiert sich alle 120 Tage). Zusätzlich wird der Heimvorteil berücksichtigt (bei Turnieren nur für Gastgeber). Die Stärken werden leicht zum Ligaschnitt hin gedämpft, weil einzelne Ergebnisse oft Zufall sind; so passen die Wahrscheinlichkeiten besser zur Wirklichkeit.",
         params: {
             alpha: DEFAULT_ALPHA,
             recentN: DEFAULT_RECENT_N,
             useDefenseFactor: true,
             shrink: DEFAULT_SHRINK,
             presetShrink: DEFAULT_PRESET_SHRINK,
-            adjusted: DEFAULT_ADJUSTED
+            adjusted: DEFAULT_ADJUSTED,
+            halfLife: DEFAULT_HALF_LIFE
         }
     },
     {
@@ -93,7 +96,8 @@ const definitions: ModelDefinition[] = [
             useDefenseFactor: true,
             shrink: DEFAULT_SHRINK,
             presetShrink: DEFAULT_PRESET_SHRINK,
-            adjusted: DEFAULT_ADJUSTED
+            adjusted: DEFAULT_ADJUSTED,
+            halfLife: DEFAULT_HALF_LIFE
         }
     },
     {

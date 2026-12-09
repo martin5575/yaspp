@@ -18,6 +18,8 @@ const grid: Record<string, number[]> = {
   recentN: [DEFAULT_RECENT_N],
   // 1 = opponent-adjusted ratings (default since V2.7), 0 = plain season averages
   adjusted: [1],
+  // half-life of a game's weight in days, 0 = none
+  halfLife: [0],
 }
 for (const arg of process.argv.slice(2)) {
   const [k, v] = arg.split('=')

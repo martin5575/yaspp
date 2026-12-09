@@ -107,8 +107,9 @@ export const getHomeFactor = (
 // Kicktipp points for dyn, log-loss gains flatten out beyond 10.
 export const DEFAULT_PRIOR_WEIGHT = 10
 // Exponent on the preset ratings: last season's strengths regressed towards
-// the league average (1 = taken as they are).
-export const DEFAULT_PRESET_SHRINK = 1
+// the league average (1 = taken as they are). V2.8: 0.8 with time decay
+// (plan.md §19).
+export const DEFAULT_PRESET_SHRINK = 0.8
 
 export const applyPrior = (
   info: TeamSeasonInfo | undefined,
@@ -116,7 +117,7 @@ export const applyPrior = (
   preset: Preset | null | undefined,
   priorWeight = DEFAULT_PRIOR_WEIGHT,
   team?: { shortName?: string } | null,
-  presetShrink = DEFAULT_PRESET_SHRINK
+  presetShrink = 1
 ): TeamSeasonInfo | undefined => {
   const entry = getPresetEntry(preset, info?.team ?? teamId, team)
   const L = preset?.leagueAvg
@@ -155,11 +156,14 @@ export const applyPrior = (
 
 // ── Dynamic rating (model "dyn") ───────────────────────────────────────────
 
-// V2.7: with opponent-adjusted ratings the season fit already carries most
-// of the signal; more form weight costs log-loss (plan.md §18)
-export const DEFAULT_ALPHA = 0.1
+// Extra weight of the last N games. V2.8: 0 – the time decay (halfLife)
+// already makes recent games count more (plan.md §19)
+export const DEFAULT_ALPHA = 0
 // opponent-adjusted ratings (ratings.ts) instead of plain season averages
 export const DEFAULT_ADJUSTED = true
+// half-life of a game's weight in days, 0 = no time decay (ratings.ts).
+// V2.8: 120 days, chosen on 2016–2020 (plan.md §19)
+export const DEFAULT_HALF_LIFE = 120
 export const DEFAULT_RECENT_N = 6
 // Exponent on the ratings relative to the league average (1 = as measured).
 // Measured ratings spread wider than the true strengths (noise), so values
@@ -252,9 +256,11 @@ export const simulationStrengths = (
     shrink = DEFAULT_SHRINK,
     presetShrink = DEFAULT_PRESET_SHRINK,
     adjusted = DEFAULT_ADJUSTED,
+    halfLife = DEFAULT_HALF_LIFE,
     teams = {},
   }: DynOptions & {
     adjusted?: boolean
+    halfLife?: number
     preset?: Preset | null
     priorWeight?: number
     useDefenseFactor?: boolean
@@ -270,7 +276,7 @@ export const simulationStrengths = (
   const teamParams: Record<string, TeamStrength> = {}
   if (adjusted) {
     const r = adjustedRatings(played, teamIds.map(String), {
-      preset, priorWeight: k, presetShrink, alpha: alpha ?? DEFAULT_ALPHA, recentN: recentN ?? DEFAULT_RECENT_N, leagueAvg, teams,
+      preset, priorWeight: k, presetShrink, alpha: alpha ?? DEFAULT_ALPHA, recentN: recentN ?? DEFAULT_RECENT_N, leagueAvg, teams, halfLife,
     })
     for (const id of teamIds) {
       const t = r.get(String(id))!

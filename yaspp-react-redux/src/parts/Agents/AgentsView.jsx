@@ -5,7 +5,7 @@ import { Badge, Button, Label, Offcanvas, OffcanvasBody, OffcanvasHeader } from 
 import { presetFitsSeason, getKeys, getShort, computeModelQuality, computeAgentPoints } from '../../model'
 import { IconButton } from '../../components/IconButton';
 import { ButtonGroup, ButtonToolbar } from 'reactstrap';
-import _, { groupBy, sortBy } from 'lodash';
+import { groupByFunc as groupBy, sortByKey as sortBy } from '../../utils/listUtils';
 import BarChartRace from './BarChartRace';
 import MultiSeasonView from './MultiSeasonView';
 import TotalPointsView from './TotalPointsView';
@@ -31,7 +31,7 @@ function calculatePerformances(agents, matchs, dynParams, dynPreset, scheme) {
   )
   return agents.map(agent => {
     const performance = ap.days.map(matchDayId => ({ points: ap.points[agent][matchDayId], matchDayId }))
-    return { agent, performance, sum: _.sum(performance.map(x => x.points)) }
+    return { agent, performance, sum: performance.reduce((s, x) => s + x.points, 0) }
   })
 }
 
@@ -54,7 +54,7 @@ function getBarChartData(performances) {
 
 function getDateValues(state, selectedLeague, selectedYear, performances) {
   const matchDays = state.model.matchDays?.filter(x => x.league === selectedLeague && x.year === selectedYear);
-  const matchDayLkp = _.keyBy(matchDays, x => x.id);
+  const matchDayLkp = Object.fromEntries(matchDays.map(x => [x.id, x]));
   const dateValues = performances[0].performance.map(x => matchDayLkp[x.matchDayId]?.name ?? x.matchDayId);
   return dateValues;
 }

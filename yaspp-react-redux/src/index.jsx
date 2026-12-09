@@ -8,7 +8,7 @@ import Root from './Root'
 import { makeStore, persistSettings } from './store/index.ts'
 import { openSeasonDb } from './data/db.ts'
 import { loadModelData, createModelPersister } from './data/persist.ts'
-import throttle from 'lodash/throttle'
+import { throttleTrailing } from './utils/listUtils'
 
 /******************* Create Store ******************/
 // Match data lives in IndexedDB (one record per season, see src/data). Without
@@ -34,7 +34,7 @@ async function start() {
   if (persistence) {
     const persist = createModelPersister(persistence.db, persistence.loaded.saved)
     let lastModel = store.getState().model
-    const save = throttle(() => persist(store.getState().model), 1000)
+    const save = throttleTrailing(() => persist(store.getState().model), 1000)
     store.subscribe(() => {
       const model = store.getState().model
       if (model === lastModel) return

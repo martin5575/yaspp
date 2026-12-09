@@ -26,11 +26,14 @@ export interface RatingOptions {
   recentN: number
   leagueAvg: number
   iterations?: number
+  // half-life of a game's weight in days (older games count less);
+  // undefined/0 = all games of the season count the same
+  halfLife?: number
   // team names for tournament presets keyed by FIFA code
   teams?: Record<string, { shortName?: string }>
 }
 
-interface Game { h: string; a: string; hg: number; ag: number; f: number; t: number }
+interface Game { h: string; a: string; hg: number; ag: number; f: number; t: number; w: number }
 
 export function fitAdjustedRatings(previousMatchs: Match[], teamIds: string[], o: RatingOptions): Map<string, AdjustedRating> {
   const venue: Venue = getVenue(o.preset, previousMatchs)
@@ -41,8 +44,14 @@ export function fitAdjustedRatings(previousMatchs: Match[], teamIds: string[], o
       h, a, hg: goals(m.fullTimeHome), ag: goals(m.fullTimeAway),
       f: venueFactor(venue, presetKey(o.preset, m.teamHomeId, o.teams?.[h]), presetKey(o.preset, m.teamAwayId, o.teams?.[a])),
       t: kickoff(m),
+      w: 1,
     }
   })
+  // time decay relative to the newest game
+  if (o.halfLife && games.length) {
+    const newest = Math.max(...games.map((g) => g.t))
+    for (const g of games) g.w = Number.isFinite(g.t) ? 0.5 ** ((newest - g.t) / (o.halfLife * 86400000)) : 1
+  }
   const ids = new Set(teamIds)
   for (const g of games) { ids.add(g.h); ids.add(g.a) }
   const L = o.leagueAvg
@@ -70,11 +79,12 @@ export function fitAdjustedRatings(previousMatchs: Match[], teamIds: string[], o
       const nh = num.get(g.h)!
       const na = num.get(g.a)!
       // attack: goals scored / expected for an average attack against this defence
-      nh.a += g.hg; nh.ea += L * A.defense * g.f
-      na.a += g.ag; na.ea += (L * H.defense) / g.f
+      const w = g.w
+      nh.a += w * g.hg; nh.ea += (w * L * A.defense) * g.f
+      na.a += w * g.ag; na.ea += (w * L * H.defense) / g.f
       // defence: goals conceded / expected from this attack against an average defence
-      nh.d += g.ag; nh.ed += (L * A.attack) / g.f
-      na.d += g.hg; na.ed += L * H.attack * g.f
+      nh.d += w * g.ag; nh.ed += (w * L * A.attack) / g.f
+      na.d += w * g.hg; na.ed += w * L * H.attack * g.f
     }
     for (const id of ids) {
       const n = num.get(id)!
@@ -117,7 +127,7 @@ export function fitAdjustedRatings(previousMatchs: Match[], teamIds: string[], o
 const cache = new WeakMap<Match[], Map<string, Map<string, AdjustedRating>>>()
 
 export function adjustedRatings(previousMatchs: Match[], teamIds: string[], o: RatingOptions): Map<string, AdjustedRating> {
-  const key = [o.preset?.league, o.preset?.targetYear, o.priorWeight, o.presetShrink, o.alpha, o.recentN, o.leagueAvg].join('|')
+  const key = [o.preset?.league, o.preset?.targetYear, o.priorWeight, o.presetShrink, o.alpha, o.recentN, o.leagueAvg, o.halfLife].join('|')
   let byKey = cache.get(previousMatchs)
   if (!byKey) {
     byKey = new Map()

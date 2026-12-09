@@ -328,5 +328,25 @@ Entwurf: zielbild-v2.md §9. Umgesetzt sind Modellkern, Daten, Kalibrierung, das
   - Playwright gegen den Produktions-Build; OpenLigaDB wird durch feste Testdaten ersetzt (`e2e/fixtures.ts`: 18 Teams, 11 gespielte Spieltage, Daten relativ zu heute), es geht nichts ins Netz.
   - Prüft: Spieltag mit 9 Tipps, „Warum?“, Live-Tab mit Spielstand und Minute, Saison-Simulation mit 18 Teams, keine Fehler in der Konsole.
   - Gefunden und behoben: Ein Spiel, dessen Anstoß über 150 Minuten zurückliegt und das noch nicht beendet ist (verlegt oder nicht nachgetragen), galt im Live-Tab als „läuft, 90. Minute“; jetzt Status „kein Ergebnis eingetragen“.
-- **Offen**: d3 nur mit benötigten Modulen (Zielbild 5.1); Eingaben im Simulator ohne Grenzen (z. B. Heimvorteil 500 lässt die Simulation hängen).
+- **Offen** nach V2.7: d3 nur mit benötigten Modulen (Zielbild 5.1, erledigt in V2.8); Eingaben im Simulator ohne Grenzen (z. B. Heimvorteil 500 lässt die Simulation hängen, eigene Aufgabe).
+
+## 19. V2.8 Feinschliff ✅
+
+- **Zeitgewichtung** (`halfLife` in `src/model/ratings.ts`): Jedes Saisonspiel zählt mit 0,5^(Alter in Tagen / Halbwertszeit), gemessen am jüngsten Spiel. Damit übernimmt die Gewichtung die Rolle der Form; die extra Formgewichtung α ist jetzt 0.
+- **Neue dyn-Standardwerte**: Halbwertszeit 120 Tage, α 0, Vorsaison gedämpft auf 0,8 (`presetShrink`), Dämpfung 0,9, Vorsaison-Gewicht 10. Ausgewählt als bester Log-Loss auf 2016–2020 (`npm run tune -- halfLife=0,60,120,240 presetShrink=0.8,1 alpha=0,0.1 priorWeight=5,10`):
+
+  | BL1+BL2 2016–2025 | Log-Loss | Pkt/Spiel | Kalibrierung |
+  |---|---|---|---|
+  | dyn V2.7 | 1,0333 | 1,258 | 6,8 pp |
+  | **dyn V2.8** | **1,0300** | 1,257 | **3,4 pp** |
+  | sv auf dyn V2.8 | 1,0295 | 1,255 | 3,7 pp |
+
+  Die Kalibrierung ist der größte Abstand einer 10-%-Klasse und schwankt stark mit kleinen Änderungen (Dämpfung der Vorsaison 0,9 statt 0,8: 8,7 pp). Das Ziel von 3 pp ist damit fast erreicht, aber nicht stabil.
+- `applyPrior` dämpft die Vorsaison nur, wenn das Modell es verlangt (Standard 1); die einfachen Modelle (t-t, h-a, …) bleiben unverändert.
+- **Remis-Korrektur je Liga geprüft, nicht übernommen**: Der beste Dixon-Coles-Wert ρ unterscheidet sich zwischen BL1 und BL2 kaum, und der Gewinn (unter 0,0005 Log-Loss) dreht sich zwischen Trainings- und Prüfsaisons. ρ bleibt −0,105 für alle. Der Heimvorteil ist schon je Liga (aus der Vorsaison).
+- **Bundles**:
+  - d3 nur mit den benötigten Modulen (`src/parts/Agents/d3.js`; d3-array, -axis, -ease, -interpolate, -scale, -scale-chromatic, -selection, -shape, -transition).
+  - lodash entfernt: Es steckte vollständig (CommonJS, kein Tree-Shaking) im Agenten-Bundle. Ersatz in `src/utils/listUtils.js` (`sortByKey`, `throttleTrailing`).
+  - Agenten-Bundle 154 → 114 KB, Haupt-Bundle 301 → 298 KB (war durch V2.7 knapp über das 300-KB-Ziel gerutscht).
+- **Smoke-Test** prüft zusätzlich die Agenten-Ansicht mit den d3-Diagrammen „Chart Details“ und „Multi Season“.
 

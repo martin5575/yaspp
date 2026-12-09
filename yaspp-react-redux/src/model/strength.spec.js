@@ -66,7 +66,7 @@ test('team ids as strings match numeric match ids', () => {
 })
 
 test('teams without games start from the preset, unknown ones from 1.0', () => {
-  const s = simulationStrengths([], ['1', '9'], { preset: { ...preset, promotedTeamTemplate: null }, shrink: 1 })
+  const s = simulationStrengths([], ['1', '9'], { preset: { ...preset, promotedTeamTemplate: null }, shrink: 1, presetShrink: 1 })
   expect(s.leagueAvg).toBe(1.5)
   expect(s.teamParams['1'].attack).toBeCloseTo(1.4, 10)
   expect(s.teamParams['1'].defense).toBeCloseTo(0.7, 10)

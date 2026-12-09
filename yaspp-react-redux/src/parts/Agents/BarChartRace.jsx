@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import * as d3 from 'd3'
+import * as d3 from './d3.js'
 import { getAgentColorScale } from './colors'
 
 async function drawChart({ id, data, dateValues, runToken, containerWidth, onDone, allNames }) {

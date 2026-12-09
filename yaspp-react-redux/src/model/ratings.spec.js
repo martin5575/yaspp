@@ -43,3 +43,11 @@ test('defence normalised to a league average of 1, expected goals unchanged', ()
   const mean = ['1', '2', '3', '4'].reduce((s, id) => s + r.get(id).defense, 0) / 4
   expect(mean).toBeCloseTo(1, 10)
 })
+
+test('time decay: recent games count more', () => {
+  // team 1 scores 0 early, 4 late; with decay its attack leans to the late games
+  const games = [m(1, 2, 0, 1, 1), m(2, 1, 1, 0, 2), m(1, 2, 4, 1, 28), m(2, 1, 1, 4, 29)]
+  const flat = fitAdjustedRatings(games, ['1', '2'], opts)
+  const decay = fitAdjustedRatings(games, ['1', '2'], { ...opts, halfLife: 7 })
+  expect(decay.get('1').attack / decay.get('2').attack).toBeGreaterThan(flat.get('1').attack / flat.get('2').attack)
+})

@@ -1,4 +1,4 @@
-import * as d3 from 'd3'
+import * as d3 from './d3.js'
 
 // Returns a stable ordinal color scale for agent names
 export function getAgentColorScale(names) {

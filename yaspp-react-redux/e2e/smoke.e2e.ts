@@ -56,3 +56,18 @@ test('season simulation runs', async ({ page }) => {
   await expect(results).toBeVisible()
   await expect(results.locator('tbody tr')).toHaveCount(18)
 })
+
+test('agents view draws its charts', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto('/')
+  await expect(page.locator('.match-row').first()).toBeVisible({ timeout: 20000 })
+  await page.getByRole('button', { name: 'Open Agents view' }).click()
+  await expect(page.getByText('sv', { exact: true }).first()).toBeVisible({ timeout: 20000 })
+  // d3 charts: axes with ticks
+  for (const tab of ['Chart Details', 'Multi Season']) {
+    await page.getByText(tab, { exact: true }).click()
+    await expect(page.locator('svg .tick text').filter({ hasText: /\d/ }).first()).toBeVisible({ timeout: 20000 })
+  }
+  expect(errors).toEqual([])
+})

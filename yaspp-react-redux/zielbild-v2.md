@@ -98,7 +98,7 @@ Eine Ansicht pro Spieltag, die man vor dem Tippen öffnet:
 | JavaScript, ~20 Babel-Proposal-Plugins | **TypeScript** für Modellkern, Datenzugriff und Store; UI schrittweise |
 | Jest über react-scripts | **Vitest** (gleiche API, läuft mit Vite) |
 | moment, ramda, lodash | `Intl`/`date-fns`, ein Hilfspaket (lodash-es) oder eigene Helfer |
-| d3 komplett | nur benötigte d3-Module (`d3-scale`, `d3-shape`, …) |
+| d3 komplett | nur benötigte d3-Module (`d3-scale`, `d3-shape`, …), umgesetzt in V2.8 |
 | Haupt-Bundle 657 KB | < 300 KB (unkomprimiert); Agenten und Simulator per Code-Splitting nachladen |
 | `build/` eingecheckt + GitHub Actions | nur GitHub Actions, `build/` aus Git entfernen, `build.md` streichen |
 
@@ -166,6 +166,7 @@ Regeln:
 | **V2.5 Modellgüte** | Kalibrierung, Abdeckung und Simulator-Zeit messen und in CI prüfen; Modell per Backtest verbessern (Dämpfung der Teamstärken) | Ziele aus §6 messbar, Log-Loss-Ziel erreicht |
 | **V2.6 Spielverlaufsmodell** | Torminuten in die Backtest-Daten, Modell mit 20 Abschnitten pro Spiel und Faktoren für Spielstand, Spielzeit, Serie und Saisonphase (siehe 9), Kalibrierung und Vergleich mit `dyn` | Neues Standardmodell, wenn es auf den Prüfsaisons besser ist |
 | **V2.7 Stärken & Smoke-Test** | Gegnerbereinigte Teamstärken für `dyn`, Ursache der überschätzten Auswärtstore, Smoke-Test der Oberfläche in CI (5.4) | Besserer Log-Loss ohne Punktverlust, UI automatisch geprüft |
+| **V2.8 Feinschliff** | Zeitgewichtung der Spiele, Vorsaison-Gewicht, Remis-Korrektur je Liga, d3 nur mit benötigten Modulen (5.1) | Kalibrierung nahe am Ziel, Bundles kleiner |
 
 V2.0 zuerst, weil jede spätere Etappe auf dem gemeinsamen Modellkern und dem Backtest in CI aufbaut. Die Reihenfolge von V2.2–V2.4 ist flexibel.
 

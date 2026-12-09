@@ -32,6 +32,7 @@ const getDynAvg = (
       alpha: params.alpha ?? 0,
       recentN: params.recentN ?? 6,
       leagueAvg,
+      halfLife: params.halfLife,
     })
     const h = r.get(String(teamHomeId))!
     const a = r.get(String(teamAwayId))!

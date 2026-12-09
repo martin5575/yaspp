@@ -219,12 +219,12 @@ test('prior: matchday 1 uses the preset for all goal-based models', () => {
   expect(ha.home).toBeCloseTo(1.4 * 1.5 * 1.2, 6)
   expect(ha.away).toBeCloseTo(0.9 * 1.5 / 1.2, 6)
 
-  const dyn = calcStats([], 1, 2, Dynamic, [], { preset: leaguePreset, shrink: 1 })
+  const dyn = calcStats([], 1, 2, Dynamic, [], { preset: leaguePreset, shrink: 1, presetShrink: 1 })
   expect(dyn.home).toBeCloseTo(1.4 * 1.5 * 1.1 * 1.2, 6)
   expect(dyn.away).toBeCloseTo(0.9 * 1.5 * 0.7 / 1.2, 6)
 
   // default shrink pulls the ratings towards the league average (1.5)
-  const damped = calcStats([], 1, 2, Dynamic, [], { preset: leaguePreset })
+  const damped = calcStats([], 1, 2, Dynamic, [], { preset: leaguePreset, presetShrink: 1 })
   expect(damped.home).toBeCloseTo(1.5 * (1.4 * 1.1) ** DEFAULT_SHRINK * 1.2, 6)
   expect(damped.away).toBeCloseTo((1.5 * (0.9 * 0.7) ** DEFAULT_SHRINK) / 1.2, 6)
 })
