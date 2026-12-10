@@ -370,3 +370,29 @@ Entwurf: zielbild-v2.md §9. Umgesetzt sind Modellkern, Daten, Kalibrierung, das
 - **Ergebnis**: Der Markt schlägt dyn deutlich, im Log-Loss und um 0,02–0,05 Punkte pro Spiel. Mit Quoten wären beide neuen Ziele erreicht; mit Toren allein ist der Abstand größer als alles, was die Modellschritte V2.5–V2.8 gebracht haben. Eine Mischung aus Modell und Quoten bringt nichts über die Quoten hinaus.
 - **Offen, Entscheidung**: Quoten in der App bräuchten eine Quelle, deren Bedingungen eine öffentliche App erlauben. football-data.co.uk erlaubt nur private Nutzung. Möglich wäre eine nur lokal genutzte Erweiterung, z. B. eine Quoten-Spalte nur im Dev-Server.
 
+
+## 21. V3.0 TypeScript ✅
+
+Erste Etappe von zielbild-v3.md: Die Oberfläche ist auf TypeScript umgestellt, die Grundlage für die neuen Ansichten in V3.1–V3.4.
+
+- **Alle Dateien in `src/` sind `.ts`/`.tsx`**, auch die 17 Specs. JS/JSX-Dateien in `src/`: 62 → 0. `allowJs` ist aus.
+- **`npm run typecheck`** prüft zwei Projekte:
+  - `tsconfig.json`: App, Skripte und Smoke-Test, `strict`. Props sind typisiert; `any` gibt es nur an der Grenze zu Rohdaten (OpenLigaDB, Worker-Nachrichten).
+  - `tsconfig.spec.json`: die Specs, ohne `noImplicitAny`/`strictNullChecks`. Test-Fixtures setzen nur die Felder, die ein Test braucht; falsche Importe und geänderte Signaturen fallen trotzdem auf.
+- **Gemeinsame Typen**:
+  - `src/parts/types.ts`: Props der Spielliste und der Spieldetails (`MatchListProps`, `MatchContext`, `DynSettings`).
+  - Daneben `Series` (Agenten-Diagramme), `OutlookState` (Saisonprognose) und die Ergebnis-Union im Simulator (Liga/Turnier).
+- **Aufgeräumt**:
+  - `ListNavigator` entfernt; die Agenten-Ansicht nutzt jetzt den `YearSelector` der Navbar.
+  - `teamFormSelectors.ts` entfernt (unbenutzt, für das alte OpenLigaDB-Format).
+  - In `listUtils` entfallen `groupByField`, `dictionarize` und `sum`, in `format` entfällt `getProbDescription`.
+  - Die Redux-`connect`-Wrapper der kleinen Buttons sind durch Hooks ersetzt.
+  - In der Bar-Chart-Race ersetzen ein Set und eine WeakMap die Felder an Funktion und DOM-Knoten.
+- **Durch die Typen gefunden**:
+  - Die Tabelle las `shrink`/`presetShrink` aus den dyn-Einstellungen, die es dort nicht gibt (immer leer). Entfernt, das Verhalten bleibt gleich.
+  - `computeTeamFacts` bekam ein überzähliges Argument.
+  - `index.html` verwies auf `src/index.jsx`.
+- **Unverändert**:
+  - Backtest: Log-Loss 1,030, 1,257 Punkte, Kalibrierung 3,4 pp.
+  - Haupt-Bundle 297 KB.
+  - 149 Tests und 3 Smoke-Tests grün.

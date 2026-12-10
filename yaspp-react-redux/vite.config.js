@@ -15,7 +15,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
-    include: ['src/**/*.spec.{js,jsx}', 'scripts/**/*.spec.js'],
+    include: ['src/**/*.spec.{ts,tsx}', 'scripts/**/*.spec.ts'],
     // npm run test:coverage – model core must stay at ≥ 90 % (zielbild-v2.md §6)
     coverage: {
       provider: 'v8',

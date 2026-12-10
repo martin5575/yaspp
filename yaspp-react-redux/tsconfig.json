@@ -3,16 +3,16 @@
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "lib": ["ES2022", "DOM"],
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
     "strict": true,
     "noEmit": true,
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "erasableSyntaxOnly": true,
     "skipLibCheck": true,
-    "allowJs": true,
-    "checkJs": false,
-    "types": ["node"]
+    "types": ["node", "vite/client"]
   },
-  "include": ["src/model/**/*.ts", "src/data/**/*.ts", "src/utils/**/*.ts", "src/store/**/*.ts", "src/services/**/*.ts", "scripts/**/*.ts", "e2e/**/*.ts", "playwright.config.ts"]
+  "include": ["src/**/*.ts", "src/**/*.tsx", "scripts/**/*.ts", "e2e/**/*.ts", "playwright.config.ts"],
+  "exclude": ["src/**/*.spec.ts", "src/**/*.spec.tsx"]
 }

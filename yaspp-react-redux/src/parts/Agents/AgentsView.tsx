@@ -1,0 +1,339 @@
+import { useState, useEffect, useMemo } from 'react';
+import { Icon } from '../../components/Icon'
+import { Button, Offcanvas, OffcanvasBody, OffcanvasHeader } from 'reactstrap'
+import { presetFitsSeason, getKeys, getShort, computeModelQuality, computeAgentPoints } from '../../model'
+import type { PointsScheme, Preset } from '../../model'
+import type { StoredMatch } from '../../data/schema.ts'
+import type { DynParams } from '../../data/settings.ts'
+import type { AppStore } from '../../store/index.ts'
+import type { RootState } from '../../store/types.ts'
+import { groupByFunc as groupBy, sortByKey as sortBy } from '../../utils/listUtils';
+import BarChartRace from './BarChartRace';
+import MultiSeasonView from './MultiSeasonView';
+import TotalPointsView from './TotalPointsView';
+import ChartDetailsView from './ChartDetailsView';
+import QualityView from './QualityView';
+import Legend from './Legend';
+import { getSelectedYears } from '../../store/selectors.ts';
+import YearSelector from '../../components/YearSelector';
+import { dispatchFetchAllMatchs } from '../../store/withStore.ts';
+
+interface Performance {
+  agent: string
+  performance: { points: number; matchDayId: number }[]
+  sum: number
+}
+export interface Series { name: string; values: number[] }
+
+// Kicktipp points per agent and matchday (walk-forward, see model/matchday.ts)
+function calculatePerformances(
+  agents: string[],
+  matchs: StoredMatch[],
+  dynParams: DynParams,
+  dynPreset: Preset | null,
+  scheme: PointsScheme
+): Performance[] {
+  const first = matchs[0]
+  const preset = first && presetFitsSeason(dynPreset, first.league, first.year) ? dynPreset : null
+  const ap = computeAgentPoints(
+    matchs,
+    agents,
+    (agent) => (agent === 'dyn' ? { ...(dynParams || {}), preset } : { preset }),
+    scheme
+  )
+  return agents.map(agent => {
+    const performance = ap.days.map(matchDayId => ({ points: ap.points[agent][matchDayId], matchDayId }))
+    return { agent, performance, sum: performance.reduce((s, x) => s + x.points, 0) }
+  })
+}
+
+function getBarChartData(performances: Performance[]): Series[] {
+  const barChartData = performances.map(x => {
+    return {
+      name: getShort(x.agent),
+      values: x.performance.map(x => x.points)
+    };
+  });
+  barChartData.forEach(row => {
+    const accumulatedValues = row.values.reduce<number[]>((acc, x) => {
+      acc.push(acc[acc.length - 1] + x);
+      return acc;
+    }, [0]);
+    row.values = accumulatedValues.slice(1);
+  });
+  return barChartData;
+}
+
+function getDateValues(state: RootState, selectedLeague: string, selectedYear: number | '', performances: Performance[]): (string | number)[] {
+  const matchDays = state.model.matchDays?.filter(x => x.league === selectedLeague && x.year === selectedYear);
+  const matchDayLkp = Object.fromEntries(matchDays.map(x => [x.id, x]));
+  const dateValues = (performances[0]?.performance ?? []).map(x => matchDayLkp[x.matchDayId]?.name ?? x.matchDayId);
+  return dateValues;
+}
+
+const viewModes = [
+  {label: "Total Points", id: "total-points"},
+  {label: "Running Points", id: "running-points"},
+  {label: "Chart Details", id: "details"},
+  {label: "Multi Season", id: "multi-season"},
+  {label: "Modellgüte", id: "quality"},
+]
+
+function AgentsView(props: { store: AppStore; triggerClass?: string }) {
+  const store = props.store;
+  const triggerClass = props.triggerClass
+  const state = store.getState()
+
+  const selectedLeague = state.ui.selectedLeague;
+  const relevantYears = getSelectedYears(state)
+  const initialYear = state.ui.selectedYear
+
+  const [visible, setVisible] = useState(false)
+  const [viewMode, setViewMode] = useState(0)
+  const [year, setYear] = useState(initialYear)
+  const [detailsCumulative, setDetailsCumulative] = useState(false)
+
+  // Keep local year in sync with global selection (e.g., Navbar changes)
+  useEffect(() => {
+    if (state.ui.selectedYear && state.ui.selectedYear !== year) {
+      setYear(state.ui.selectedYear)
+    }
+  }, [state.ui.selectedYear])
+
+  // Fetch data when league/year changes
+  useEffect(() => { 
+    if (selectedLeague && year && year!==state.model.currentMatchDay?.year) {
+      const matchDays = state.model.matchDays?.filter(x => x.league === selectedLeague && x.year === year);
+      const matchsPerMatchDay = groupBy(state.model.matchs?.filter(x=>x.league === selectedLeague && x.year === year), x=>x.matchDayId)
+      if (matchDays.length !== Object.keys(matchsPerMatchDay).length) {
+        dispatchFetchAllMatchs(props.store, selectedLeague, year)
+      }
+    }
+  }, [year, selectedLeague])
+
+  const dynParams = state.ui.dynParams
+  const dynPreset = state.ui.dynPreset
+  const scheme = state.ui.pointsScheme
+
+  const league = state.model.leagues.find(x=>x.id===selectedLeague);
+  const matchs = sortBy(
+    state.model.matchs.filter(x=>x.league===selectedLeague && x.year===year && x.isFinished),
+    x=>x.matchDateTime
+  )
+  const agents = [...getKeys()]
+  // Expensive (re-simulates every matchday for every agent): only compute
+  // while the view is open. The component lives in the navbar and re-renders
+  // on every store change.
+  const allMatchs = state.model.matchs
+  const performances = useMemo(
+    () => visible
+      ? calculatePerformances(agents, matchs, dynParams, dynPreset, scheme)
+      : agents.map(agent => ({ agent, performance: [], sum: 0 })),
+    [visible, allMatchs, selectedLeague, year, dynParams, dynPreset, scheme]
+  )
+
+  // Forecast quality (log-loss, Brier, calibration): only while that view is shown
+  const showQuality = visible && viewModes[viewMode].id === 'quality'
+  const quality = useMemo(() => {
+    if (!showQuality) return null
+    const first = matchs[0]
+    const preset = first && presetFitsSeason(dynPreset, first.league, first.year) ? dynPreset : null
+    return computeModelQuality(matchs, agents, (agent) =>
+      agent === 'dyn' ? { ...(dynParams || {}), preset } : { preset }
+    , scheme)
+  }, [showQuality, allMatchs, selectedLeague, year, dynParams, dynPreset, scheme])
+
+  const barChartData = getBarChartData(performances);
+  const dateValues = getDateValues(state, selectedLeague, year, performances);
+  const detailsData = performances.map(x => ({
+      name: getShort(x.agent),
+      values: x.performance.map(x => x.points)
+  }));
+  const allAgentNames = detailsData.map(d => d.name)
+  const selectedViewMode = viewModes[viewMode]
+  const legendNames = detailsData.map(d => d.name)
+
+  // Visible selection: default to top-3 by total points
+  const defaultTop3 = legendNames
+    .map((n, idx) => ({ name: n, sum: performances[idx]?.sum ?? 0 }))
+    .sort((a, b) => b.sum - a.sum)
+    .slice(0, 3)
+    .map(x => x.name)
+  const [visibleNames, setVisibleNames] = useState(() => new Set(defaultTop3))
+  useEffect(() => {
+    // Reset selection when dataset changes (league/year)
+    const nextTop3 = legendNames
+      .map((n, idx) => ({ name: n, sum: performances[idx]?.sum ?? 0 }))
+      .sort((a, b) => b.sum - a.sum)
+      .slice(0, 3)
+      .map(x => x.name)
+    setVisibleNames(new Set(nextTop3))
+  }, [selectedLeague, year, visible])
+
+  const toggleVisible = (name: string) => {
+    setVisibleNames(prev => {
+      const next = new Set(prev)
+      if (next.has(name)) next.delete(name)
+      else next.add(name)
+      return next
+    })
+  }
+
+  const filteredDetailsData = detailsData.filter(d => visibleNames.has(d.name))
+  const filteredBarChartData = barChartData.filter(d => visibleNames.has(d.name))
+
+  // Multi-season data: aggregate finished matches by year for current league
+  const seasonsAll = [...new Set((state.model.matchDays||[]).filter(x=>x.league===selectedLeague).map(x=>x.year))].sort((a,b)=>a-b)
+  const seasonsForLeague = seasonsAll.slice(-5)
+  const showMultiSeason = visible && viewModes[viewMode].id === 'multi-season'
+  const seasonsKey = seasonsForLeague.join(',')
+  const multiSeasonSeries = useMemo(() => {
+    if (!showMultiSeason) return []
+    const perYearMatchs = seasonsForLeague.map(yr =>
+      sortBy(
+        allMatchs.filter(x=>x.league===selectedLeague && x.year===yr && x.isFinished),
+        x=>x.matchDateTime
+      )
+    )
+    const perYearPerf = perYearMatchs.map(m =>
+      calculatePerformances(agents, m, dynParams, dynPreset, scheme)
+    )
+    return agents.map((agent, i) => ({
+      name: getShort(agent),
+      values: perYearPerf.map(perfs => perfs[i]?.sum || 0),
+    }))
+  }, [showMultiSeason, allMatchs, selectedLeague, seasonsKey, dynParams, dynPreset, scheme])
+
+  // Ensure data is loaded for the 5 selected seasons when viewing multi-season
+  useEffect(() => {
+    if (selectedLeague && selectedViewMode.id === 'multi-season') {
+      seasonsForLeague.forEach(yr => {
+        const matchDays = (state.model.matchDays||[]).filter(x => x.league === selectedLeague && x.year === yr)
+        const matchesByDay = groupBy(state.model.matchs?.filter(x=>x.league===selectedLeague && x.year===yr && x.isFinished), x=>x.matchDayId)
+        if (!matchDays || matchDays.length !== Object.keys(matchesByDay||{}).length) {
+          dispatchFetchAllMatchs(props.store, selectedLeague, yr)
+        }
+      })
+    }
+  }, [selectedLeague, selectedViewMode.id, seasonsForLeague.join(',')])
+
+  return (<div>
+      <Button
+      className={triggerClass || "btn btn-secondary"}
+      onClick={() => setVisible(!visible)}
+      title='Open Agents view'
+      aria-label='Open Agents view'
+    >
+      <Icon icon="robot" />
+    </Button>
+    <Offcanvas fade isOpen={visible} toggle={() => setVisible(!visible)} direction='top' backdrop={false} style={{'height': "100%"}}>
+      <OffcanvasHeader toggle={() => setVisible(!visible)}>
+        {league?.name}
+        <YearSelector years={relevantYears} selectedId={year} onSelect={setYear} />
+      </OffcanvasHeader>
+      <OffcanvasBody>
+        <div className='d-flex justify-content-center mb-2'>
+          <div className='btn-group' role='group' aria-label='Select view'>
+            <button
+              type='button'
+              className={`btn btn-sm ${viewMode===0 ? 'btn-secondary' : 'btn-outline-secondary'}`}
+              aria-pressed={viewMode===0}
+              onClick={()=>setViewMode(0)}
+              title='Show total points table'
+            >
+              Total Points
+            </button>
+            <button
+              type='button'
+              className={`btn btn-sm ${viewMode===1 ? 'btn-secondary' : 'btn-outline-secondary'}`}
+              aria-pressed={viewMode===1}
+              onClick={()=>setViewMode(1)}
+              title='Show running points (bar race)'
+            >
+              Running Points
+            </button>
+            <button
+              type='button'
+              className={`btn btn-sm ${viewMode===2 ? 'btn-secondary' : 'btn-outline-secondary'}`}
+              aria-pressed={viewMode===2}
+              onClick={()=>setViewMode(2)}
+              title='Show detailed chart'
+            >
+              Chart Details
+            </button>
+            <button
+              type='button'
+              className={`btn btn-sm ${viewMode===3 ? 'btn-secondary' : 'btn-outline-secondary'}`}
+              aria-pressed={viewMode===3}
+              onClick={()=>setViewMode(3)}
+              title='Show multi-season performance'
+            >
+              Multi Season
+            </button>
+            <button
+              type='button'
+              className={`btn btn-sm ${viewMode===4 ? 'btn-secondary' : 'btn-outline-secondary'}`}
+              aria-pressed={viewMode===4}
+              onClick={()=>setViewMode(4)}
+              title='Log-Loss, Brier-Score und Kalibrierung der Modelle'
+            >
+              Modellgüte
+            </button>
+          </div>
+        </div>
+  {selectedViewMode.id !== "quality" && <Legend names={legendNames} selectedNames={visibleNames} onToggle={toggleVisible} />}
+        {state.ui.isLoadingMatchs && <div>Loading...</div>}
+  {!state.ui.isLoadingMatchs && selectedViewMode.id==="running-points" && <BarChartRace id='running-points-chart' data={filteredBarChartData} dateValues={dateValues} allNames={allAgentNames} />}
+  {!state.ui.isLoadingMatchs &&selectedViewMode.id==="total-points" && <TotalPointsView id='total-points-chart' data={performances} ></TotalPointsView>}
+  {!state.ui.isLoadingMatchs &&selectedViewMode.id==="details" && (
+    <>
+      <div className='d-flex justify-content-end mb-2' style={{ gap: 6 }}>
+        <button
+          type='button'
+          className='btn btn-sm'
+          aria-pressed={!detailsCumulative}
+          onClick={() => setDetailsCumulative(false)}
+          title='Show per-matchday points'
+          style={{
+            padding: '2px 8px',
+            borderRadius: 8,
+            border: '1px solid #ddd',
+            background: !detailsCumulative ? 'rgba(0,0,0,0.04)' : 'transparent',
+            color: '#222'
+          }}
+        >
+          Points
+        </button>
+        <button
+          type='button'
+          className='btn btn-sm'
+          aria-pressed={detailsCumulative}
+          onClick={() => setDetailsCumulative(true)}
+          title='Show cumulative points'
+          style={{
+            padding: '2px 8px',
+            borderRadius: 8,
+            border: '1px solid #ddd',
+            background: detailsCumulative ? 'rgba(0,0,0,0.04)' : 'transparent',
+            color: '#222'
+          }}
+        >
+          Cumulative
+        </button>
+      </div>
+      <ChartDetailsView id='details-chart' data={filteredDetailsData} dateValues={dateValues} isCumulative={detailsCumulative} allNames={allAgentNames} />
+    </>
+  )}
+  {!state.ui.isLoadingMatchs && selectedViewMode.id==="quality" && quality && (
+    <QualityView quality={quality} agents={agents} />
+  )}
+  {!state.ui.isLoadingMatchs && selectedViewMode.id==="multi-season" && (
+    <MultiSeasonView id='multi-season-chart' seasons={seasonsForLeague} series={multiSeasonSeries} />
+  )}
+      </OffcanvasBody>
+    </Offcanvas>
+  </div>
+  );
+}
+
+export default AgentsView

@@ -1,0 +1,12 @@
+{
+  // Tests: same compiler setup, but without noImplicitAny / strictNullChecks,
+  // so test data needs no annotations. Wrong imports and API changes still fail.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noImplicitAny": false,
+    "strictNullChecks": false,
+    "types": ["node", "vite/client", "vitest/globals"]
+  },
+  "include": ["src/**/*.spec.ts", "src/**/*.spec.tsx"],
+  "exclude": []
+}

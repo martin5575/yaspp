@@ -91,7 +91,7 @@ Stand: 10.12.2026 · beschlossen · Grundlage: zielbild-v2.md (umgesetzt, plan.m
 | Schlüsselspiele | Zusatzzeit gegenüber normaler Simulation | – | ≤ 20 % |
 | Saisonverlauf | Kurve für eine ganze Saison, Desktop | – | < 5 s |
 | Simulator-Güte | Brier-Score Meister/Abstieg ab Spieltag 17, BL1+BL2 2016–2025 | nicht gemessen | gemessen, im Backtest geprüft |
-| TypeScript | JS/JSX-Dateien in `src/` | 62 | 0 |
+| TypeScript | JS/JSX-Dateien in `src/` | 62 | 0 (✓ V3.0) |
 | Icons | Icon-Sätze bzw. Emojis als Icons | 2 | 1 |
 | Diagramme | Diagramme mit eigenem Tooltip und Hervorheben beim Hover/Tippen | 0 von 3 | alle |
 | Haupt-Bundle | wie V2 | 298 KB | < 300 KB |
