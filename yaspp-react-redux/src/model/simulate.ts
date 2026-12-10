@@ -38,22 +38,51 @@ export function getRemainingMatches(seasonMatches: Match[]): Match[] {
   return seasonMatches.filter((m) => !hasResult(m)).sort((a, b) => kickoff(a) - kickoff(b))
 }
 
-export function getCurrentPoints(seasonMatches: Match[], teamIds: TeamId[]): Record<string, number> {
-  const pts: Record<string, number> = Object.fromEntries(teamIds.map((id) => [String(id), 0]))
+export interface TableStanding {
+  pts: number
+  gf: number
+  ga: number
+}
+
+// Points and goals of every team from the matches with a result
+export function getCurrentStandings(seasonMatches: Match[], teamIds: TeamId[]): Record<string, TableStanding> {
+  const st: Record<string, TableStanding> = Object.fromEntries(teamIds.map((id) => [String(id), { pts: 0, gf: 0, ga: 0 }]))
   for (const m of seasonMatches) {
     if (!hasResult(m)) continue
-    const h = String(m.teamHomeId)
-    const a = String(m.teamAwayId)
+    const h = (st[String(m.teamHomeId)] ??= { pts: 0, gf: 0, ga: 0 })
+    const a = (st[String(m.teamAwayId)] ??= { pts: 0, gf: 0, ga: 0 })
     const hg = goals(m.fullTimeHome)
     const ag = goals(m.fullTimeAway)
-    if (hg > ag) pts[h] = (pts[h] || 0) + 3
-    else if (hg < ag) pts[a] = (pts[a] || 0) + 3
+    h.gf += hg; h.ga += ag
+    a.gf += ag; a.ga += hg
+    if (hg > ag) h.pts += 3
+    else if (hg < ag) a.pts += 3
     else {
-      pts[h] = (pts[h] || 0) + 1
-      pts[a] = (pts[a] || 0) + 1
+      h.pts++
+      a.pts++
     }
   }
-  return pts
+  return st
+}
+
+export function getCurrentPoints(seasonMatches: Match[], teamIds: TeamId[]): Record<string, number> {
+  const st = getCurrentStandings(seasonMatches, teamIds)
+  return Object.fromEntries(Object.entries(st).map(([id, x]) => [id, x.pts]))
+}
+
+// The season as it was known before `matchDay`: results of matches that
+// kicked off before the first match of that matchday are kept, all later
+// ones are open again (including matches of earlier matchdays that were
+// postponed past that date). Used to simulate from an earlier matchday.
+export function seasonAsOf<M extends Match>(seasonMatches: M[], matchDay: number): M[] {
+  const day = seasonMatches.filter((m) => m.matchDayId === matchDay)
+  if (!day.length) return seasonMatches
+  const cutoff = Math.min(...day.map(kickoff))
+  return seasonMatches.map((m) =>
+    hasResult(m) && (m.matchDayId >= matchDay || kickoff(m) >= cutoff)
+      ? { ...m, isFinished: false, fullTimeHome: '-', fullTimeAway: '-' }
+      : m
+  )
 }
 
 // ── One match ──────────────────────────────────────────────────────────────
@@ -113,75 +142,172 @@ export interface LeagueTeamResult {
   avgPoints: number
   minPoints: number
   maxPoints: number
+  avgGoalDiff: number
 }
 
-export function simulateLeague(
-  { remainingMatches, currentPoints, ...s }: SimulationSettings & { remainingMatches: Match[]; currentPoints: Record<string, number> },
-  rng: Rng = Math.random,
-  onProgress?: Progress
-): Record<string, LeagueTeamResult> {
-  const teamIds = Object.keys(s.teamParams)
-  const nTeams = teamIds.length
-  const { nPaths } = s
-  const finalPoints: Record<string, number[]> = {}
-  for (const id of teamIds) finalPoints[id] = new Array(nPaths)
+// H: home win, D: draw, A: away win
+export type Outcome = 'H' | 'D' | 'A'
+export const OUTCOMES: Outcome[] = ['H', 'D', 'A']
+export const outcomeOf = (hg: number, ag: number): Outcome => (hg > ag ? 'H' : hg < ag ? 'A' : 'D')
 
-  for (let path = 0; path < nPaths; path++) {
-    const pts: Record<string, number> = {}
-    for (const id of teamIds) pts[id] = currentPoints[id] || 0
-    const p = copyParams(teamIds, s.teamParams)
+// An open match set to a result ("what if"): an exact score, or only the
+// outcome (the score is then drawn from the model, given that outcome)
+export type FixedResult = { home: number; away: number } | { outcome: Outcome }
 
-    for (const m of remainingMatches) {
-      const hid = String(m.teamHomeId)
-      const aid = String(m.teamAwayId)
-      if (!p[hid] || !p[aid]) continue
-      const [hg, ag] = simulateMatch(p, hid, aid, s, rng)
-      if (hg > ag) pts[hid] += 3
-      else if (hg < ag) pts[aid] += 3
-      else {
-        pts[hid]++
-        pts[aid]++
+export interface LeagueInput extends SimulationSettings {
+  remainingMatches: Match[]
+  // table so far; without goals (currentPoints only) the goal difference
+  // counts from the simulated matches alone
+  currentStandings?: Record<string, TableStanding>
+  currentPoints?: Record<string, number>
+  // open matches set to a result, by match id
+  fixedResults?: Record<string, FixedResult>
+  // match ids whose outcome is recorded per path (key matches, V3.2)
+  trackMatches?: (string | number)[]
+}
+
+// Final positions of the paths in which a tracked match ended with an outcome
+export interface TrackedOutcome {
+  n: number
+  positionCounts: Record<string, number[]>
+}
+
+export interface LeagueSimulation {
+  teams: Record<string, LeagueTeamResult>
+  tracked: Record<string, Record<Outcome, TrackedOutcome>>
+}
+
+// draws for a score with a given outcome; after that the outcome's plainest score
+const MAX_OUTCOME_DRAWS = 200
+const FALLBACK_SCORE: Record<Outcome, [number, number]> = { H: [1, 0], D: [1, 1], A: [0, 1] }
+
+function fixedScore(
+  p: Record<string, TeamStrength>, hid: string, aid: string, fixed: FixedResult, s: SimulationSettings, rng: Rng
+): [number, number] {
+  let score: [number, number]
+  if ('outcome' in fixed) {
+    const [lH, lA] = lambdas(p, hid, aid, s)
+    score = FALLBACK_SCORE[fixed.outcome]
+    for (let i = 0; i < MAX_OUTCOME_DRAWS; i++) {
+      const sc = sampleScore(lH, lA, s.rho ?? DEFAULT_RHO, rng)
+      if (outcomeOf(sc[0], sc[1]) === fixed.outcome) {
+        score = sc
+        break
       }
     }
+  } else score = [fixed.home, fixed.away]
+  // a set result counts like a played one, also for the strengths
+  updateStrengths(p, hid, aid, score[0], score[1], s)
+  return score
+}
 
-    for (const id of teamIds) finalPoints[id][path] = pts[id]
+// Table order: points, goal difference, goals scored, then lots
+// (the usual league rule; head-to-head is left out, zielbild-v3.md §7)
+export function simulateLeagueDetailed(input: LeagueInput, rng: Rng = Math.random, onProgress?: Progress): LeagueSimulation {
+  const { remainingMatches, currentStandings, currentPoints, fixedResults = {}, trackMatches = [], ...s } = input
+  const teamIds = Object.keys(s.teamParams)
+  const nTeams = teamIds.length
+  const idx: Record<string, number> = Object.fromEntries(teamIds.map((id, i) => [id, i]))
+  const { nPaths } = s
+
+  const startPts = teamIds.map((id) => currentStandings?.[id]?.pts ?? currentPoints?.[id] ?? 0)
+  const startGf = teamIds.map((id) => currentStandings?.[id]?.gf ?? 0)
+  const startGa = teamIds.map((id) => currentStandings?.[id]?.ga ?? 0)
+
+  const trackKeys = trackMatches.map(String)
+  const trackIdx: Record<string, number> = Object.fromEntries(trackKeys.map((k, i) => [k, i]))
+  const matches = remainingMatches
+    .map((m) => {
+      const hid = String(m.teamHomeId)
+      const aid = String(m.teamAwayId)
+      const key = String(m.id)
+      return { hid, aid, hi: idx[hid], ai: idx[aid], fixed: fixedResults[key], track: trackIdx[key] ?? -1 }
+    })
+    .filter((m) => m.hi !== undefined && m.ai !== undefined)
+
+  const posCounts = teamIds.map(() => new Array<number>(nTeams + 1).fill(0))
+  const ptSum = new Array<number>(nTeams).fill(0)
+  const gdSum = new Array<number>(nTeams).fill(0)
+  const ptMin = new Array<number>(nTeams).fill(Infinity)
+  const ptMax = new Array<number>(nTeams).fill(-Infinity)
+  const tracked = trackKeys.map(() => ({
+    H: { n: 0, pos: teamIds.map(() => new Array<number>(nTeams + 1).fill(0)) },
+    D: { n: 0, pos: teamIds.map(() => new Array<number>(nTeams + 1).fill(0)) },
+    A: { n: 0, pos: teamIds.map(() => new Array<number>(nTeams + 1).fill(0)) },
+  }))
+  const pathOutcome = new Array<Outcome>(trackKeys.length).fill('D')
+  const pts = new Array<number>(nTeams)
+  const gf = new Array<number>(nTeams)
+  const ga = new Array<number>(nTeams)
+  const tie = new Array<number>(nTeams)
+  const order = teamIds.map((_, i) => i)
+  const byTable = (a: number, b: number) =>
+    pts[b] - pts[a] || gf[b] - ga[b] - (gf[a] - ga[a]) || gf[b] - gf[a] || tie[a] - tie[b]
+
+  for (let path = 0; path < nPaths; path++) {
+    for (let i = 0; i < nTeams; i++) {
+      pts[i] = startPts[i]
+      gf[i] = startGf[i]
+      ga[i] = startGa[i]
+    }
+    const p = copyParams(teamIds, s.teamParams)
+
+    for (const m of matches) {
+      const [hg, ag] = m.fixed ? fixedScore(p, m.hid, m.aid, m.fixed, s, rng) : simulateMatch(p, m.hid, m.aid, s, rng)
+      gf[m.hi] += hg; ga[m.hi] += ag
+      gf[m.ai] += ag; ga[m.ai] += hg
+      if (hg > ag) pts[m.hi] += 3
+      else if (hg < ag) pts[m.ai] += 3
+      else {
+        pts[m.hi]++
+        pts[m.ai]++
+      }
+      if (m.track >= 0) pathOutcome[m.track] = outcomeOf(hg, ag)
+    }
+
+    for (let i = 0; i < nTeams; i++) tie[i] = rng()
+    order.sort(byTable)
+    for (let pos = 0; pos < nTeams; pos++) {
+      const i = order[pos]
+      posCounts[i][pos + 1]++
+      ptSum[i] += pts[i]
+      gdSum[i] += gf[i] - ga[i]
+      if (pts[i] < ptMin[i]) ptMin[i] = pts[i]
+      if (pts[i] > ptMax[i]) ptMax[i] = pts[i]
+    }
+    for (let t = 0; t < trackKeys.length; t++) {
+      const c = tracked[t][pathOutcome[t]]
+      c.n++
+      for (let pos = 0; pos < nTeams; pos++) c.pos[order[pos]][pos + 1]++
+    }
     if ((path + 1) % PROGRESS_EVERY === 0) onProgress?.(path + 1, nPaths)
   }
 
-  const posCounts: Record<string, number[]> = {}
-  const ptStats: Record<string, { min: number; max: number; sum: number }> = {}
-  for (const id of teamIds) {
-    posCounts[id] = new Array(nTeams + 1).fill(0)
-    ptStats[id] = { min: Infinity, max: -Infinity, sum: 0 }
-  }
-  const buf = teamIds.map((id) => ({ id, pts: 0, tie: 0 }))
-  for (let path = 0; path < nPaths; path++) {
-    // buf is re-sorted every path, so look up each entry by its own id
-    for (const b of buf) {
-      b.pts = finalPoints[b.id][path]
-      b.tie = rng()
+  const round1 = (x: number) => Math.round(x * 10) / 10
+  const teams: Record<string, LeagueTeamResult> = {}
+  teamIds.forEach((id, i) => {
+    teams[id] = {
+      positionCounts: posCounts[i],
+      avgPoints: round1(ptSum[i] / nPaths),
+      minPoints: ptMin[i],
+      maxPoints: ptMax[i],
+      avgGoalDiff: round1(gdSum[i] / nPaths),
     }
-    // equal points: random order (goal difference is not simulated per path)
-    buf.sort((a, b) => b.pts - a.pts || a.tie - b.tie)
-    for (let pos = 0; pos < nTeams; pos++) {
-      const { id, pts } = buf[pos]
-      posCounts[id][pos + 1]++
-      ptStats[id].sum += pts
-      if (pts < ptStats[id].min) ptStats[id].min = pts
-      if (pts > ptStats[id].max) ptStats[id].max = pts
+  })
+  const byId = (pos: number[][]) => Object.fromEntries(teamIds.map((id, i) => [id, pos[i]]))
+  const trackedOut: LeagueSimulation['tracked'] = {}
+  trackKeys.forEach((k, t) => {
+    trackedOut[k] = {
+      H: { n: tracked[t].H.n, positionCounts: byId(tracked[t].H.pos) },
+      D: { n: tracked[t].D.n, positionCounts: byId(tracked[t].D.pos) },
+      A: { n: tracked[t].A.n, positionCounts: byId(tracked[t].A.pos) },
     }
-  }
+  })
+  return { teams, tracked: trackedOut }
+}
 
-  const results: Record<string, LeagueTeamResult> = {}
-  for (const id of teamIds) {
-    results[id] = {
-      positionCounts: posCounts[id],
-      avgPoints: Math.round((ptStats[id].sum / nPaths) * 10) / 10,
-      minPoints: ptStats[id].min,
-      maxPoints: ptStats[id].max,
-    }
-  }
-  return results
+export function simulateLeague(input: LeagueInput, rng: Rng = Math.random, onProgress?: Progress): Record<string, LeagueTeamResult> {
+  return simulateLeagueDetailed(input, rng, onProgress).teams
 }
 
 // ── Tournament ─────────────────────────────────────────────────────────────
@@ -356,11 +482,14 @@ export interface OutlookOptions {
   presetShrink?: number
   teams?: Record<string, { shortName?: string }>
   nPaths?: number
+  // simulate from this matchday on, with what was known then (seasonAsOf)
+  fromMatchDay?: number
 }
 
 // Worker input for simulating the rest of a league season with the dyn
 // defaults, or null when the season is over (or has no matches).
-export function leagueOutlookInput(seasonMatches: Match[], opts: OutlookOptions = {}) {
+export function leagueOutlookInput(allSeasonMatches: Match[], opts: OutlookOptions = {}) {
+  const seasonMatches = opts.fromMatchDay ? seasonAsOf(allSeasonMatches, opts.fromMatchDay) : allSeasonMatches
   const teamIds = getSeasonTeamIds(seasonMatches)
   const remainingMatches = getRemainingMatches(seasonMatches)
   if (!teamIds.length || !remainingMatches.length) return null
@@ -380,8 +509,8 @@ export function leagueOutlookInput(seasonMatches: Match[], opts: OutlookOptions 
     gamma: DEFAULT_GAMMA,
     nPaths: opts.nPaths ?? 5000,
     remainingMatches,
-    currentPoints: getCurrentPoints(seasonMatches, teamIds),
-  }
+    currentStandings: getCurrentStandings(seasonMatches, teamIds),
+  } satisfies LeagueInput & { isTournament: false }
 }
 
 // Share of the paths in which a team finished on a rank in from…to

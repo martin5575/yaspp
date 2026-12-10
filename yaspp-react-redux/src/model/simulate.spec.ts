@@ -9,6 +9,9 @@ import {
   leagueOutlookInput,
   rankShare,
   DEFAULT_GAMMA,
+  simulateLeagueDetailed,
+  getCurrentStandings,
+  seasonAsOf,
 } from '.'
 
 // deterministic RNG (mulberry32)
@@ -96,7 +99,9 @@ describe('season outlook', () => {
   test('input from the dyn defaults; null when the season is over', () => {
     const input = leagueOutlookInput(season, { nPaths: 100 })
     expect(input.remainingMatches).toHaveLength(2)
-    expect(input.currentPoints).toEqual({ 1: 3, 2: 0, 3: 1, 4: 1 })
+    expect(input.currentStandings).toEqual({
+      1: { pts: 3, gf: 2, ga: 0 }, 2: { pts: 0, gf: 0, ga: 2 }, 3: { pts: 1, gf: 1, ga: 1 }, 4: { pts: 1, gf: 1, ga: 1 },
+    })
     expect(input.gamma).toBe(DEFAULT_GAMMA)
     expect(leagueOutlookInput(season.slice(0, 2))).toBeNull()
   })
@@ -106,5 +111,139 @@ describe('season outlook', () => {
     const res = simulateLeague(input, Math.random)
     for (const id of ['1', '2', '3', '4']) expect(rankShare(res[id], 1, 4, 200)).toBeCloseTo(1, 10)
     expect(rankShare(undefined, 1, 1, 200)).toBe(0)
+  })
+})
+
+// ── V3.1: goal difference, set results, tracked matches, start matchday ──
+
+describe('league simulator core (V3.1)', () => {
+  const even = { attack: 1, defense: 1 }
+  const base = { leagueAvg: 1.4, venue, gamma: 0.05, nPaths: 2000 }
+  // round robin of four teams, ids 1…12
+  const fixtures = () => {
+    const ms = []
+    let id = 0
+    for (const h of ['1', '2', '3', '4']) for (const a of ['1', '2', '3', '4']) if (h !== a) ms.push({ id: ++id, teamHomeId: h, teamAwayId: a, matchDayId: id })
+    return ms
+  }
+
+  test('equal points: goal difference, then goals scored decide', () => {
+    const res = simulateLeagueDetailed({
+      ...base, nPaths: 500,
+      teamParams: { 1: even, 2: even, 3: even },
+      remainingMatches: [],
+      currentStandings: { 1: { pts: 10, gf: 8, ga: 6 }, 2: { pts: 10, gf: 12, ga: 7 }, 3: { pts: 10, gf: 10, ga: 5 } },
+    }, rng(3)).teams
+    // 2 and 3 both +5, 2 scored more; 1 only +2
+    expect(res['2'].positionCounts[1]).toBe(500)
+    expect(res['3'].positionCounts[2]).toBe(500)
+    expect(res['1'].positionCounts[3]).toBe(500)
+    expect(res['2'].avgGoalDiff).toBe(5)
+  })
+
+  test('identical records: lots, about half each', () => {
+    const res = simulateLeagueDetailed({
+      ...base,
+      teamParams: { 1: even, 2: even },
+      remainingMatches: [],
+      currentStandings: { 1: { pts: 5, gf: 4, ga: 4 }, 2: { pts: 5, gf: 4, ga: 4 } },
+    }, rng(4)).teams
+    expect(res['1'].positionCounts[1] / 2000).toBeCloseTo(0.5, 1)
+  })
+
+  test('without goals in the input only points count from the start', () => {
+    const res = simulateLeague({ ...base, nPaths: 50, teamParams: { 1: even, 2: even }, remainingMatches: [], currentPoints: { 1: 3, 2: 1 } }, rng(5))
+    expect(res['1'].positionCounts[1]).toBe(50)
+  })
+
+  test('set results: exact score and outcome only', () => {
+    const ms = fixtures()
+    const sim = simulateLeagueDetailed({
+      ...base, nPaths: 300,
+      teamParams: { 1: even, 2: even, 3: even, 4: even },
+      remainingMatches: ms,
+      fixedResults: { 1: { home: 3, away: 0 }, 2: { outcome: 'A' } },
+      trackMatches: [1, 2, 3],
+    }, rng(6))
+    expect(sim.tracked['1'].H.n).toBe(300)
+    expect(sim.tracked['2'].A.n).toBe(300)
+    const free = sim.tracked['3']
+    expect(free.H.n + free.D.n + free.A.n).toBe(300)
+    expect(free.H.n).toBeGreaterThan(0)
+    expect(free.A.n).toBeGreaterThan(0)
+  })
+
+  test('a set result moves the chances the right way', () => {
+    const ms = fixtures()
+    const teamParams = { 1: even, 2: even, 3: even, 4: even }
+    const run = (fixedResults) => simulateLeague({ ...base, teamParams, remainingMatches: ms, fixedResults }, rng(7))
+    const free = run({})
+    // team 1 wins all its home games
+    const fixed = run({ 1: { home: 2, away: 0 }, 2: { home: 2, away: 0 }, 3: { home: 2, away: 0 } })
+    expect(fixed['1'].positionCounts[1]).toBeGreaterThan(free['1'].positionCounts[1] + 300)
+  })
+
+  test('tracked matches: per-outcome positions add up and point the right way', () => {
+    const ms = fixtures()
+    const sim = simulateLeagueDetailed({
+      ...base, teamParams: { 1: even, 2: even, 3: even, 4: even }, remainingMatches: ms, trackMatches: [1],
+    }, rng(8))
+    const t = sim.tracked['1']
+    expect(t.H.n + t.D.n + t.A.n).toBe(2000)
+    for (const o of ['H', 'D', 'A']) {
+      for (const id of ['1', '2', '3', '4']) {
+        expect(t[o].positionCounts[id].reduce((a, b) => a + b, 0)).toBe(t[o].n)
+      }
+    }
+    // match 1 is 1 vs 2: a home win makes 1 champion more often than an away win
+    expect(t.H.positionCounts['1'][1] / t.H.n).toBeGreaterThan(t.A.positionCounts['1'][1] / t.A.n + 0.1)
+    // the plain result matches the detailed one
+    expect(simulateLeague({ ...base, teamParams: { 1: even, 2: even, 3: even, 4: even }, remainingMatches: ms, trackMatches: [1] }, rng(8)))
+      .toEqual(sim.teams)
+  })
+
+  test('getCurrentStandings counts points and goals', () => {
+    const ms = [
+      { teamHomeId: 1, teamAwayId: 2, matchDayId: 1, isFinished: true, fullTimeHome: 2, fullTimeAway: 1 },
+      { teamHomeId: 2, teamAwayId: 1, matchDayId: 2, isFinished: true, fullTimeHome: 0, fullTimeAway: 0 },
+      { teamHomeId: 1, teamAwayId: 3, matchDayId: 3, isFinished: false, fullTimeHome: '-', fullTimeAway: '-' },
+    ]
+    expect(getCurrentStandings(ms, [1, 2, 3])).toEqual({
+      1: { pts: 4, gf: 2, ga: 1 }, 2: { pts: 1, gf: 1, ga: 2 }, 3: { pts: 0, gf: 0, ga: 0 },
+    })
+  })
+
+  describe('start from an earlier matchday', () => {
+    const mk = (id, day, date, h, a, hg, ag) => ({
+      id, matchDayId: day, matchDateTime: date, teamHomeId: h, teamAwayId: a, fullTimeHome: hg, fullTimeAway: ag,
+      isFinished: true, league: 'bl1', year: 2025,
+    })
+    const season = [
+      mk(1, 1, '2025-08-01T15:30', 1, 2, 1, 0),
+      mk(2, 1, '2025-09-20T15:30', 3, 4, 2, 2), // matchday 1, postponed past matchday 2
+      mk(3, 2, '2025-08-08T15:30', 2, 3, 0, 1),
+      mk(4, 2, '2025-08-08T18:30', 4, 1, 1, 1),
+      mk(5, 3, '2025-08-15T15:30', 1, 3, 3, 0),
+      mk(6, 3, '2025-08-15T15:30', 2, 4, 0, 2),
+    ]
+
+    test('seasonAsOf keeps only results known before the matchday', () => {
+      const asOf = seasonAsOf(season, 2)
+      const open = asOf.filter((m) => !m.isFinished).map((m) => m.id)
+      expect(open).toEqual([2, 3, 4, 5, 6])
+      expect(asOf[0]).toBe(season[0])
+      expect(asOf[1].fullTimeHome).toBe('-')
+      // a matchday that does not exist changes nothing
+      expect(seasonAsOf(season, 9)).toBe(season)
+    })
+
+    test('leagueOutlookInput from a matchday', () => {
+      expect(leagueOutlookInput(season)).toBeNull()
+      const input = leagueOutlookInput(season, { fromMatchDay: 3, nPaths: 100 })
+      expect(input.remainingMatches.map((m) => m.id)).toEqual([5, 6, 2])
+      expect(input.currentStandings['1']).toEqual({ pts: 4, gf: 2, ga: 1 })
+      const res = simulateLeague(input, rng(9))
+      expect(rankShare(res['1'], 1, 4, 100)).toBeCloseTo(1, 10)
+    })
   })
 })

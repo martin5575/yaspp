@@ -396,3 +396,34 @@ Erste Etappe von zielbild-v3.md: Die Oberfläche ist auf TypeScript umgestellt, 
   - Backtest: Log-Loss 1,030, 1,257 Punkte, Kalibrierung 3,4 pp.
   - Haupt-Bundle 297 KB.
   - 149 Tests und 3 Smoke-Tests grün.
+
+## 22. V3.1 Simulator-Kern ✅
+
+Zweite Etappe von zielbild-v3.md. Alles, was Was-wäre-wenn (V3.2), Schlüsselspiele (V3.2) und den Saisonverlauf (V3.3) braucht, steckt jetzt im Modellkern (`src/model/simulate.ts`). Die Oberfläche bleibt bis auf die Tordifferenz unverändert.
+
+- **Tordifferenz**:
+  - Der Liga-Simulator zählt Tore je Pfad, ausgehend von der heutigen Tabelle (`getCurrentStandings`: Punkte, Tore, Gegentore).
+  - Reihenfolge: Punkte → Tordifferenz → mehr Tore → Los; der direkte Vergleich entfällt (zielbild-v3.md §7).
+  - Bisher entschied bei Punktgleichheit sofort das Los.
+  - Saisonprognose in der Tabelle und Simulator-Ansicht nutzen die Regel.
+  - Neu im Ergebnis: `avgGoalDiff`.
+- **Festgesetzte Ergebnisse** (`fixedResults`, nach Spiel-ID):
+  - Möglich ist ein genaues Ergebnis oder nur der Ausgang (H/D/A). Beim Ausgang zieht der Simulator ein Ergebnis aus dem Modell, das zu diesem Ausgang passt.
+  - Ein festgesetztes Spiel zählt wie ein gespieltes, auch für die Formanpassung der Stärken (γ).
+- **Ausgänge je Pfad** (`trackMatches`, `simulateLeagueDetailed`):
+  - Für jedes aufgezeichnete Spiel und jeden Ausgang zählt der Simulator, wie oft das vorkam und wo die Teams in diesen Pfaden landeten.
+  - Daraus lassen sich alle Chancen „bei Heimsieg“ und „bei Auswärtssieg“ ablesen, in einem einzigen Lauf.
+  - `simulateLeague` gibt wie bisher nur die Teamergebnisse zurück.
+- **Start ab Spieltag**:
+  - `seasonAsOf(matches, spieltag)` stellt die Saison so her, wie sie vor dem ersten Anpfiff dieses Spieltags bekannt war. Später nachgeholte Spiele früherer Spieltage sind wieder offen.
+  - `leagueOutlookInput(…, { fromMatchDay })` simuliert ab dort, mit Stärken nur aus diesen Ergebnissen.
+- **Schneller**: Die Rangfolge wird direkt im Pfad bestimmt statt in einem zweiten Durchlauf. Dadurch sinkt die Laufzeit für 10 000 Pfade von 0,60 auf 0,44 s.
+- **`npm run bench`** prüft zusätzlich die V3-Ziele:
+
+  | Messung | Ergebnis | Ziel |
+  |---|---|---|
+  | Was-wäre-wenn, 5 000 Pfade | 0,22 s | < 1 s |
+  | Schlüsselspiele, 9 Spiele aufgezeichnet | +2 % | ≤ 20 % |
+
+  In der CI bricht die Schlüsselspiel-Messung erst bei +50 % ab, weil die Laufzeiten dort stark schwanken.
+- 9 neue Tests (`simulate.spec.ts`), insgesamt 158. Backtest und Haupt-Bundle (298 KB) unverändert.

@@ -7,7 +7,7 @@ import {
 import { getAllMatchs, getAllTeams } from '../store/selectors.ts';
 import { getSelectedLeague, getSelectedYear } from '../store/selectors.ts';
 import {
-  simulationStrengths, getPresetEntry, getRemainingMatches, getCurrentPoints, getSeasonTeamIds,
+  simulationStrengths, getPresetEntry, getRemainingMatches, getCurrentStandings, getSeasonTeamIds,
   isTournamentLeague, detectHostNations, deriveGroups, getTournamentConfig, orderGroupsByKickoff,
   DEFAULT_ALPHA, DEFAULT_RECENT_N, DEFAULT_GAMMA, DEFAULT_HOME_ADVANTAGE, DEFAULT_HOST_ADVANTAGE,
 } from '../model'
@@ -282,11 +282,11 @@ export default function SimulationView({ store, triggerClass }: { store: AppStor
     } else {
       // ── League mode ─────────────────────────────────────────────────────
       const remaining     = getRemainingMatches(season);
-      const currentPoints = getCurrentPoints(season, teamIds);
+      const currentStandings = getCurrentStandings(season, teamIds);
       if (remaining.length === 0) {
         setSimState('done'); setResults(null); worker.terminate(); return;
       }
-      worker.postMessage({ ...settings, isTournament: false, remainingMatches: remaining, currentPoints });
+      worker.postMessage({ ...settings, isTournament: false, remainingMatches: remaining, currentStandings });
     }
   }
 

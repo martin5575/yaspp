@@ -86,9 +86,9 @@ Stand: 10.12.2026 · beschlossen · Grundlage: zielbild-v2.md (umgesetzt, plan.m
 
 | Ziel | Messung | Stand V2 | Ziel V3 |
 |---|---|---|---|
-| Was-wäre-wenn | Neu rechnen nach Festsetzen, 5 000 Pfade, Desktop | – | < 1 s |
-| Tordifferenz | Simulierte Tordifferenz bei Punktgleichheit | Los | wie Liga-Regel |
-| Schlüsselspiele | Zusatzzeit gegenüber normaler Simulation | – | ≤ 20 % |
+| Was-wäre-wenn | Neu rechnen nach Festsetzen, 5 000 Pfade, Desktop | – | < 1 s (Kern: 0,22 s, V3.1) |
+| Tordifferenz | Simulierte Tordifferenz bei Punktgleichheit | Los | wie Liga-Regel (✓ V3.1) |
+| Schlüsselspiele | Zusatzzeit gegenüber normaler Simulation | – | ≤ 20 % (Kern: +2 %, V3.1) |
 | Saisonverlauf | Kurve für eine ganze Saison, Desktop | – | < 5 s |
 | Simulator-Güte | Brier-Score Meister/Abstieg ab Spieltag 17, BL1+BL2 2016–2025 | nicht gemessen | gemessen, im Backtest geprüft |
 | TypeScript | JS/JSX-Dateien in `src/` | 62 | 0 (✓ V3.0) |
