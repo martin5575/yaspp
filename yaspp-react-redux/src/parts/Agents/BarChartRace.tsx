@@ -1,8 +1,10 @@
+import './BarChartRace.css'
+import { Icon } from '../../components/Icon'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Selection, BaseType } from 'd3-selection'
 import type { Transition } from 'd3-transition'
 import * as d3 from './d3.ts'
-import { getAgentColorScale } from './colors'
+import { getAgentColorScale, isEmphasized } from './colors'
 import type { Series } from './AgentsView'
 
 interface Bar { name: string; value: number; dateValue: string | number }
@@ -37,9 +39,10 @@ async function drawChart({
         return
     }
 
-    const margin = { top: 24, right: 16, bottom: 24, left: 8 }
-    const barHeight = 28
-    const barGap = 10
+    // names left of the bars, values at their end
+    const margin = { top: 24, right: 16, bottom: 24, left: 52 }
+    const barHeight = 24
+    const barGap = 8
     const width = Math.max(320, containerWidth || (Math.max(document.documentElement.clientWidth || 0, window.innerWidth || 0) * 0.9))
     const height = (barHeight + barGap) * data.length + margin.top + margin.bottom + 40
 
@@ -51,14 +54,6 @@ async function drawChart({
         .append('svg')
         .attr('width', width)
         .attr('height', height)
-
-    // Defs: shadow filter for bars
-    const defs = svg.append('defs')
-    const shadow = defs
-        .append('filter')
-        .attr('id', 'barShadow')
-        .attr('height', '130%')
-    shadow.append('feDropShadow').attr('dx', 2).attr('dy', 2).attr('stdDeviation', 2).attr('flood-opacity', 0.2)
 
     const root: Group = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`)
 
@@ -80,7 +75,6 @@ async function drawChart({
         }
     }
     const valueTextWidth = (s: string) => textWidthWithFont(s, '500 13px var(--sans-serif)')
-    const nameTextWidth = (s: string) => textWidthWithFont(s, '600 14px var(--sans-serif)')
 
     const caption = svg
         .append('text')
@@ -88,8 +82,26 @@ async function drawChart({
         .attr('x', width - margin.right)
         .attr('y', 18)
         .attr('text-anchor', 'end')
-        .style('font', `bold 18px var(--sans-serif)`) 
+        .style('font', `600 14px var(--sans-serif)`)
+        .style('fill', '#495057')
         .style('font-variant-numeric', 'tabular-nums')
+
+    // Tooltip and highlighting (zielbild-v3.md §3.6): hover or tap a bar
+    const tip = d3.select(`#${id}`).append('div').attr('class', 'bcr-tip').style('display', 'none')
+    let pinned: string | null = null
+    const highlight = (name: string | null) => {
+        root.selectAll<SVGRectElement, RankedBar>('rect.bar').attr('opacity', d => (!name || d.name === name ? 1 : 0.25))
+        root.selectAll<SVGTextElement, RankedBar>('text.name, text.value').attr('opacity', d => (!name || d.name === name ? 1 : 0.35))
+        const bar = name ? root.selectAll<SVGRectElement, RankedBar>('rect.bar').filter(d => d.name === name) : null
+        const d = bar?.datum()
+        if (!d) { tip.style('display', 'none'); return }
+        tip.style('display', 'block')
+            .style('top', `${margin.top + d.rank * (barHeight + barGap) + barHeight + 4}px`)
+            .style('left', `${Math.min(Math.max(8, margin.left + x(d.value) - 80), width - 190)}px`)
+            .html('')
+        tip.append('div').attr('class', 'bcr-tip-head').text(`${d.name}: ${formatValue(d.value)} Punkte`)
+        tip.append('div').text(`Platz ${d.rank + 1} · ${d.dateValue}`)
+    }
 
     // Shared color palette per name — use allNames (full set) so colors stay
     // consistent with the legend even when only a subset of agents is drawn
@@ -101,7 +113,7 @@ async function drawChart({
 
     // X scale domain across all frames for stability
     const globalMax = d3.max(frames.flat(), d => d.value) || 0
-    const x = d3.scaleLinear().domain([0, globalMax]).range([0, width - margin.left - margin.right])
+    const x = d3.scaleLinear().domain([0, globalMax]).range([0, width - margin.left - margin.right - 36])
 
     // Initialize with zero-width bars in initial rank
     const initial = rankFrame(frames[0]).map(d => ({ ...d, value: 0 }))
@@ -139,10 +151,13 @@ async function drawChart({
                         enter
                             .append('rect')
                             .attr('class', 'bar')
-                            .attr('rx', 6)
-                            .attr('ry', 6)
-                            .attr('filter', 'url(#barShadow)')
+                            .attr('rx', 4)
+                            .attr('ry', 4)
                             .attr('fill', d => color(d.name))
+                            .style('cursor', 'pointer')
+                            .on('pointerenter', (_e, d) => { if (!pinned) highlight(d.name) })
+                            .on('pointerleave', () => { if (!pinned) highlight(null) })
+                            .on('click', (_e, d) => { pinned = pinned === d.name ? null : d.name; highlight(pinned) })
                             .attr('y', d => d.rank * (barHeight + barGap))
                             .attr('x', 0)
                             .attr('height', barHeight)
@@ -169,11 +184,13 @@ async function drawChart({
                         enter
                             .append('text')
                             .attr('class', 'name')
-                .attr('x', 6)
+                .attr('x', -8)
                             .attr('y', d => d.rank * (barHeight + barGap) + barHeight / 2)
                             .attr('dy', '0.35em')
-                .attr('text-anchor', 'start')
-                            .style('font', '600 14px var(--sans-serif)')
+                .attr('text-anchor', 'end')
+                            .style('font', d => `${isEmphasized(d.name) ? 700 : 500} 13px var(--sans-serif)`)
+                            .style('fill', d => (isEmphasized(d.name) ? color(d.name) : '#495057'))
+                            .style('pointer-events', 'none')
                             .text(d => d.name),
                     update => update,
                     exit => exit.remove()
@@ -182,11 +199,11 @@ async function drawChart({
             if (transition) {
                 labels.transition(transition)
             .attr('y', d => d.rank * (barHeight + barGap) + barHeight / 2)
-            .attr('x', 6)
+            .attr('x', -8)
             } else {
                 labels
             .attr('y', d => d.rank * (barHeight + barGap) + barHeight / 2)
-            .attr('x', 6)
+            .attr('x', -8)
             }
 
             // Value labels at end of bar
@@ -203,6 +220,8 @@ async function drawChart({
                             .attr('text-anchor', 'start')
                             .style('font', '500 13px var(--sans-serif)')
                             .style('fill', '#111')
+                            .style('font-variant-numeric', 'tabular-nums')
+                            .style('pointer-events', 'none')
                             .text(d => formatValue(d.value)),
                     update => update,
                     exit => exit.remove()
@@ -214,15 +233,9 @@ async function drawChart({
                         const w = x(d.value)
                         const s = formatValue(d.value)
                         const valW = valueTextWidth(s)
-                        const titleW = nameTextWidth(d.name)
-                        const nameLeft = 6
-                        const nameRight = nameLeft + titleW
-                        const minGap = titleW // requested: gap equals title width
-                        const minLeftForValue = nameRight + minGap
-                        // try inside if space
-                        const canInside = (w - valW - 6) >= minLeftForValue && (w > (valW + 14))
+                        const canInside = w > valW + 16
                         insideBar.set(this, !!canInside)
-                        return canInside ? Math.max(10, w - 10) : Math.max(w + 8, minLeftForValue)
+                        return canInside ? w - 8 : w + 6
                     })
                     .attr('y', d => d.rank * (barHeight + barGap) + barHeight / 2)
                     .attr('text-anchor', function (this: SVGTextElement) { return insideBar.get(this) ? 'end' : 'start' })
@@ -240,14 +253,9 @@ async function drawChart({
                         const w = x(d.value)
                         const s = formatValue(d.value)
                         const valW = valueTextWidth(s)
-                        const titleW = nameTextWidth(d.name)
-                        const nameLeft = 6
-                        const nameRight = nameLeft + titleW
-                        const minGap = titleW
-                        const minLeftForValue = nameRight + minGap
-                        const canInside = (w - valW - 6) >= minLeftForValue && (w > (valW + 14))
+                        const canInside = w > valW + 16
                         insideBar.set(this, !!canInside)
-                        return canInside ? Math.max(10, w - 10) : Math.max(w + 8, minLeftForValue)
+                        return canInside ? w - 8 : w + 6
                     })
                     .attr('y', d => d.rank * (barHeight + barGap) + barHeight / 2)
                     .attr('text-anchor', function (this: SVGTextElement) { return insideBar.get(this) ? 'end' : 'start' })
@@ -315,13 +323,22 @@ function BarChartRace(props: { id?: string; data: Series[]; dateValues: (string 
     }
 
     // Predict height for centering overlay before render
-    const barHeight = 28, barGap = 10, marginTop = 24, marginBottom = 24
+    const barHeight = 24, barGap = 8, marginTop = 24, marginBottom = 24
     const predictedHeight = (barHeight + barGap) * (props.data?.length || 0) + marginTop + marginBottom + 40
     const canRun = (props.data && props.data.length > 0) && (props.dateValues && props.dateValues.length > 0)
 
+    const start = () => {
+        if (isRunning || isFading || !canRun) return
+        setIsFading(true)
+        // Kick off run after fade starts; overlay remains until fade completes
+        setTimeout(() => setRunKey(k => (k || 0) + 1), 60)
+    }
+
     return (
         <div style={{ position: 'relative', width: '100%', minHeight: Math.max(240, predictedHeight) }}>
-            {(!isRunning || isFading) && (
+            {/* before the first run: a large play button over the empty chart;
+                afterwards a small one in the corner, so the bars stay reachable */}
+            {!runKey && (!isRunning || isFading) && (
                 <button
                     style={{
                         ...overlayBtnStyle,
@@ -331,24 +348,24 @@ function BarChartRace(props: { id?: string; data: Series[]; dateValues: (string 
                         transform: 'translate(-50%, -50%)',
                         zIndex: 2,
                     }}
-                    onClick={() => {
-                        if (isRunning || isFading || !canRun) return
-                        setIsFading(true)
-                        // Kick off run after fade starts; overlay remains until fade completes
-                        setTimeout(() => setRunKey(k => (k || 0) + 1), 60)
-                    }}
+                    onClick={start}
                     aria-label="Start animation"
                     title={"Start animation"}
                 >
-                    <svg width="160" height="160" viewBox="0 0 160 160" role="img" aria-hidden="true">
+                    <svg width="120" height="120" viewBox="0 0 160 160" role="img" aria-hidden="true">
                         <polygon
                             points="55,40 120,80 55,120"
                             fill="none"
-                            stroke={canRun ? 'rgba(0,0,0,0.65)' : 'rgba(0,0,0,0.25)'}
+                            stroke={canRun ? 'rgba(0,0,0,0.55)' : 'rgba(0,0,0,0.2)'}
                             strokeWidth="12"
                             strokeLinejoin="round"
                         />
                     </svg>
+                </button>
+            )}
+            {!!runKey && !isRunning && (
+                <button type="button" className="bcr-replay" onClick={start} aria-label="Start animation" title="Nochmal abspielen">
+                    <Icon icon="play" /> Nochmal
                 </button>
             )}
             {(!isRunning && !canRun) && (
@@ -356,7 +373,7 @@ function BarChartRace(props: { id?: string; data: Series[]; dateValues: (string 
                     No data to animate
                 </div>
             )}
-            <div id={props.id || 'running-points-chart'} ref={containerRef} style={{ width: '100%' }}></div>
+            <div id={props.id || 'running-points-chart'} ref={containerRef} className='bcr' style={{ width: '100%', position: 'relative' }}></div>
         </div>
     )
 }

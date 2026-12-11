@@ -102,18 +102,18 @@ test('season course and surprises', async ({ page }) => {
   // course: one point per played matchday (11 in the fixture), drawn as lines
   await page.getByRole('tab', { name: 'Verlauf' }).click()
   await expect(page.locator('.sr-course')).toHaveAttribute('data-status', 'done', { timeout: 30000 })
-  const chart = page.locator('.sr-chart svg')
+  const chart = page.locator('.sr-course .lc svg')
   await expect(chart).toBeVisible()
-  await expect(page.locator('.sr-line')).toHaveCount(18)
-  await expect(page.locator('.sr-label').first()).toContainText('%')
+  await expect(page.locator('.sr-course .lc-line')).toHaveCount(18)
+  await expect(page.locator('.lc-label').first()).toContainText('%')
   // hover shows the values of a matchday
   const box = (await chart.boundingBox())!
   await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2)
-  await expect(page.locator('.sr-tip')).toContainText('Spieltag')
+  await expect(page.locator('.lc-tip')).toContainText('Spieltag')
   // other goal, highlight one team
   await page.getByRole('button', { name: 'Abstieg' }).click()
-  await page.locator('.sr-chip').first().click()
-  await expect(page.locator('.sr-chip.active')).toHaveCount(1)
+  await page.locator('.lc-chip').first().click()
+  await expect(page.locator('.lc-chip.active')).toHaveCount(1)
 
   // surprises: ten results, all teams above / below their xP
   await page.getByRole('tab', { name: 'Überraschungen' }).click()
@@ -134,10 +134,29 @@ test('agents view draws its charts', async ({ page }) => {
   await expect(page.locator('.match-row').first()).toBeVisible({ timeout: 20000 })
   await page.getByRole('button', { name: 'Open Agents view' }).click()
   await expect(page.getByText('sv', { exact: true }).first()).toBeVisible({ timeout: 20000 })
-  // d3 charts: axes with ticks
+  // line charts: axes, direct labels, values on hover (zielbild-v3.md §3.6)
   for (const tab of ['Chart Details', 'Multi Season']) {
     await page.getByText(tab, { exact: true }).click()
-    await expect(page.locator('svg .tick text').filter({ hasText: /\d/ }).first()).toBeVisible({ timeout: 20000 })
+    const chart = page.locator('.lc svg')
+    await expect(chart).toBeVisible({ timeout: 20000 })
+    await expect(page.locator('.lc-axis').filter({ hasText: /\d/ }).first()).toBeVisible()
+    await expect(page.locator('.lc-label').first()).toBeVisible()
+    // the chart is drawn again once all matches are loaded: hover until it holds
+    await expect(async () => {
+      const box = (await chart.boundingBox())!
+      await chart.hover({ position: { x: box.width * 0.4, y: box.height / 2 } })
+      await expect(page.locator('.lc-tip')).toBeVisible({ timeout: 1000 })
+    }).toPass({ timeout: 20000 })
+    // a click on a label highlights that line
+    await page.locator('.lc-label').first().click()
+    await expect(page.locator('.lc-label')).toHaveCount(1)
+    await page.locator('.lc-label').first().click()
   }
+  // running points: the race runs, hovering a bar shows its points
+  await page.getByText('Running Points', { exact: true }).click()
+  await page.getByRole('button', { name: 'Start animation' }).click()
+  await expect(page.locator('#running-points-chart rect.bar').first()).toBeVisible({ timeout: 20000 })
+  await page.locator('#running-points-chart rect.bar').first().hover()
+  await expect(page.locator('.bcr-tip')).toContainText('Punkte')
   expect(errors).toEqual([])
 })

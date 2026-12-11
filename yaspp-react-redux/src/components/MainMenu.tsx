@@ -49,7 +49,7 @@ function MainMenu(props: { store: AppStore; onOpenChange?: (open: boolean) => vo
         <div className='vw-100'>
         <Nav navbar vertical="sm" fill={false}>
             <NavbarText>
-                <Icon icon="futbol" />
+                <Icon icon="ball" />
                 &nbsp;
                 <b>Fußball</b>
             </NavbarText>

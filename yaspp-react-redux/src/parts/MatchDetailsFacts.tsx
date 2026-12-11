@@ -1,3 +1,4 @@
+import { Icon, type IconName } from '../components/Icon'
 import { useState } from 'react'
 import { useSelector, useStore } from 'react-redux'
 import { formatDateShort } from '../utils/dates.ts'
@@ -39,11 +40,11 @@ function TeamFactsColumn({ teamId, teams, previousMatchs }: { teamId: TeamId; te
   )
 }
 
-function MiniRankList({ title, items, teams, highlightIds }: { title: string; items: RankedTeam[] | undefined; teams: Teams; highlightIds: TeamId[] }) {
+function MiniRankList({ title, icon, items, teams, highlightIds }: { title: string; icon: IconName; items: RankedTeam[] | undefined; teams: Teams; highlightIds: TeamId[] }) {
   if (!items?.length) return null
   return (
     <div className='mdf-mini-list'>
-      <div className='mdf-mini-title'>{title}</div>
+      <div className='mdf-mini-title'><Icon icon={icon} /> {title}</div>
       {items.map(item => {
         const t = teams[item.team]
         const hi = highlightIds.includes(item.team)
@@ -162,13 +163,13 @@ export function MatchDetailsFacts({ teams, match, seasonInfo, previousMatchs }: 
           <div className='mdf-rankings-grid'>
             <div>
               <MiniRankList
-                title='⚡ Top Angriff'
+                title='Top Angriff' icon='zap'
                 items={rankings.topAttack}
                 teams={teams}
                 highlightIds={hiIds}
               />
               <MiniRankList
-                title='🔻 Schw. Angriff'
+                title='Schw. Angriff' icon='trending-down'
                 items={rankings.botAttack}
                 teams={teams}
                 highlightIds={hiIds}
@@ -176,13 +177,13 @@ export function MatchDetailsFacts({ teams, match, seasonInfo, previousMatchs }: 
             </div>
             <div>
               <MiniRankList
-                title='🛡 Top Abwehr'
+                title='Top Abwehr' icon='shield'
                 items={rankings.topDefense}
                 teams={teams}
                 highlightIds={hiIds}
               />
               <MiniRankList
-                title='💥 Schw. Abwehr'
+                title='Schw. Abwehr' icon='flame'
                 items={rankings.botDefense}
                 teams={teams}
                 highlightIds={hiIds}

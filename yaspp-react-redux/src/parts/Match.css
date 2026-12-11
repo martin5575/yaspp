@@ -38,8 +38,8 @@
 .mg-logos{display:flex;align-items:center;gap:4px}
 .mg-logos img{width:22px;height:22px;object-fit:contain}
 .mg-toggle .btn{padding:0 .25rem;line-height:1}
-.mg-toggle .svg-inline--fa{transition:transform .15s ease}
-.match-row.open .mg-toggle .svg-inline--fa{transform:rotate(180deg)}
+.mg-toggle .icon{transition:transform .15s ease}
+.match-row.open .mg-toggle .icon{transform:rotate(180deg)}
 
 /* Touch devices: whole row is the tap target, give it some height */
 @media (pointer: coarse){

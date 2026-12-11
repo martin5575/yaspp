@@ -37,10 +37,10 @@ function MatchsPerDay(
                   title="Agenten-Info & Einstellungen"
                   aria-label="Agenten-Info & Einstellungen"
                 >
-                  <Icon icon="info-circle" size="sm" />
+                  <Icon icon="info" size="sm" />
                 </button>
               ) : (
-                <Icon icon="info-circle" size="sm" />
+                <Icon icon="info" size="sm" />
               )}
             </div>
             <div className="mg-prob">1</div>

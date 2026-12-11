@@ -14,7 +14,7 @@ export const PercentageButton = ({ onClick, disabled, state, className, title }:
   title={title}
   aria-label={title}
     >
-      <Icon icon="percentage" />
+      <Icon icon="percent" />
     </Button>
   )
 }

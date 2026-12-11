@@ -467,7 +467,7 @@ export default function SimulationView({ store, triggerClass }: { store: AppStor
   return (
     <>
       <Button className={triggerClass || 'btn btn-sm'} onClick={toggle} title="Saison-Simulation">
-        <Icon icon="chart-bar" />
+        <Icon icon="chart" />
       </Button>
 
       <Offcanvas fade isOpen={visible} toggle={toggle} direction="end" backdrop={false}
@@ -629,13 +629,13 @@ export default function SimulationView({ store, triggerClass }: { store: AppStor
           {/* ── Collapsible parameter block ─────────────────────── */}
           <div className="sim-section">
             <div className="sim-section-title sim-collapse-toggle" onClick={() => setInputsOpen(o => !o)}>
-              <Icon icon={inputsOpen ? 'caret-down' : 'caret-right'} className="sim-caret" />
+              <Icon icon={inputsOpen ? 'chevron-down' : 'chevron-right'} className="sim-caret" />
               Parameter
               {presetsData?.data && (
                 <button className="sim-preset-btn"
                   onClick={e => { e.stopPropagation(); applyPreset(); setInputsOpen(true); }}
                   title={`Kalibrierte Parameter für ${selectedLeague?.toUpperCase()} ${selectedYear} anwenden`}>
-                  🎯 {selectedLeague?.toUpperCase()}-Preset
+                  <Icon icon="target" /> {selectedLeague?.toUpperCase()}-Preset
                 </button>
               )}
             </div>
@@ -795,7 +795,7 @@ export default function SimulationView({ store, triggerClass }: { store: AppStor
               <div className="sim-section">
                 <div className="sim-section-title sim-collapse-toggle"
                   onClick={() => setGroupsOpen(o => !o)}>
-                  <Icon icon={groupsOpen ? 'caret-down' : 'caret-right'} className="sim-caret" />
+                  <Icon icon={groupsOpen ? 'chevron-down' : 'chevron-right'} className="sim-caret" />
                   Gruppenphase
                   <span className="sim-hint"> — {N.toLocaleString()} Pfade</span>
                 </div>
@@ -870,7 +870,7 @@ export default function SimulationView({ store, triggerClass }: { store: AppStor
                       {koRounds.map(k => (
                         <th key={k} title={ROUND_LABELS[k]?.[1] || k} className="sim-prob-col">{ROUND_LABELS[k]?.[0] || k}</th>
                       ))}
-                      <th title="Turniersieger" className="sim-prob-col">🏆</th>
+                      <th title="Turniersieger" className="sim-prob-col"><Icon icon="trophy" title="Turniersieger" /></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -919,13 +919,13 @@ export default function SimulationView({ store, triggerClass }: { store: AppStor
                 <button type="button" className="sim-day-btn" aria-label="Voriger Spieltag"
                   disabled={openDays.indexOf(currentWhatIfDay!) <= 0}
                   onClick={() => setWhatIfDay(openDays[openDays.indexOf(currentWhatIfDay!) - 1])}>
-                  <Icon icon="caret-left" />
+                  <Icon icon="chevron-left" />
                 </button>
                 <span className="sim-day-label">{currentWhatIfDay}. Spieltag</span>
                 <button type="button" className="sim-day-btn" aria-label="Nächster Spieltag"
                   disabled={openDays.indexOf(currentWhatIfDay!) >= openDays.length - 1}
                   onClick={() => setWhatIfDay(openDays[openDays.indexOf(currentWhatIfDay!) + 1])}>
-                  <Icon icon="caret-right" />
+                  <Icon icon="chevron-right" />
                 </button>
               </div>
               <div className="sim-whatif-list">

@@ -69,7 +69,7 @@ export default function MatchdaySelector({
   return (
     <div className='md-selector' role='group' aria-label='Matchday selector' onKeyDown={onKey} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <Button className='md-btn' disabled={!count} onClick={()=>go(-1)} aria-label='Previous matchday'>
-        <Icon icon='caret-left' />
+        <Icon icon='chevron-left' />
       </Button>
 
       <Dropdown isOpen={open} toggle={toggle} direction='down'>
@@ -103,7 +103,7 @@ export default function MatchdaySelector({
       </Dropdown>
 
       <Button className='md-btn' disabled={!count} onClick={()=>go(1)} aria-label='Next matchday'>
-        <Icon icon='caret-right' />
+        <Icon icon='chevron-right' />
       </Button>
     </div>
   )

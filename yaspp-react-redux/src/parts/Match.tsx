@@ -134,7 +134,7 @@ function Match(props: MatchListProps & { match: StoredMatch }) {
             aria-label={isProbabilityDetailsShown ? 'Details ausblenden' : 'Details anzeigen'}
             onClick={(e) => { e.stopPropagation(); toggleDetails() }}
           >
-            <Icon icon="angle-double-down" color="gray" />
+            <Icon icon="chevrons-down" color="gray" />
           </Button>
         </div>
       </div>

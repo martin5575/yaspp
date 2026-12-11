@@ -92,9 +92,9 @@ Stand: 10.12.2026 · beschlossen · Grundlage: zielbild-v2.md (umgesetzt, plan.m
 | Saisonverlauf | Kurve für eine ganze Saison, Desktop | – | < 5 s (✓ V3.3: 3,6 s) |
 | Simulator-Güte | Brier-Score Meister/Abstieg ab Spieltag 17, BL1+BL2 2016–2025 | nicht gemessen | gemessen, im Backtest geprüft (✓ V3.3: Brier Meister 0,018, Abstieg 0,039; 33 % bzw. 39 % besser als die Tabelle) |
 | TypeScript | JS/JSX-Dateien in `src/` | 62 | 0 (✓ V3.0) |
-| Icons | Icon-Sätze bzw. Emojis als Icons | 2 | 1 |
-| Diagramme | Diagramme mit eigenem Tooltip und Hervorheben beim Hover/Tippen | 0 von 3 | alle |
-| Haupt-Bundle | wie V2 | 298 KB | < 300 KB (V3.3: 299,4 KB) |
+| Icons | Icon-Sätze bzw. Emojis als Icons | 2 | 1 (✓ V3.4: Lucide) |
+| Diagramme | Diagramme mit eigenem Tooltip und Hervorheben beim Hover/Tippen | 0 von 3 | alle (✓ V3.4: 3 von 3, dazu der Saisonverlauf) |
+| Haupt-Bundle | wie V2 | 298 KB | < 300 KB (V3.4: 294,9 KB) |
 | Smoke-Test | deckt neue Ansichten ab | 3 Fälle | + Was-wäre-wenn, Schlüsselspiele (✓ V3.2), Verlauf (✓ V3.3) |
 
 ---
@@ -107,7 +107,7 @@ Stand: 10.12.2026 · beschlossen · Grundlage: zielbild-v2.md (umgesetzt, plan.m
 | **V3.1 Simulator-Kern** | Tordifferenz, festgesetzte Ergebnisse, Ausgänge je Pfad, Start ab Spieltag; Tests | Alles Nötige für 3.1–3.3 im Modellkern |
 | **V3.2 Was-wäre-wenn & Schlüsselspiele** ✅ | UI für 3.1 und 3.2 | Die zwei neuen Fragen im Simulator |
 | **V3.3 Saisonverlauf & Überraschungen** ✅ | 3.3 inkl. Backtest des Simulators, 3.4 | Rückblick auf die Saison |
-| **V3.4 Icons & Diagramme** | 3.5 und 3.6 | Einheitliches, ruhigeres Erscheinungsbild |
+| **V3.4 Icons & Diagramme** ✅ | 3.5 und 3.6 | Einheitliches, ruhigeres Erscheinungsbild |
 
 V3.0 zuerst, weil V3.2–V3.4 fast nur Oberfläche anfassen. V3.4 kann auch früher kommen; der Diagrammstil sollte aber spätestens vor der Verlaufskurve (V3.3) stehen.
 
@@ -115,6 +115,6 @@ V3.0 zuerst, weil V3.2–V3.4 fast nur Oberfläche anfassen. V3.4 kann auch frü
 
 ## 7. Entscheidungen
 
-1. **Icon-Satz: Lucide** (entschieden 10.12.2026). Einheitliche Strichstärke, Icons einzeln importierbar (`lucide-react`); Font Awesome 5 und die Emojis als Icons entfallen.
+1. **Icon-Satz: Lucide** (entschieden 10.12.2026). Einheitliche Strichstärke, Icons einzeln importierbar (`lucide-react`); Font Awesome 5 und die Emojis als Icons entfallen. Umgesetzt (V3.4) mit dem Paket `lucide` statt `lucide-react`: gleiche Icons als reine SVG-Daten, ohne die React-Laufzeit, die das Haupt-Bundle über 300 KB gebracht hätte.
 2. **Tordifferenz-Regel** (entschieden 10.12.2026): Punkte → Tordifferenz → mehr erzielte Tore → Los. Der direkte Vergleich entfällt im Simulator, weil er selten entscheidet.
 3. **Turniere** (entschieden 10.12.2026): Was-wäre-wenn und Schlüsselspiele vorerst nur für Ligen. Die WM-Gruppenphase hat eigene Regeln (beste Dritte, K.-o.-Baum) und bleibt wie in V2.

@@ -482,3 +482,33 @@ Vierte Etappe von zielbild-v3.md (§3.3, §3.4). Das Saison-Panel (Knopf „Sais
   - Backtest, Simulator-Backtest und Bench sind dadurch unverändert.
 - `npm run bench`: neu „Saisonverlauf: 35 Punkte à 2 000 Pfade: 3,6 s“ (Ziel < 5 s).
 - Tests: 171 (+9: `seasonCourse.spec.ts` 4, `surprises.spec.ts` 3, Simulator 2). Neuer Smoke-Test „season course and surprises“, insgesamt 5. Haupt-Bundle 299,4 KB.
+
+## 25. V3.4 Icons & Diagramme ✅
+
+Letzte Etappe von zielbild-v3.md (§3.5, §3.6).
+
+- **Icons: ein Satz, Lucide.**
+  - `components/Icon.tsx` zeichnet Lucide-Icons aus dem Paket `lucide`. Das sind reine SVG-Daten ohne React-Laufzeit.
+  - Zuerst hatte ich `lucide-react` eingebaut (siehe §7 Entscheidung 1). Dessen Laufzeit brachte das Haupt-Bundle aber auf 300,4 KB, über die Grenze. Mit `lucide` sind es 294,9 KB, also 4,5 KB weniger als mit Font Awesome.
+  - Ersetzt sind die 21 Font-Awesome-Icons und die 9 Emojis, die als Icons dienten: Hinweise in „Warum?“, Liga-Rankings in „Fakten“, Preset-Knopf und Turniersieger im Simulator.
+  - Icon-Namen sind jetzt sprechend und getypt (`IconName`: `ball`, `bot`, `chart`, `chevron-left`, …).
+  - `@fortawesome/free-solid-svg-icons` ist entfernt.
+  - Jede Schaltfläche nur mit Icon hat einen zugänglichen Namen. Neu sind die Lösch-Knöpfe im Speicher-Menü (`IconButton` verlangt jetzt `label`).
+- **App-Icon und Favicon neu:**
+  - Motiv: Fußball und drei Tabellenzeilen (grün/grau/rot) auf dunklem Grund. Das Favicon zeigt nur den Ball und ist auch bei 16 px erkennbar.
+  - Dateien: `favicon.svg` (moderne Browser), `favicon.ico` (16/32/48), `icon-192.png`, `icon-512.png` und `apple-touch-icon.png` (ohne transparente Ecken). Die Quelle liegt in `public/app-icon.svg`. Manifest und `index.html` sind angepasst.
+- **Gemeinsamer Diagrammstil** (`components/charts/LineChart.tsx`, eigener Chunk):
+  - Ruhige Achsen mit wenigen Ticks, dünne Gitterlinien, Beschriftung direkt am Linienende (wird auseinandergeschoben, damit nichts überlappt), Schrift ≥ 11 px.
+  - Hover oder Tippen zeigt die Werte an dieser Stelle. Ein Klick auf Linie, Beschriftung oder Chip hebt sie hervor, die übrigen treten zurück.
+  - Das Hover-Verhalten hängt am ganzen Diagramm. In V3.3 lag eine unsichtbare Fläche über den Linien und schluckte deren Klicks.
+  - Ein einzelner Punkt (z. B. nur eine Saison) steht in der Mitte und wird als Punkt gezeichnet.
+  - Farben (`Agents/colors.ts`): dyn blau, sv rot, beide dicker; die übrigen Modelle in gedämpften Tönen. `d3-scale-chromatic` und `d3-axis` entfallen.
+  - Umgestellt:
+    - **Chart Details** und **Multi Season** in der Agenten-Ansicht
+    - **Saisonverlauf** (V3.3)
+  - **Running Points** (Balkenrennen):
+    - ruhiger, ohne Schatten
+    - Namen links neben den Balken, dyn/sv in ihrer Farbe
+    - Hover oder Tippen auf einen Balken zeigt Punkte, Platz und Spieltag und blendet die übrigen ab
+    - Nach dem ersten Lauf verdeckt der Play-Knopf das Diagramm nicht mehr („Nochmal“ in der Ecke).
+- Smoke-Test „agents view“ prüft jetzt Beschriftung, Tooltip und Hervorheben beider Liniendiagramme sowie den Tooltip im Balkenrennen. Check, 171 Unit-Tests und 5 Smoke-Tests sind grün; Backtests unverändert.

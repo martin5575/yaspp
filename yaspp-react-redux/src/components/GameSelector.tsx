@@ -103,7 +103,7 @@ export default function GameSelector({
   return (
     <div className='game-selector' role='group' aria-label='Match selector' onKeyDown={onKey} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <Button className='gs-btn' disabled={!count} onClick={()=>go(-1)} aria-label='Previous match'>
-        <Icon icon='caret-left' />
+        <Icon icon='chevron-left' />
       </Button>
 
       <Dropdown isOpen={open} toggle={toggle} direction='down'>
@@ -146,7 +146,7 @@ export default function GameSelector({
       </Dropdown>
 
       <Button className='gs-btn' disabled={!count} onClick={()=>go(1)} aria-label='Next match'>
-        <Icon icon='caret-right' />
+        <Icon icon='chevron-right' />
       </Button>
 
       <Button className='gs-skip' disabled={!count} onClick={goNextOpen} title='Next open match'>Next open</Button>

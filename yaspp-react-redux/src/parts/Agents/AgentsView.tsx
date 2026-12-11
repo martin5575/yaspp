@@ -224,7 +224,7 @@ function AgentsView(props: { store: AppStore; triggerClass?: string }) {
       title='Open Agents view'
       aria-label='Open Agents view'
     >
-      <Icon icon="robot" />
+      <Icon icon="bot" />
     </Button>
     <Offcanvas fade isOpen={visible} toggle={() => setVisible(!visible)} direction='top' backdrop={false} style={{'height': "100%"}}>
       <OffcanvasHeader toggle={() => setVisible(!visible)}>

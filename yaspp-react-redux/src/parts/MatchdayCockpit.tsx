@@ -229,7 +229,7 @@ function MatchdayCockpit({
           aria-haspopup="dialog"
           onClick={() => setSettingsOpen((o) => !o)}
         >
-          {getShort(modelKey)} · {schemeLabel(scheme)} <Icon icon="sliders-h" size="sm" />
+          {getShort(modelKey)} · {schemeLabel(scheme)} <Icon icon="sliders" size="sm" />
         </button>
         {settingsOpen && (
           <div className="cockpit-panel" role="dialog" aria-label="Modell und Punkteschema">

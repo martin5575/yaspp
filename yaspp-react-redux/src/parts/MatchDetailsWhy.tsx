@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon'
 import type { ReactNode } from 'react'
 import { explainDyn, getTippAdvice, calcResultProbs, Dynamic, getShort } from '../model'
 import type { ExpectedGoals, OutcomeProbs, PointsScheme, PredictParams } from '../model'
@@ -193,12 +194,12 @@ export function MatchDetailsWhy({
 
       <ul className="why-notes">
         <li>
-          <span className="why-icon" aria-hidden>🏟️</span>
+          <span className="why-icon"><Icon icon="house" /></span>
           {venueText(venue, homeName, awayName)}
         </li>
         {presetShare > 0 && (
           <li>
-            <span className="why-icon" aria-hidden>📅</span>
+            <span className="why-icon"><Icon icon="calendar" /></span>
             {played === 0
               ? 'Noch keine Spiele: die Stärke kommt ganz aus der Vorsaison.'
               : `Nach ${played} Spielen zählt die Vorsaison noch zu etwa ${pct(presetShare)}.`}
@@ -206,18 +207,18 @@ export function MatchDetailsWhy({
         )}
         {ex.adjusted && played > 0 && (
           <li>
-            <span className="why-icon" aria-hidden>🧮</span>
+            <span className="why-icon"><Icon icon="calculator" /></span>
             {scheduleText(home, homeName)} {scheduleText(away, awayName)}
           </li>
         )}
         {damped && (
           <li>
-            <span className="why-icon" aria-hidden>🎯</span>
+            <span className="why-icon"><Icon icon="target" /></span>
             Die Stärken sind etwas zum Ligaschnitt hin gezogen: Einzelne Ergebnisse sind oft Zufall, so werden die Prozente realistischer.
           </li>
         )}
         <li>
-          <span className="why-icon" aria-hidden>⚖️</span>
+          <span className="why-icon"><Icon icon="scale" /></span>
           Unentschieden sind im Fußball etwas häufiger, als die reinen Torerwartungen sagen ({pct(ex.dixonColes.tie)} statt{' '}
           {pct(ex.dixonColes.tieWithout)}).
         </li>

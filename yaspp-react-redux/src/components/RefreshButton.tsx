@@ -20,7 +20,7 @@ export const RefreshButton = ({ onClick, disabled, isUpdating, state, className,
   title={title}
   aria-label={title}
     >
-      <Icon icon="sync" spin={isUpdating} />
+      <Icon icon="refresh" spin={isUpdating} />
     </Button>
   )
 }

@@ -59,7 +59,7 @@ function SingleMatchView(props: {
       title='Open Single Match view'
       aria-label='Open Single Match view'
     >
-      <Icon icon="futbol" />
+      <Icon icon="ball" />
     </Button>
     <Offcanvas fade isOpen={visible} toggle={() => setVisible(!visible)} direction='top' backdrop={false} style={{'height': "100%"}}>
       <OffcanvasHeader toggle={() => setVisible(!visible)}>

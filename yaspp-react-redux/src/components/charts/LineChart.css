@@ -1,0 +1,30 @@
+/* common chart style (zielbild-v3.md §3.6) */
+.lc { position: relative; width: 100%; }
+.lc svg { display: block; overflow: visible; touch-action: pan-y; }
+.lc-grid { stroke: #e9ecef; stroke-width: 1; }
+.lc-axis { font-size: 11px; fill: #868e96; font-variant-numeric: tabular-nums; }
+.lc-line { fill: none; stroke-linejoin: round; stroke-linecap: round; transition: opacity 0.15s; }
+.lc-hit { fill: none; stroke: transparent; stroke-width: 10; cursor: pointer; }
+.lc-rule { stroke: #adb5bd; stroke-width: 1; stroke-dasharray: 2 3; }
+.lc-label { font-size: 11px; font-weight: 500; cursor: pointer; font-variant-numeric: tabular-nums; }
+.lc-label.strong { font-weight: 700; }
+.lc-hover { fill: transparent; pointer-events: all; }
+
+.lc-tip {
+  position: absolute; top: 6px; min-width: 150px; max-width: 200px; pointer-events: none; z-index: 2;
+  background: rgba(255, 255, 255, 0.96); border: 1px solid #dee2e6; border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); padding: 6px 8px; font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.lc-tip-head { font-weight: 600; margin-bottom: 2px; }
+.lc-tip-row { display: flex; align-items: center; gap: 6px; }
+.lc-tip-row.strong { font-weight: 600; }
+.lc-tip-name { flex: 1; }
+.lc-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+
+.lc-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.lc-chip {
+  display: inline-flex; align-items: center; gap: 5px; border: 1px solid #dee2e6; background: #fff;
+  border-radius: 999px; padding: 1px 8px; font-size: 12px; color: #495057;
+}
+.lc-chip.active { border-color: #212529; font-weight: 600; }

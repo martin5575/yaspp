@@ -3,7 +3,7 @@
 .tb-btn:active{background:#eef1f6;border-color:#cfd6df}
 .tb-btn:focus{outline:0;box-shadow:0 0 0 3px rgba(13,110,253,.15)}
 .tb-btn[disabled]{opacity:.6}
-.tb-btn .svg-inline--fa{vertical-align:-0.125em}
+.tb-btn .icon{vertical-align:-0.125em}
 
 /* Condense on small screens (e.g., iPhone 12 width ~390px) */
 @media (max-width: 420px){

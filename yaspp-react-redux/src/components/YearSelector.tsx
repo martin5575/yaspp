@@ -64,7 +64,7 @@ export default function YearSelector({
   return (
     <div className='year-selector' role='group' aria-label='Season selector' onKeyDown={onKey} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <Button className='tb-btn btn btn-sm' disabled={!count} onClick={()=>go(-1)} aria-label='Previous season'>
-        <Icon icon='caret-left' />
+        <Icon icon='chevron-left' />
       </Button>
       <Dropdown isOpen={open} toggle={toggle} direction='down'>
         <DropdownToggle className='ys-toggle' caret disabled={!count} title={count ? `Season ${index+1} of ${count}` : ''}>
@@ -93,7 +93,7 @@ export default function YearSelector({
         </DropdownMenu>
       </Dropdown>
       <Button className='tb-btn btn btn-sm' disabled={!count} onClick={()=>go(1)} aria-label='Next season'>
-        <Icon icon='caret-right' />
+        <Icon icon='chevron-right' />
       </Button>
     </div>
   )

@@ -75,7 +75,7 @@ function MainNavbar({ store }: { store: AppStore }) {
       <div className='ms-auto d-flex align-items-center' style={{ gap: 4, whiteSpace: 'nowrap' }}>
         {/* Quick access buttons to open views */}
         <div className='d-flex align-items-center' style={{ gap: 4, visibility: menuOpen ? 'hidden' : 'visible' }}>
-          <LazyTrigger icon="futbol" className="tb-btn btn btn-sm" title="Open Single Match view">
+          <LazyTrigger icon="ball" className="tb-btn btn btn-sm" title="Open Single Match view">
           <SingleMatchView
             store={store}
             teams={teams}
@@ -86,10 +86,10 @@ function MainNavbar({ store }: { store: AppStore }) {
             triggerClass={'tb-btn btn btn-sm'}
           />
           </LazyTrigger>
-          <LazyTrigger icon="robot" className="tb-btn btn btn-sm" title="Open Agents view">
+          <LazyTrigger icon="bot" className="tb-btn btn btn-sm" title="Open Agents view">
             <AgentsView store={store} triggerClass={'tb-btn btn btn-sm'} />
           </LazyTrigger>
-          <LazyTrigger icon="chart-bar" className="tb-btn btn btn-sm" title="Saison-Simulation">
+          <LazyTrigger icon="chart" className="tb-btn btn btn-sm" title="Saison-Simulation">
             <SimulationView store={store} triggerClass={'tb-btn btn btn-sm'} />
           </LazyTrigger>
         </div>
