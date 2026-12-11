@@ -5,14 +5,18 @@ import {
   Progress, Table, Input, Label,
 } from 'reactstrap';
 import { getAllMatchs, getAllTeams } from '../store/selectors.ts';
-import { getSelectedLeague, getSelectedYear } from '../store/selectors.ts';
+import { getSelectedLeague, getSelectedYear, getFixedResults, seasonKey } from '../store/selectors.ts';
+import * as actionBuilder from '../store/actions.ts';
+import { getZones } from '../services/leagues';
+import { outlookColumns } from '../stats/tableInsights';
 import {
   simulationStrengths, getPresetEntry, getRemainingMatches, getCurrentStandings, getSeasonTeamIds,
   isTournamentLeague, detectHostNations, deriveGroups, getTournamentConfig, orderGroupsByKickoff,
   DEFAULT_ALPHA, DEFAULT_RECENT_N, DEFAULT_GAMMA, DEFAULT_HOME_ADVANTAGE, DEFAULT_HOST_ADVANTAGE,
+  rankKeyMatches, keyMatchSentence,
 } from '../model'
 import type {
-  KnockoutFixture, LeagueTeamResult, Preset, TeamId, TeamStrength, TournamentConfig, TournamentTeamResult, Venue,
+  FixedResult, KnockoutFixture, LeagueSimulation, LeagueTeamResult, Outcome, Preset, TeamId, TeamStrength, TournamentConfig, TournamentTeamResult, Venue,
 } from '../model'
 import { computeKnockoutRounds } from '../stats/tournamentTable';
 import type { StoredMatch } from '../data/schema.ts';
@@ -87,7 +91,11 @@ function pct(cnt: number, n: number) { return n ? Math.round(cnt / n * 1000) / 1
 function sumRounds(r: Record<string, number>, ...keys: string[]) { return keys.reduce((s, k) => s + (r[k] || 0), 0); }
 
 type Results =
-  | { isTournament: false; data: Record<string, LeagueTeamResult>; nPaths: number; cfg: TournamentConfig | null }
+  | {
+      isTournament: false; data: Record<string, LeagueTeamResult>; nPaths: number; cfg: TournamentConfig | null
+      // key matches: outcomes of the matches of `trackDay`
+      tracked: LeagueSimulation['tracked']; trackDay: number | null
+    }
   | { isTournament: true; data: Record<string, TournamentTeamResult>; nPaths: number; cfg: TournamentConfig | null }
 interface GroupData { teamIds: string[]; matches: StoredMatch[] }
 // attack / defense typed by the user: kept as text while it is being edited
@@ -111,6 +119,9 @@ export default function SimulationView({ store, triggerClass }: { store: AppStor
   const [venue, setVenue]                   = useState<Venue | null>(null);   // model venue (home advantage, hosts)
   const [presetsData, setPresetsData]       = useState<{ data: Preset | null; league: string; year: number | '' } | null>(null);
   const workerRef = useRef<Worker | null>(null);
+  // "what if": the last run without set results, to show the changes
+  const baselineRef = useRef<{ key: string; data: Record<string, LeagueTeamResult> } | null>(null);
+  const [whatIfDay, setWhatIfDay] = useState<number | null>(null);
 
   useEffect(() => {
     const unsub = store.subscribe(() => setTick(t => t + 1));
@@ -170,6 +181,7 @@ export default function SimulationView({ store, triggerClass }: { store: AppStor
     workerRef.current?.terminate();
     workerRef.current = null;
     setSimState('idle'); setProgress(0); setResults(null); setGroupsData(null);
+    baselineRef.current = null; setWhatIfDay(null);
   }, [getSeasonMatches]);
 
   const toggle = () => {
@@ -193,6 +205,7 @@ export default function SimulationView({ store, triggerClass }: { store: AppStor
   function resetSim() {
     workerRef.current?.terminate(); workerRef.current = null;
     setSimState('idle'); setProgress(0); setResults(null); setGroupsData(null); setInputsOpen(true);
+    baselineRef.current = null;
   }
 
   function applyPreset() {
@@ -214,7 +227,8 @@ export default function SimulationView({ store, triggerClass }: { store: AppStor
 
   const effectiveLeagueAvg = globalParams.leagueAvgOverride ?? leagueAvg;
 
-  function runSimulation() {
+  // keep: a "what if" re-run keeps the previous results on screen until the new ones arrive
+  function runSimulation(keep = false) {
     const season          = getSeasonMatches();
     const teamIds         = getSeasonTeamIds(season);
     const effectiveParams = getEffectiveParams(teamIds);
@@ -227,16 +241,30 @@ export default function SimulationView({ store, triggerClass }: { store: AppStor
       nPaths: Math.max(LIMITS.nPaths.min, nPaths),
     };
 
+    // the baseline for "what if" must come from the same settings
+    const paramsKey = JSON.stringify([season.length, settings]);
+
     workerRef.current?.terminate();
     const worker = new Worker(new URL('../simulation/simulationWorker.ts', import.meta.url), { type: 'module' });
     workerRef.current = worker;
-    setSimState('running'); setProgress(0); setResults(null);
+    setSimState('running'); setProgress(0);
+    if (!keep) setResults(null);
 
     worker.onmessage = (e: MessageEvent) => {
       if (e.data.type === 'progress') {
         setProgress(Math.round(e.data.completed / e.data.total * 100));
+      } else if (e.data.type === 'result' && e.data.tag === 'base') {
+        baselineRef.current = { key: paramsKey, data: e.data.results };
       } else if (e.data.type === 'result') {
-        setResults({ data: e.data.results, isTournament: !!e.data.isTournament, nPaths: e.data.nPaths, cfg: tournamentCfg });
+        if (e.data.isTournament) {
+          setResults({ data: e.data.results, isTournament: true, nPaths: e.data.nPaths, cfg: tournamentCfg });
+        } else {
+          if (!Object.keys(fixed).length) baselineRef.current = { key: paramsKey, data: e.data.results };
+          setResults({
+            data: e.data.results, isTournament: false, nPaths: e.data.nPaths, cfg: null,
+            tracked: e.data.tracked || {}, trackDay: currentWhatIfDay,
+          });
+        }
         setSimState('done'); setProgress(100); setInputsOpen(false);
         worker.terminate(); workerRef.current = null;
       }
@@ -286,7 +314,15 @@ export default function SimulationView({ store, triggerClass }: { store: AppStor
       if (remaining.length === 0) {
         setSimState('done'); setResults(null); worker.terminate(); return;
       }
-      worker.postMessage({ ...settings, isTournament: false, remainingMatches: remaining, currentStandings });
+      const league = { ...settings, isTournament: false, remainingMatches: remaining, currentStandings };
+      // without a baseline from the same settings, run one first (same worker, in order)
+      if (Object.keys(fixed).length && baselineRef.current?.key !== paramsKey) {
+        worker.postMessage({ ...league, tag: 'base' });
+      }
+      const trackMatches = remaining
+        .filter(m => m.matchDayId === currentWhatIfDay && !(String(m.id) in fixed))
+        .map(m => String(m.id));
+      worker.postMessage({ ...league, fixedResults: fixed, trackMatches });
     }
   }
 
@@ -298,6 +334,17 @@ export default function SimulationView({ store, triggerClass }: { store: AppStor
   const seasonMatches  = getSeasonMatches();
   const teamIds        = getSeasonTeamIds(seasonMatches);
   const isTournament   = isTournamentLeague(selectedLeague);
+  // "what if" and key matches (leagues only)
+  const fixed          = isTournament ? {} : getFixedResults(state);
+  const fixedKey       = JSON.stringify(fixed);
+  const nFixed         = Object.keys(fixed).length;
+  const season         = seasonKey(selectedLeague, selectedYear);
+  const remainingAll   = isTournament ? [] : getRemainingMatches(seasonMatches);
+  const openDays       = [...new Set(remainingAll.map(m => m.matchDayId))].sort((a, b) => a - b);
+  const currentWhatIfDay = whatIfDay != null && openDays.includes(whatIfDay) ? whatIfDay : (openDays[0] ?? null);
+  const dayMatches     = remainingAll.filter(m => m.matchDayId === currentWhatIfDay);
+  const goals          = outlookColumns(getZones(selectedLeague), teamIds.length);
+  const baseline       = results && !results.isTournament && nFixed > 0 ? baselineRef.current?.data ?? null : null;
   // Hosts: from the preset (FIFA codes) or recognised by team name
   const hostNationIds  = isTournament
     ? [...new Set([...(venue?.hostIds || []), ...detectHostNations(teams, teamIds, selectedLeague)])]
@@ -363,6 +410,52 @@ export default function SimulationView({ store, triggerClass }: { store: AppStor
     const n = clampFor('nPaths', val, final);
     if (n !== null) setNPaths(Math.round(n));
   }
+
+  // ── What if ───────────────────────────────────────────────────────────────
+  const setFixed = (matchId: string, result: FixedResult | null) =>
+    store.dispatch(actionBuilder.setFixedResult({ season, matchId, result }));
+  const toggleOutcome = (matchId: string, outcome: Outcome) => {
+    const cur = fixed[matchId];
+    setFixed(matchId, cur && 'outcome' in cur && cur.outcome === outcome ? null : { outcome });
+  };
+  const fixedOutcome = (f: FixedResult | undefined): Outcome | null =>
+    !f ? null : 'outcome' in f ? f.outcome : f.home > f.away ? 'H' : f.home < f.away ? 'A' : 'D';
+  const setScore = (matchId: string, text: string) => {
+    const t = text.trim();
+    const cur = fixed[matchId];
+    if (!t) {
+      if (cur && !('outcome' in cur)) setFixed(matchId, null);
+      return;
+    }
+    const m = /^(\d{1,2})\s*[:\-]\s*(\d{1,2})$/.exec(t);
+    if (m) setFixed(matchId, { home: Number(m[1]), away: Number(m[2]) });
+  };
+
+  // set results or another key-match day: simulate again, if there are results
+  const lastRunRef = useRef('');
+  useEffect(() => {
+    const key = `${fixedKey}|${currentWhatIfDay}`;
+    const prev = lastRunRef.current;
+    lastRunRef.current = key;
+    if (!prev || prev === key || isTournament || !results || simState === 'running') return;
+    const t = setTimeout(() => runSimulation(true), 250);
+    return () => clearTimeout(t);
+    // runSimulation reads the current render's values
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fixedKey, currentWhatIfDay]);
+
+  const share = (r: LeagueTeamResult | undefined, from: number, to: number, n: number) => {
+    if (!r || !n) return 0;
+    let k = 0;
+    for (let p = from; p <= to; p++) k += r.positionCounts[p] || 0;
+    return pct(k, n);
+  };
+  const baseN = baselineRef.current ? Math.max(1, ...Object.values(baselineRef.current.data).map(r => r.positionCounts.reduce((a, b) => a + b, 0))) : 0;
+  const keyMatches = results && !results.isTournament && results.trackDay === currentWhatIfDay
+    ? rankKeyMatches(results.tracked, goals) : [];
+  const maxImportance = Math.max(1e-9, ...keyMatches.map(k => k.importance));
+  const goalPhrase = (g: { id: string }) => goals.find(x => x.id === g.id)?.phrase ?? g.id;
+  const matchById = Object.fromEntries(remainingAll.map(m => [String(m.id), m]));
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
@@ -654,7 +747,7 @@ export default function SimulationView({ store, triggerClass }: { store: AppStor
                 disabled={simState === 'running'}
                 onChange={e => setPaths(e.target.value)}
                 onBlur={e => setPaths(e.target.value, true)} />
-              <Button color="primary" size="sm" disabled={simState === 'running'} onClick={runSimulation}>
+              <Button color="primary" size="sm" disabled={simState === 'running'} onClick={() => runSimulation()}>
                 {simState === 'running' ? 'Läuft…' : 'Starten'}
               </Button>
               {simState !== 'idle' && (
@@ -791,11 +884,80 @@ export default function SimulationView({ store, triggerClass }: { store: AppStor
           {/* ════════════════════════════════════════════════════════
               LEAGUE RESULTS
               ════════════════════════════════════════════════════════ */}
+          {!isTournament && openDays.length > 0 && (
+            <div className="sim-section sim-whatif">
+              <div className="sim-section-title">
+                Was-wäre-wenn
+                <span className="sim-hint"> — Spiele festsetzen, die Chancen werden neu gerechnet</span>
+                {nFixed > 0 && (
+                  <button type="button" className="sim-whatif-clear" onClick={() => store.dispatch(actionBuilder.clearFixedResults(season))}>
+                    alle freigeben ({nFixed})
+                  </button>
+                )}
+              </div>
+              <div className="sim-whatif-day" role="group" aria-label="Spieltag für Was-wäre-wenn und Schlüsselspiele">
+                <button type="button" className="sim-day-btn" aria-label="Voriger Spieltag"
+                  disabled={openDays.indexOf(currentWhatIfDay!) <= 0}
+                  onClick={() => setWhatIfDay(openDays[openDays.indexOf(currentWhatIfDay!) - 1])}>
+                  <Icon icon="caret-left" />
+                </button>
+                <span className="sim-day-label">{currentWhatIfDay}. Spieltag</span>
+                <button type="button" className="sim-day-btn" aria-label="Nächster Spieltag"
+                  disabled={openDays.indexOf(currentWhatIfDay!) >= openDays.length - 1}
+                  onClick={() => setWhatIfDay(openDays[openDays.indexOf(currentWhatIfDay!) + 1])}>
+                  <Icon icon="caret-right" />
+                </button>
+              </div>
+              <div className="sim-whatif-list">
+                {dayMatches.map(m => {
+                  const id = String(m.id);
+                  const f = fixed[id];
+                  const o = fixedOutcome(f);
+                  const hid = String(m.teamHomeId), aid = String(m.teamAwayId);
+                  return (
+                    <div key={id} className={`sim-whatif-row${f ? ' fixed' : ''}`}>
+                      <span className="sim-wi-team home">
+                        {teamName(hid)}
+                        {teamLogo(hid) && <img src={teamLogo(hid)} alt="" className="sim-team-logo" />}
+                      </span>
+                      <span className="sim-wi-outcomes" role="group" aria-label={`${teamName(hid)} gegen ${teamName(aid)} festsetzen`}>
+                        {(['H', 'D', 'A'] as const).map(oc => (
+                          <button key={oc} type="button" aria-pressed={o === oc}
+                            className={`sim-wi-btn${o === oc ? ' active' : ''}`}
+                            title={oc === 'H' ? `Sieg ${teamName(hid)}` : oc === 'A' ? `Sieg ${teamName(aid)}` : 'Remis'}
+                            onClick={() => toggleOutcome(id, oc)}>
+                            {oc === 'H' ? '1' : oc === 'D' ? 'X' : '2'}
+                          </button>
+                        ))}
+                        <input
+                          key={`${id}-${f && !('outcome' in f) ? `${f.home}:${f.away}` : ''}`}
+                          className="sim-wi-score" inputMode="numeric" placeholder="2:1" aria-label="Genaues Ergebnis"
+                          defaultValue={f && !('outcome' in f) ? `${f.home}:${f.away}` : ''}
+                          onBlur={e => setScore(id, e.target.value)}
+                          onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
+                      </span>
+                      <span className="sim-wi-team away">
+                        {teamLogo(aid) && <img src={teamLogo(aid)} alt="" className="sim-team-logo" />}
+                        {teamName(aid)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              {nFixed > 0 && !results && (
+                <div className="sim-hint">Starten, um die Chancen mit den festgesetzten Spielen zu sehen.</div>
+              )}
+            </div>
+          )}
+
           {results && !results.isTournament && (
             <div className="sim-section">
               <div className="sim-section-title">
                 Ergebnisse
-                <span className="sim-hint"> — {N.toLocaleString()} Pfade</span>
+                <span className="sim-hint">
+                  {' '}— {N.toLocaleString()} Pfade
+                  {nFixed > 0 && <> · {nFixed} {nFixed === 1 ? 'Spiel' : 'Spiele'} festgesetzt{baseline ? ', ▲▼ = Änderung in Prozentpunkten' : ''}</>}
+                </span>
               </div>
               <Table size="sm" className="sim-results-table" responsive>
                 <thead>
@@ -803,20 +965,17 @@ export default function SimulationView({ store, triggerClass }: { store: AppStor
                     <th>#</th>
                     <th>Team</th>
                     <th title="Ø Abschlusspunkte">Ø Pkt</th>
+                    <th title="Ø Tordifferenz am Saisonende">Ø TD</th>
                     <th title="Min–Max">Spanne</th>
-                    <th className="sim-prob-col" title="Meister">1.</th>
-                    <th className="sim-prob-col" title="Top 4">T4</th>
-                    <th className="sim-prob-col" title="Abstieg (letzte 3)">Abst.</th>
+                    {goals.map(g => (
+                      <th key={g.id} className="sim-prob-col" title={g.title}>{g.label}</th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
                   {resultSortedIds.map((id, idx) => {
                     const r = results.data[id];
                     if (!r) return null;
-                    const c    = r.positionCounts;
-                    const p1   = pct(c[1]||0, N);
-                    const top4 = pct([1,2,3,4].reduce((s,p) => s + (c[p]||0), 0), N);
-                    const rel  = pct([nTeams, nTeams-1, nTeams-2].reduce((s,p) => s + (c[p]||0), 0), N);
                     return (
                       <tr key={id}>
                         <td className="sim-rank">{idx + 1}</td>
@@ -825,15 +984,50 @@ export default function SimulationView({ store, triggerClass }: { store: AppStor
                           {teamName(id)}
                         </td>
                         <td className="sim-avg">{r.avgPoints}</td>
+                        <td className="sim-avg">{r.avgGoalDiff > 0 ? `+${r.avgGoalDiff}` : r.avgGoalDiff}</td>
                         <td className="sim-range">{r.minPoints}–{r.maxPoints}</td>
-                        <td className="sim-prob" style={{ background: probBg(p1) }}>{p1}%</td>
-                        <td className="sim-prob" style={{ background: probBg(top4) }}>{top4}%</td>
-                        <td className="sim-prob" style={{ background: probBg(rel, true) }}>{rel}%</td>
+                        {goals.map(g => {
+                          const p = share(r, g.from, g.to, N);
+                          const d = baseline ? Math.round(p - share(baseline[id], g.from, g.to, baseN)) : 0;
+                          return (
+                            <td key={g.id} className="sim-prob" style={{ background: probBg(p, g.id === 'down') }}>
+                              {p}%
+                              {d !== 0 && <span className={`sim-delta ${d > 0 ? 'up' : 'down'}`}>{d > 0 ? '▲' : '▼'}{Math.abs(d)}</span>}
+                            </td>
+                          );
+                        })}
                       </tr>
                     );
                   })}
                 </tbody>
               </Table>
+            </div>
+          )}
+
+          {keyMatches.length > 0 && (
+            <div className="sim-section sim-key">
+              <div className="sim-section-title">
+                Schlüsselspiele {currentWhatIfDay}. Spieltag
+                <span className="sim-hint"> — wie stark der Ausgang die Chancen auf {goals.map(g => g.title).join(', ')} verschiebt</span>
+              </div>
+              <ol className="sim-key-list">
+                {keyMatches.map(k => {
+                  const m = matchById[k.matchId];
+                  if (!m) return null;
+                  const hid = String(m.teamHomeId), aid = String(m.teamAwayId);
+                  return (
+                    <li key={k.matchId} className="sim-key-item">
+                      <div className="sim-key-head">
+                        <span className="sim-key-teams">{teamName(hid)} – {teamName(aid)}</span>
+                        <span className="sim-key-bar" aria-hidden="true">
+                          <span style={{ width: `${(100 * k.importance) / maxImportance}%` }} />
+                        </span>
+                      </div>
+                      <div className="sim-key-text">{keyMatchSentence(k, hid, aid, id => String(teamName(id)), goalPhrase)}</div>
+                    </li>
+                  );
+                })}
+              </ol>
             </div>
           )}
 

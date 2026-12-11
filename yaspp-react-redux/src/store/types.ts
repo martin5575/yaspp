@@ -3,6 +3,7 @@ import type { MatchDay, StoredMatch, Team, TeamOfSeason } from '../data/schema.t
 import type { PointsScheme } from '../model/tipp.ts'
 import type { Preset } from '../model/types.ts'
 import type { DynParams } from '../data/settings.ts'
+import type { FixedResult } from '../model/simulate.ts'
 
 export interface League {
   id: string
@@ -56,6 +57,9 @@ export interface UiState {
   dynParams: DynParams
   dynPreset: Preset | null
   probabilityDetailsMatchId?: number | string | null
+  // "what if": open matches set to a result, per season ("bl1-2026") and
+  // match id. Session only, not saved.
+  whatIf: Record<string, Record<string, FixedResult>>
 }
 
 export interface RootState {

@@ -64,6 +64,8 @@ function MatchsPerDay(
           dynParams={props.dynParams}
           dynPreset={props.dynPreset}
           scheme={props.scheme}
+          fixedResults={props.fixedResults}
+          onReleaseFixed={props.onReleaseFixed}
         />
       ))}
     </>

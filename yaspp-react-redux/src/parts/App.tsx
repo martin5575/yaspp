@@ -16,7 +16,7 @@ import {
   getSelectedYear,
   getSelectedMatchDay,
 } from '../store/selectors.ts'
-import { getAllTeams, getAllMatchs } from '../store/selectors.ts'
+import { getAllTeams, getAllMatchs, getFixedResults, seasonKey } from '../store/selectors.ts'
 import { isTournamentLeague, getTournamentConfig, getKey } from '../model'
 import { RefreshCurrentMatchDayButton } from './RefreshCurrentMatchDayButton'
 import MatchdayCockpit from './MatchdayCockpit'
@@ -66,6 +66,10 @@ function App({ store }: { store: AppStore }) {
   const seasonMatchs = (allMatchs || []).filter((m) => m.league === selectedLeague && m.year === selectedYear)
 
   const onAgentInfo = () => store.dispatch(actionBuilder.switchMenu('agents'))
+  const fixedResults = getFixedResults(state)
+  const season = seasonKey(selectedLeague, selectedYear)
+  const onReleaseFixed = (matchId: string) => store.dispatch(actionBuilder.setFixedResult({ season, matchId, result: null }))
+  const onClearFixed = () => store.dispatch(actionBuilder.clearFixedResults(season))
   const error = getError(state)
   const isLoadingMatchs = getIsLoadingMatchs(state)
 
@@ -139,6 +143,8 @@ function App({ store }: { store: AppStore }) {
               dynPreset={dynPreset}
               scheme={pointsScheme}
               onAgentInfo={onAgentInfo}
+              fixedResults={fixedResults}
+              onReleaseFixed={onReleaseFixed}
               toggleProbabilityDetails={(matchId) => {
                 store.dispatch(
                   actionBuilder.toggleProbabilityDetails(matchId)
@@ -173,6 +179,8 @@ function App({ store }: { store: AppStore }) {
                 seasonMatches={seasonMatchs}
                 showOutlook={state.ui.tableOutlook}
                 onToggleOutlook={() => store.dispatch(actionBuilder.setTableOutlook(!state.ui.tableOutlook))}
+                fixedResults={fixedResults}
+                onClearFixed={onClearFixed}
               />
             )}
           </div>

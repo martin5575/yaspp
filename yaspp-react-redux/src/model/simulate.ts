@@ -484,6 +484,8 @@ export interface OutlookOptions {
   nPaths?: number
   // simulate from this matchday on, with what was known then (seasonAsOf)
   fromMatchDay?: number
+  // "what if": open matches set to a result
+  fixedResults?: Record<string, FixedResult>
 }
 
 // Worker input for simulating the rest of a league season with the dyn
@@ -510,6 +512,7 @@ export function leagueOutlookInput(allSeasonMatches: Match[], opts: OutlookOptio
     nPaths: opts.nPaths ?? 5000,
     remainingMatches,
     currentStandings: getCurrentStandings(seasonMatches, teamIds),
+    fixedResults: opts.fixedResults,
   } satisfies LeagueInput & { isTournament: false }
 }
 

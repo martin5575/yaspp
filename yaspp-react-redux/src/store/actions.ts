@@ -235,6 +235,8 @@ export const {
   setDynParams,
   setDynPreset,
   toggleProbabilityDetails,
+  setFixedResult,
+  clearFixedResults,
 } = uiActions
 
 export const { clearAll, clearSeason } = modelActions

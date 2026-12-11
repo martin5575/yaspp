@@ -72,6 +72,8 @@ function Match(props: MatchListProps & { match: StoredMatch }) {
   const penalties = match.penaltyHome != null
     ? ` n.E. ${match.penaltyHome}:${match.penaltyAway}`
     : match.afterExtraTime ? ' n.V.' : ''
+  const fixed = !match.isFinished ? props.fixedResults?.[String(match.id)] : undefined
+  const fixedText = !fixed ? '' : 'outcome' in fixed ? ({ H: '1', D: 'X', A: '2' } as const)[fixed.outcome] : `${fixed.home}:${fixed.away}`
   const toggleDetails = () =>
     props.toggleProbabilityDetails(isProbabilityDetailsShown ? null : match.id)
   return (
@@ -95,8 +97,22 @@ function Match(props: MatchListProps & { match: StoredMatch }) {
           className={`mg-final${match.isFinished ? ' final' : ''}`}
           title={penalties ? `${match.fullTimeHome}:${match.fullTimeAway}${penalties}` : undefined}
         >
-          {match.fullTimeHome}:{match.fullTimeAway}
-          {penalties && <sup>{match.penaltyHome != null ? 'nE' : 'nV'}</sup>}
+          {fixed ? (
+            <button
+              type="button"
+              className="wi-fixed"
+              title={`Was-wäre-wenn: im Simulator auf ${fixedText} festgesetzt. Klicken zum Freigeben`}
+              aria-label={`Festgesetzt auf ${fixedText}, freigeben`}
+              onClick={(e) => { e.stopPropagation(); props.onReleaseFixed?.(String(match.id)) }}
+            >
+              {fixedText} ×
+            </button>
+          ) : (
+            <>
+              {match.fullTimeHome}:{match.fullTimeAway}
+              {penalties && <sup>{match.penaltyHome != null ? 'nE' : 'nV'}</sup>}
+            </>
+          )}
         </div>
         <div className="mg-stats">{formatedStats}</div>
         <div className="mg-prob">{formatProbOrRate(showPercentage, probs.win)}</div>

@@ -5,27 +5,14 @@ import { sortByField } from '../utils/listUtils'
 import { getKey, getShort, presetFitsSeason, rankShare } from '../model'
 import { useSeasonOutlook } from '../simulation/useSeasonOutlook'
 import { formatNumber } from '../utils/format'
-import { computeForm, computeExpectedPoints, zoneForRank } from '../stats/tableInsights'
-import { getZones, type Zone } from '../services/leagues'
+import { computeForm, computeExpectedPoints, zoneForRank, outlookColumns } from '../stats/tableInsights'
+import { getZones } from '../services/leagues'
 import type { StoredMatch } from '../data/schema.ts'
-import type { TeamId, TeamSeasonInfo } from '../model'
+import type { FixedResult, TeamId, TeamSeasonInfo } from '../model'
 import type { FormResult } from '../stats/tableInsights'
 import type { DynSettings, Teams } from './types.ts'
 
 const formLabel: Record<FormResult, string> = { W: 'S', D: 'U', L: 'N' }
-
-// Columns of the season outlook: champion, the first zone (CL / promotion)
-// and the bottom zone (relegation)
-export interface OutlookColumn { id: string; label: string; title: string; from: number; to: number }
-
-export function outlookColumns(zones: Zone[], nTeams: number): OutlookColumn[] {
-  const cols: OutlookColumn[] = [{ id: 'p1', label: '1.', title: 'Meister', from: 1, to: 1 }]
-  const top = zones.find((z) => z.from === 1 && z.to > 1)
-  if (top) cols.push({ id: top.id, label: top.id === 'cl' ? 'CL' : top.id === 'up' ? 'Auf' : top.label, title: top.label, from: top.from, to: top.to })
-  const down = zones.find((z) => z.id === 'down')
-  if (down && down.to <= nTeams) cols.push({ id: 'down', label: 'Ab', title: down.label, from: down.from, to: down.to })
-  return cols
-}
 
 const fmtShare = (p: number) => (p === 0 ? '–' : p < 0.005 ? '<1' : p > 0.995 && p < 1 ? '>99' : String(Math.round(p * 100)))
 
@@ -56,11 +43,14 @@ function Table(
     seasonMatches?: StoredMatch[]
     showOutlook?: boolean
     onToggleOutlook: () => void
+    fixedResults?: Record<string, FixedResult>
+    onClearFixed?: () => void
   }
 ) {
   const logoSize = 20
   const { seasonInfo, teams, matchs, showAvg, previousMatchs = [], league, year, dynParams, dynPreset } = props
-  const { seasonMatches = [], showOutlook = false, onToggleOutlook } = props
+  const { seasonMatches = [], showOutlook = false, onToggleOutlook, fixedResults = {}, onClearFixed } = props
+  const nFixed = Object.keys(fixedResults).length
   const modelKey = getKey(props.selectedModelId)
 
   const relevantTeams = matchs.flatMap((x) => [x.teamHomeId, x.teamAwayId])
@@ -94,10 +84,10 @@ function Table(
   const outlookKey = [
     league, year, seasonMatches.length, finished.length,
     latestUpdate(finished),
-    preset ? 'p' : '-', dynParams?.alpha, dynParams?.recentN,
+    preset ? 'p' : '-', dynParams?.alpha, dynParams?.recentN, JSON.stringify(fixedResults),
   ].join('|')
   const outlook = useSeasonOutlook(showOutlook, outlookKey, seasonMatches, {
-    preset, alpha: dynParams?.alpha, recentN: dynParams?.recentN, teams,
+    preset, alpha: dynParams?.alpha, recentN: dynParams?.recentN, teams, fixedResults,
   })
   const outlookCols = outlookColumns(zones, table.length)
   const showCols = showOutlook && outlook.status === 'done'
@@ -201,6 +191,12 @@ function Table(
                 : 'Saisonprognose ausblenden'
             : 'Saisonprognose einblenden'}
         </button>
+        {showOutlook && nFixed > 0 && (
+          <button type="button" className="table-whatif" onClick={onClearFixed}
+            title="Im Simulator festgesetzte Spiele (Was-wäre-wenn). Klicken zum Freigeben">
+            mit {nFixed} festgesetzten {nFixed === 1 ? 'Spiel' : 'Spielen'} ×
+          </button>
+        )}
         <span className="table-legend-xp">
           ±xP = Punkte minus erwartete Punkte laut Modell <b>{getShort(modelKey)}</b>
           {showAvg ? ' (pro Spiel)' : ''}

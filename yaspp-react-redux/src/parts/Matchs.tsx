@@ -38,6 +38,8 @@ function Matchs(props: MatchListProps & { matchs: StoredMatch[]; onAgentInfo?: (
           dynParams={dynParams}
           dynPreset={dynPreset}
           scheme={props.scheme}
+          fixedResults={props.fixedResults}
+          onReleaseFixed={props.onReleaseFixed}
         />
       ))}
     </div>

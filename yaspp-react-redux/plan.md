@@ -427,3 +427,23 @@ Zweite Etappe von zielbild-v3.md. Alles, was Was-wäre-wenn (V3.2), Schlüsselsp
 
   In der CI bricht die Schlüsselspiel-Messung erst bei +50 % ab, weil die Laufzeiten dort stark schwanken.
 - 9 neue Tests (`simulate.spec.ts`), insgesamt 158. Backtest und Haupt-Bundle (298 KB) unverändert.
+
+## 23. V3.2 Was-wäre-wenn & Schlüsselspiele ✅
+
+Dritte Etappe von zielbild-v3.md: die Oberfläche für §3.1 und §3.2, nur für Ligen.
+
+- **Was-wäre-wenn** (Simulator, Abschnitt über den Ergebnissen):
+  - Spieltag wählbar (nur Spieltage mit offenen Spielen). Pro Spiel die Knöpfe 1 / X / 2 oder ein genaues Ergebnis („2:1“, Enter oder Feld verlassen). Ein zweiter Klick auf denselben Knopf gibt das Spiel wieder frei.
+  - Sind schon Ergebnisse da, rechnet der Simulator nach jeder Änderung sofort neu (250 ms gebündelt). Die alten Zahlen bleiben bis dahin stehen.
+  - Die Ergebnistabelle zeigt die Änderung gegenüber dem Lauf ohne festgesetzte Spiele (▲▼ in Prozentpunkten). Fehlt dieser Lauf mit denselben Einstellungen, rechnet der Worker ihn vorher mit.
+  - Spalten wie die Saisonprognose der Tabelle: Meister, CL bzw. Aufstieg, Abstieg (aus den Ligazonen). Neu: Ø Tordifferenz.
+  - Festgesetzte Spiele liegen im Redux-Zustand (`ui.whatIf`, je Liga und Saison), nicht in den gespeicherten Einstellungen; nach dem Neuladen sind sie weg.
+  - **Spielliste**: Statt „-:-“ eine Marke („1 ×“, „0:3 ×“). Klick gibt das Spiel frei.
+  - **Tabelle**: Die Saisonprognose rechnet mit den festgesetzten Spielen und zeigt „mit N festgesetzten Spielen ×“. Klick gibt alle frei.
+- **Schlüsselspiele** des gewählten Spieltags, unter den Ergebnissen:
+  - `src/model/keyMatches.ts`: `rankKeyMatches(tracked, goals)` aus den Ausgängen je Pfad (V3.1). Wichtigkeit = Σ über Teams und Ziele von |Chance bei Heimsieg − Chance bei Auswärtssieg|. Ausgänge mit weniger als 50 Pfaden zählen nicht (z. B. festgesetzte Spiele).
+  - `keyMatchSentence`: Satz aus Sicht des am stärksten betroffenen Teams, z. B. „Entscheidet vor allem den Abstieg: Team L 8 % bei Sieg, 28 % bei Niederlage“. Unter 3 Prozentpunkten Unterschied: „Ändert an den Saisonzielen kaum etwas.“
+  - Balken relativ zum wichtigsten Spiel.
+- `outlookColumns` liegt jetzt in `stats/tableInsights.ts` (von Simulator und Tabelle genutzt) und liefert die Formulierung des Ziels für die Sätze.
+- Tests: 4 neue in `keyMatches.spec.ts` (insgesamt 162); neuer Smoke-Test „what if“ (Festsetzen, Änderungen, Schlüsselspiele, Marke in der Spielliste freigeben; insgesamt 4).
+- Backtest und Bench unverändert. Haupt-Bundle 299,3 KB (knapp unter 300 KB; vorher 297,7 KB).

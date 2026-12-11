@@ -1,4 +1,4 @@
-import { outlookColumns } from './Table.tsx'
+import { outlookColumns } from '../stats/tableInsights'
 import { getZones } from '../services/leagues'
 
 test('outlook columns follow the league zones', () => {

@@ -3,6 +3,7 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
 import { getId } from '../model/models.ts'
 import type { PointsScheme } from '../model/tipp.ts'
 import type { Preset } from '../model/types.ts'
+import type { FixedResult } from '../model/simulate.ts'
 import { loadSettings, type DynParams, type Settings } from '../data/settings.ts'
 import { modelActions } from './modelSlice.ts'
 import type { LoadingFlag, UiState } from './types.ts'
@@ -30,6 +31,7 @@ export function initialUiState(settings: Settings = loadSettings()): UiState {
     dynParams: settings.dynParams,
     dynPreset: null,
     probabilityDetailsMatchId: null,
+    whatIf: {},
   }
 }
 
@@ -86,6 +88,17 @@ const uiSlice = createSlice({
     },
     toggleProbabilityDetails(state, action: PayloadAction<number | string | null>) {
       state.probabilityDetailsMatchId = action.payload
+    },
+    // result null: the match is open again
+    setFixedResult(state, action: PayloadAction<{ season: string; matchId: string; result: FixedResult | null }>) {
+      const { season, matchId, result } = action.payload
+      const fixed = { ...(state.whatIf[season] || {}) }
+      if (result) fixed[matchId] = result
+      else delete fixed[matchId]
+      state.whatIf[season] = fixed
+    },
+    clearFixedResults(state, action: PayloadAction<string>) {
+      delete state.whatIf[action.payload]
     },
   },
   extraReducers: (builder) => {

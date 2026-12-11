@@ -54,3 +54,9 @@ export const areSelectedMatchsPresent = (s: RootState): boolean => getSelectedMa
 // newest lastUpdate of the given matches (ISO strings compare as dates)
 export const getLatestUpdate = (matchs: { lastUpdate?: string }[]): string | undefined =>
   matchs.reduce<string | undefined>((max, m) => (m.lastUpdate && (!max || m.lastUpdate > max) ? m.lastUpdate : max), undefined)
+
+// "what if": key of the selected season and its set results
+export const seasonKey = (league: string, year: number | string) => `${league}-${year}`
+const NO_FIXED = {}
+export const getFixedResults = (s: RootState) =>
+  s.ui.whatIf[seasonKey(s.ui.selectedLeague, s.ui.selectedYear)] ?? NO_FIXED

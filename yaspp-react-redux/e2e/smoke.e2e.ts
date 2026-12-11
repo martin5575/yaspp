@@ -57,6 +57,40 @@ test('season simulation runs', async ({ page }) => {
   await expect(results.locator('tbody tr')).toHaveCount(18)
 })
 
+test('what if: set a result, see the changes and the key matches', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  await page.goto('/')
+  await expect(page.locator('.match-row').first()).toBeVisible({ timeout: 20000 })
+  await page.getByTitle('Saison-Simulation').first().click()
+  await page.locator('input[type=number][step="500"]').fill('1000')
+  await page.getByRole('button', { name: 'Starten' }).click()
+  await expect(page.getByRole('button', { name: 'Starten' })).toBeVisible({ timeout: 30000 })
+  // key matches of the next matchday: all 9, each with a sentence
+  const key = page.locator('.sim-key-item')
+  await expect(key).toHaveCount(9)
+  await expect(key.first()).toContainText(/Entscheidet vor allem|kaum etwas/)
+
+  // set the first match to an away win: simulated again, changes shown
+  await page.locator('.sim-whatif-row').first().getByRole('button', { name: '2' }).click()
+  await expect(page.locator('.sim-whatif-row.fixed')).toHaveCount(1)
+  await expect(page.getByText('1 Spiel festgesetzt')).toBeVisible({ timeout: 30000 })
+  await expect(page.getByRole('button', { name: 'Starten' })).toBeVisible({ timeout: 30000 })
+  await expect(page.locator('.sim-delta').first()).toBeVisible()
+  // the set match no longer counts as a key match
+  await expect(key).toHaveCount(8)
+
+  // the match list shows it, and releases it
+  await page.locator('.offcanvas .btn-close').click()
+  const mark = page.locator('.wi-fixed')
+  await expect(mark).toHaveCount(1)
+  await expect(mark).toContainText('2')
+  await mark.click()
+  await expect(mark).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
 test('agents view draws its charts', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))

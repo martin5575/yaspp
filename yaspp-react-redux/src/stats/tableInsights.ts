@@ -5,6 +5,7 @@ import type { Match, TeamId, PredictParams } from '../model'
 export type FormResult = 'W' | 'D' | 'L'
 export interface ExpectedPointsRow { xp: number; pts: number; n: number }
 export interface Zone { from: number; to: number }
+type LeagueZone = Zone & { id: string; label: string }
 
 const toTime = (m: Match) => (m.matchDateTime ? new Date(m.matchDateTime).getTime() : m.matchDayId)
 
@@ -60,3 +61,31 @@ export function computeExpectedPoints(
 }
 
 export const zoneForRank = <Z extends Zone>(zones: Z[] | null | undefined, rank: number): Z | null => (zones || []).find((z) => rank >= z.from && rank <= z.to) || null
+
+// Columns of the season outlook: champion, the first zone (CL / promotion)
+// and the bottom zone (relegation)
+export interface OutlookColumn {
+  id: string
+  label: string
+  title: string
+  from: number
+  to: number
+  // for sentences: "Entscheidet vor allem den Abstieg"
+  phrase: string
+}
+
+const PHRASES: Record<string, string> = {
+  p1: 'die Meisterschaft',
+  cl: 'die Champions League',
+  up: 'den Aufstieg',
+  down: 'den Abstieg',
+}
+
+export function outlookColumns(zones: LeagueZone[], nTeams: number): OutlookColumn[] {
+  const cols: OutlookColumn[] = [{ id: 'p1', label: '1.', title: 'Meister', from: 1, to: 1, phrase: PHRASES.p1 }]
+  const top = zones.find((z) => z.from === 1 && z.to > 1)
+  if (top) cols.push({ id: top.id, label: top.id === 'cl' ? 'CL' : top.id === 'up' ? 'Auf' : top.label, title: top.label, from: top.from, to: top.to, phrase: PHRASES[top.id] ?? top.label })
+  const down = zones.find((z) => z.id === 'down')
+  if (down && down.to <= nTeams) cols.push({ id: 'down', label: 'Ab', title: down.label, from: down.from, to: down.to, phrase: PHRASES.down })
+  return cols
+}

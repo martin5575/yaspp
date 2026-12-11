@@ -1,7 +1,7 @@
 // Props shared by the match and table views
 import type { StoredMatch, Team } from '../data/schema.ts'
 import type { DynParams } from '../data/settings.ts'
-import type { PointsScheme, Preset, TeamSeasonInfo } from '../model'
+import type { FixedResult, PointsScheme, Preset, TeamSeasonInfo } from '../model'
 
 export type Teams = Record<string, Team>
 export type MatchId = number | string
@@ -20,6 +20,9 @@ export interface MatchListProps extends DynSettings {
   probabilityDetailsMatchId?: MatchId | null
   toggleProbabilityDetails: (matchId: MatchId | null) => void
   scheme: PointsScheme
+  // "what if" (simulator): open matches set to a result, by match id
+  fixedResults?: Record<string, FixedResult>
+  onReleaseFixed?: (matchId: string) => void
 }
 
 // Props shared by the match details tabs
