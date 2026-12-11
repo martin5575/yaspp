@@ -22,6 +22,19 @@
             transform: translateY(-4px);
             box-shadow: 0 8px 24px rgba(0,0,0,0.12);
         }
+        .versions .card:hover {
+            transform: none;
+        }
+        .versions h3 {
+            font-size: 1.1rem;
+        }
+        .versions dt {
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+        .versions dd {
+            color: #495057;
+        }
     </style>
 </head>
 
@@ -47,14 +60,71 @@
             <div class="col-md-5">
                 <div class="card h-100 shadow-sm">
                     <div class="card-body d-flex flex-column">
-                        <h5 class="card-title">React &amp; Redux</h5>
-                        <p class="card-text text-muted flex-grow-1">A richer example built with React and Redux, featuring league tables, match results, and team form charts.</p>
+                        <h5 class="card-title">React &amp; Redux <span class="badge text-bg-success align-middle">V3.4</span></h5>
+                        <p class="card-text text-muted flex-grow-1">Kicktipp predictions for the 1. and 2. Bundesliga and major tournaments: a tip for every match with its reasons, a matchday cockpit, model quality measured continuously, and a season simulator with what-if, key matches and season course.</p>
                         <a href="./yaspp-react-redux/build/index.html" class="btn btn-primary mt-3">Open →</a>
                     </div>
                 </div>
             </div>
 
         </div>
+
+        <section class="versions mt-5">
+            <h2 class="h4 text-center mb-1">Versions</h2>
+            <p class="text-center text-muted small mb-4">V3.4 is the final public version of the React &amp; Redux app. Details for each step are in <a href="https://github.com/martin5575/yaspp/blob/master/yaspp-react-redux/plan.md">plan.md</a>.</p>
+            <div class="row g-4 justify-content-center">
+
+                <div class="col-lg-10">
+                    <div class="card shadow-sm">
+                        <div class="card-body">
+                            <h3 class="card-title">V3 <span class="text-muted fw-normal small">· December 2026 · <a href="https://github.com/martin5575/yaspp/blob/master/yaspp-react-redux/zielbild-v3.md">target picture</a></span></h3>
+                            <p class="text-muted small">Not only how the season will probably end, but which matches decide it and what a single result changes.</p>
+                            <dl class="row mb-0 small">
+                                <dt class="col-sm-2">V3.4</dt><dd class="col-sm-10">One icon set (Lucide), new app icon and favicon, one calm style for all charts with tooltips and highlighting.</dd>
+                                <dt class="col-sm-2">V3.3</dt><dd class="col-sm-10">Season course (how the chances changed matchday by matchday), surprises of the season, backtest of the simulator.</dd>
+                                <dt class="col-sm-2">V3.2</dt><dd class="col-sm-10">What-if: set results and see how the chances change. Key matches that decide the title, Europe and relegation.</dd>
+                                <dt class="col-sm-2">V3.1</dt><dd class="col-sm-10">Simulator core: goal difference as tie-breaker, simulation from any matchday.</dd>
+                                <dt class="col-sm-2">V3.0</dt><dd class="col-sm-10">TypeScript throughout the app.</dd>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-10">
+                    <div class="card shadow-sm">
+                        <div class="card-body">
+                            <h3 class="card-title">V2 <span class="text-muted fw-normal small">· December 2026 · <a href="https://github.com/martin5575/yaspp/blob/master/yaspp-react-redux/zielbild-v2.md">target picture</a></span></h3>
+                            <p class="text-muted small">From a statistics page to a tipping tool: one default model, measured against ten seasons.</p>
+                            <dl class="row mb-0 small">
+                                <dt class="col-sm-2">V2.9</dt><dd class="col-sm-10">Points targets per league; study comparing tips with betting odds (local only).</dd>
+                                <dt class="col-sm-2">V2.8</dt><dd class="col-sm-10">Time-weighted team strengths, smaller bundle.</dd>
+                                <dt class="col-sm-2">V2.7</dt><dd class="col-sm-10">Team strengths adjusted for the opponents faced; UI smoke test in CI.</dd>
+                                <dt class="col-sm-2">V2.6</dt><dd class="col-sm-10">Match-flow model: forecast for the rest of a match from score and minute.</dd>
+                                <dt class="col-sm-2">V2.5</dt><dd class="col-sm-10">Model quality: log-loss, points and calibration in a backtest over BL1 and BL2 2016–2025.</dd>
+                                <dt class="col-sm-2">V2.4</dt><dd class="col-sm-10">Redux Toolkit, TypeScript services, fewer dependencies.</dd>
+                                <dt class="col-sm-2">V2.3</dt><dd class="col-sm-10">&bdquo;Why?&ldquo; tab explaining each tip; season forecast in the table.</dd>
+                                <dt class="col-sm-2">V2.2</dt><dd class="col-sm-10">Match data in IndexedDB, faster reloading.</dd>
+                                <dt class="col-sm-2">V2.1</dt><dd class="col-sm-10">Matchday cockpit: copy all tips, points per matchday, adjustable points scheme.</dd>
+                                <dt class="col-sm-2">V2.0</dt><dd class="col-sm-10">Foundation: Vite, model core in TypeScript, backtest in CI.</dd>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-10">
+                    <div class="card shadow-sm">
+                        <div class="card-body">
+                            <h3 class="card-title">V1 <span class="text-muted fw-normal small">· 2018–2026</span></h3>
+                            <dl class="row mb-0 small">
+                                <dt class="col-sm-2">V1</dt><dd class="col-sm-10">React &amp; Redux app with league tables, results, team form, several prediction models (home advantage, Dixon-Coles), head-to-head and a season and World Cup simulator.</dd>
+                                <dt class="col-sm-2">2018</dt><dd class="col-sm-10">First examples with JavaScript &amp; jQuery and with React &amp; Redux.</dd>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
 
         <div class="text-center mt-5">
             <a href="https://github.com/martin5575/yaspp" class="text-muted small">View on GitHub</a>
