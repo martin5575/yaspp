@@ -88,12 +88,15 @@ export function seasonAsOf<M extends Match>(seasonMatches: M[], matchDay: number
 // ── One match ──────────────────────────────────────────────────────────────
 
 const MIN_LAMBDA = 0.05
+// The strength update (γ) feeds goals back into λ: over a whole season a
+// path could run away (λ → ∞). No real team expects more goals than this.
+export const MAX_LAMBDA = 8
 
 const lambdas = (p: Record<string, TeamStrength>, hid: string, aid: string, s: SimulationSettings): [number, number] => {
   const adv = venueFactor(s.venue, hid, aid)
   return [
-    Math.max(MIN_LAMBDA, p[hid].attack * p[aid].defense * adv * s.leagueAvg),
-    Math.max(MIN_LAMBDA, (p[aid].attack * p[hid].defense * s.leagueAvg) / adv),
+    Math.min(MAX_LAMBDA, Math.max(MIN_LAMBDA, p[hid].attack * p[aid].defense * adv * s.leagueAvg)),
+    Math.min(MAX_LAMBDA, Math.max(MIN_LAMBDA, (p[aid].attack * p[hid].defense * s.leagueAvg) / adv)),
   ]
 }
 

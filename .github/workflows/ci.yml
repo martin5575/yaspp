@@ -27,6 +27,8 @@ jobs:
         run: npm run test:coverage
       - name: Backtest (dyn must not get worse in log-loss, points, calibration)
         run: npm run backtest
+      - name: Simulator backtest (Brier for champion/relegation must not get worse)
+        run: npm run backtest:sim
       - name: Simulator run time
         run: npm run bench
         env:

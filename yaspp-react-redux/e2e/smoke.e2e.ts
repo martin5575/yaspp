@@ -91,6 +91,42 @@ test('what if: set a result, see the changes and the key matches', async ({ page
   expect(errors).toEqual([])
 })
 
+test('season course and surprises', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  await page.goto('/')
+  await expect(page.locator('.match-row').first()).toBeVisible({ timeout: 20000 })
+  await page.getByTitle('Saison-Simulation').first().click()
+
+  // course: one point per played matchday (11 in the fixture), drawn as lines
+  await page.getByRole('tab', { name: 'Verlauf' }).click()
+  await expect(page.locator('.sr-course')).toHaveAttribute('data-status', 'done', { timeout: 30000 })
+  const chart = page.locator('.sr-chart svg')
+  await expect(chart).toBeVisible()
+  await expect(page.locator('.sr-line')).toHaveCount(18)
+  await expect(page.locator('.sr-label').first()).toContainText('%')
+  // hover shows the values of a matchday
+  const box = (await chart.boundingBox())!
+  await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2)
+  await expect(page.locator('.sr-tip')).toContainText('Spieltag')
+  // other goal, highlight one team
+  await page.getByRole('button', { name: 'Abstieg' }).click()
+  await page.locator('.sr-chip').first().click()
+  await expect(page.locator('.sr-chip.active')).toHaveCount(1)
+
+  // surprises: ten results, all teams above / below their xP
+  await page.getByRole('tab', { name: 'Überraschungen' }).click()
+  await expect(page.locator('.sr-match')).toHaveCount(10)
+  await expect(page.locator('.sr-match').first()).toContainText(/\d:\d/)
+  await expect(page.locator('.sr-teamrow')).toHaveCount(18)
+
+  // back to the simulator
+  await page.getByRole('tab', { name: 'Simulation' }).click()
+  await expect(page.getByRole('button', { name: 'Starten' })).toBeVisible()
+  expect(errors).toEqual([])
+})
+
 test('agents view draws its charts', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))

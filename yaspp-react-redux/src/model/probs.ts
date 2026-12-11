@@ -137,14 +137,17 @@ export const samplePoisson = (lambda: number, rng: Rng = Math.random): number =>
 // building the matrix: draw independent Poisson goals and accept with
 // probability τ / max τ (rejection sampling; τ = 1 outside the four low
 // scores). With ρ ≈ −0.1 most draws are accepted.
+const SAMPLE_LAMBDA_MAX = 1000
+
 export const sampleScore = (
   lambda: number,
   mu: number,
   rho = DEFAULT_RHO,
   rng: Rng = Math.random
 ): [number, number] => {
-  const l = Math.max(0.01, lambda)
-  const m = Math.max(0.01, mu)
+  // finite and positive (NaN → 0.01): an infinite or NaN τ would never accept
+  const l = lambda > 0.01 ? Math.min(lambda, SAMPLE_LAMBDA_MAX) : 0.01
+  const m = mu > 0.01 ? Math.min(mu, SAMPLE_LAMBDA_MAX) : 0.01
   const r = clampRho(l, m, rho)
   const tauMax = Math.max(1, 1 - l * m * r, 1 + l * r, 1 + m * r, 1 - r)
   for (;;) {

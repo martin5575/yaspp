@@ -447,3 +447,38 @@ Dritte Etappe von zielbild-v3.md: die Oberfläche für §3.1 und §3.2, nur für
 - `outlookColumns` liegt jetzt in `stats/tableInsights.ts` (von Simulator und Tabelle genutzt) und liefert die Formulierung des Ziels für die Sätze.
 - Tests: 4 neue in `keyMatches.spec.ts` (insgesamt 162); neuer Smoke-Test „what if“ (Festsetzen, Änderungen, Schlüsselspiele, Marke in der Spielliste freigeben; insgesamt 4).
 - Backtest und Bench unverändert. Haupt-Bundle 299,3 KB (knapp unter 300 KB; vorher 297,7 KB).
+
+## 24. V3.3 Saisonverlauf & Überraschungen ✅
+
+Vierte Etappe von zielbild-v3.md (§3.3, §3.4). Das Saison-Panel (Knopf „Saison-Simulation“) hat jetzt drei Reiter: **Simulation**, **Verlauf** (nur Ligen) und **Überraschungen**. Verlauf und Überraschungen liegen in einem eigenen Chunk (`SeasonReview`, 10,9 KB).
+
+- **Verlauf**:
+  - Für jeden komplett gespielten Spieltag simuliert der Simulator das Saisonende neu, jeweils nur mit den Ergebnissen bis dahin (`seasonAsOf`, wie der Backtest). Mit Preset der Vorsaison gibt es zusätzlich einen Startpunkt vor dem 1. Spieltag.
+  - 2 000 Pfade pro Punkt in einem eigenen Worker (`courseWorker.ts`). Jeder Punkt erscheint, sobald er fertig ist. Das Ergebnis wird je Datenstand zwischengespeichert.
+  - Modellkern: `src/model/seasonCourse.ts` mit `chancesBefore`, `courseMatchDays`, `finalPositions` und `COURSE_PATHS`. Ist die Saison zu dem Zeitpunkt schon vorbei, gilt die Abschlusstabelle als sicher.
+  - Diagramm: Ziel wählbar (Meister, CL bzw. Aufstieg, Abstieg). Bis zu 6 Teams mit mindestens 5 % Chance sind farbig, die übrigen grau. Die Beschriftung steht direkt am Linienende und wird auseinandergeschoben, damit nichts überlappt.
+  - Bedienung: Hover/Tippen zeigt die Werte des Spieltags, ein Klick auf Linie, Beschriftung oder Chip hebt ein Team hervor. Die y-Achse reicht bis knapp über den höchsten Wert.
+  - Der Stil folgt §3.6; V3.4 übernimmt ihn für die übrigen Diagramme.
+- **Überraschungen** (`src/stats/surprises.ts`, Modell dyn, nur aus den Spielen davor):
+  - Die zehn Ergebnisse mit der kleinsten Wahrscheinlichkeit ihres Ausgangs (Heimsieg/Remis/Auswärtssieg). Angezeigt wird außerdem die Wahrscheinlichkeit des genauen Ergebnisses.
+  - Teams nach Punkten minus erwarteten Punkten (xP), als Balken nach beiden Seiten.
+  - Gemeinsamer Durchlauf mit dem xP der Tabelle: `forEachRatedMatch` in `tableInsights.ts`.
+- **Simulator-Backtest** (`npm run backtest:sim`, auch in `check` und CI):
+  - Gerechnet wird für BL1 und BL2 2016–2025 mit dem Stand vor jedem Spieltag ab dem 17.: 1 000 Pfade, Zufallszahlen mit festem Startwert, Vorsaison als Preset.
+  - Gemessen wird der Brier-Score je Team und Spieltag. Als Vergleich dient die damalige Tabelle als sichere Prognose.
+  - Ergebnis:
+
+    | | Meister | Tabelle | besser | Abstieg | Tabelle | besser |
+    |---|---|---|---|---|---|---|
+    | gesamt | 0,0184 | 0,0275 | 33 % | 0,0394 | 0,0645 | 39 % |
+    | BL1 | 0,0068 | 0,0105 | 36 % | 0,0305 | 0,0463 | 34 % |
+    | BL2 | 0,0300 | 0,0444 | 32 % | 0,0483 | 0,0827 | 42 % |
+
+  - Die Baseline liegt in `scripts/backtest-simulator-baseline.json`. Der Lauf schlägt fehl, wenn ein Wert mehr als 2 % schlechter wird.
+- **Fehler behoben: Simulator konnte hängen bleiben.**
+  - Ursache: Die Formanpassung γ führt Tore zurück in λ. Über eine ganze Saison konnte sich ein Pfad hochschaukeln, bis λ = ∞ war. Dann wurde die Dixon-Coles-Gewichtung NaN, und `sampleScore` zog endlos weiter.
+  - Bisher war das selten, weil meist erst ab der Saisonmitte simuliert wurde. Der Verlauf ab dem 1. Spieltag traf es regelmäßig.
+  - Behoben: λ ist im Simulator auf höchstens 8 begrenzt (`MAX_LAMBDA`), und `sampleScore` akzeptiert nur endliche λ. Dazu kommen 2 Regressionstests.
+  - Backtest, Simulator-Backtest und Bench sind dadurch unverändert.
+- `npm run bench`: neu „Saisonverlauf: 35 Punkte à 2 000 Pfade: 3,6 s“ (Ziel < 5 s).
+- Tests: 171 (+9: `seasonCourse.spec.ts` 4, `surprises.spec.ts` 3, Simulator 2). Neuer Smoke-Test „season course and surprises“, insgesamt 5. Haupt-Bundle 299,4 KB.

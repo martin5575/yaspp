@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback, lazy, Suspense } from 'react';
 import { Icon } from '../components/Icon'
 import {
   Button, Collapse, Offcanvas, OffcanvasBody, OffcanvasHeader,
@@ -22,6 +22,11 @@ import { computeKnockoutRounds } from '../stats/tournamentTable';
 import type { StoredMatch } from '../data/schema.ts';
 import type { AppStore } from '../store/index.ts';
 import './SimulationView.css';
+
+// season course and surprises: their own chunk
+const SeasonReview = lazy(() => import('./SeasonReview'));
+const TABS = [['sim', 'Simulation'], ['course', 'Verlauf'], ['surprises', 'Überraschungen']] as const;
+type Tab = (typeof TABS)[number][0];
 
 // Same defaults as the prediction model (dyn); null = take the model's value
 interface GlobalParams {
@@ -122,6 +127,7 @@ export default function SimulationView({ store, triggerClass }: { store: AppStor
   // "what if": the last run without set results, to show the changes
   const baselineRef = useRef<{ key: string; data: Record<string, LeagueTeamResult> } | null>(null);
   const [whatIfDay, setWhatIfDay] = useState<number | null>(null);
+  const [tab, setTab] = useState<Tab>('sim');
 
   useEffect(() => {
     const unsub = store.subscribe(() => setTick(t => t + 1));
@@ -468,7 +474,7 @@ export default function SimulationView({ store, triggerClass }: { store: AppStor
         style={{ width: '100%', maxWidth: 660, overflowY: 'auto' }}>
         <OffcanvasHeader toggle={toggle}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            Saison-Simulation
+            Saison
             {selectedLeague && selectedYear && (
               <span className="sim-header-sub">{selectedLeague.toUpperCase()} {selectedYear}</span>
             )}
@@ -483,6 +489,20 @@ export default function SimulationView({ store, triggerClass }: { store: AppStor
         </OffcanvasHeader>
 
         <OffcanvasBody className="sim-body">
+          <div className="sim-tabs" role="tablist" aria-label="Saison-Ansicht">
+            {TABS.filter(([id]) => id !== 'course' || !isTournament).map(([id, label]) => (
+              <button key={id} type="button" role="tab" aria-selected={tab === id}
+                className={`sim-tab${tab === id ? ' active' : ''}`} onClick={() => setTab(id)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          {tab !== 'sim' && (
+            <Suspense fallback={<div className="sim-hint">Lade…</div>}>
+              <SeasonReview store={store} mode={tab === 'course' && !isTournament ? 'course' : 'surprises'} />
+            </Suspense>
+          )}
+          <div hidden={tab !== 'sim'}>
 
           {/* ── Info panel ──────────────────────────────────────── */}
           <Collapse isOpen={infoOpen}>
@@ -1031,6 +1051,7 @@ export default function SimulationView({ store, triggerClass }: { store: AppStor
             </div>
           )}
 
+          </div>
         </OffcanvasBody>
       </Offcanvas>
     </>

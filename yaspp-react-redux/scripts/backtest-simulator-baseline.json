@@ -1,0 +1,10 @@
+{
+  "firstYear": 2016,
+  "lastYear": 2025,
+  "fromMatchDay": 17,
+  "nPaths": 1000,
+  "brier": {
+    "champion": 0.0184,
+    "relegation": 0.0394
+  }
+}

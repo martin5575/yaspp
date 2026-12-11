@@ -31,13 +31,14 @@
     "typecheck": "tsc -p . && tsc -p tsconfig.spec.json",
     "backtest": "node scripts/backtest.ts",
     "tune": "node scripts/tune.ts",
+    "backtest:sim": "node scripts/backtest-simulator.ts",
     "bench": "node scripts/bench-simulation.ts",
     "flow": "node scripts/flow-calibrate.ts",
     "flow:teams": "node scripts/flow-teams.ts",
     "odds:fetch": "node scripts/fetch-odds.mjs",
     "odds": "node scripts/odds-study.ts",
     "e2e": "npm run build && playwright test",
-    "check": "npm run typecheck && npm run test:coverage && npm run backtest && npm run bench"
+    "check": "npm run typecheck && npm run test:coverage && npm run backtest && npm run backtest:sim && npm run bench"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",

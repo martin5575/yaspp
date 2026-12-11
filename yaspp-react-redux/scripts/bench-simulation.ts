@@ -4,9 +4,12 @@
 //     3–4× slower than a desktop CPU, so the desktop budget is 1.5 s.
 //   - what-if (zielbild-v3.md §5): 5 000 paths with a set result < 1 s.
 //   - key matches: recording the 9 matches of the next matchday costs ≤ 20 %.
+//   - season course (zielbild-v3.md §5): the curve of a whole season < 5 s.
 //
 //   npm run bench
-import { leagueOutlookInput, simulateLeague, simulateLeagueDetailed, type LeagueInput } from '../src/model/index.ts'
+import {
+  leagueOutlookInput, simulateLeague, simulateLeagueDetailed, chancesBefore, courseMatchDays, COURSE_PATHS, type LeagueInput,
+} from '../src/model/index.ts'
 import { season, buildPreset } from './backtest-lib.ts'
 
 const PATHS = 10_000
@@ -66,6 +69,20 @@ const EXTRA_LIMIT = process.env.BENCH_BUDGET_MS ? 0.5 : 0.2
 console.log(`Schlüsselspiele: ${track.length} Spiele aufgezeichnet: ${s(tracked)} statt ${s(plain)} (+${Math.round(extra * 100)} %, Ziel ≤ 20 %)`)
 if (extra > EXTRA_LIMIT) {
   console.error('✗ Aufzeichnung der Schlüsselspiele zu teuer')
+  failed = true
+}
+
+// season course: one simulation per played matchday of a whole season
+const full = season('bl1', 2025)
+const preset = buildPreset('bl1', 2025)
+const days = courseMatchDays(full, true)
+const COURSE_BUDGET_MS = (BUDGET_MS / 1500) * 5000
+const t0 = performance.now()
+for (const d of days) chancesBefore(full, d + 1, { preset, nPaths: COURSE_PATHS })
+const tCourse = performance.now() - t0
+console.log(`Saisonverlauf: ${days.length} Punkte à ${COURSE_PATHS} Pfade: ${s(tCourse)} (Budget ${s(COURSE_BUDGET_MS)})`)
+if (tCourse > COURSE_BUDGET_MS) {
+  console.error('✗ Saisonverlauf zu langsam')
   failed = true
 }
 if (failed) process.exit(1)

@@ -10,6 +10,8 @@ import {
   rankShare,
   DEFAULT_GAMMA,
   simulateLeagueDetailed,
+  MAX_LAMBDA,
+  DEFAULT_RHO,
   getCurrentStandings,
   seasonAsOf,
 } from '.'
@@ -246,4 +248,29 @@ describe('league simulator core (V3.1)', () => {
       expect(rankShare(res['1'], 1, 4, 100)).toBeCloseTo(1, 10)
     })
   })
+})
+
+test('sampleScore ends for infinite or NaN λ', () => {
+  for (const [l, m] of [[Infinity, Infinity], [NaN, 1], [1e9, 0], [Infinity, NaN]]) {
+    const [hg, ag] = sampleScore(l, m, DEFAULT_RHO, rng(3))
+    expect(Number.isFinite(hg)).toBe(true)
+    expect(Number.isFinite(ag)).toBe(true)
+  }
+})
+
+test('a whole season with a strong strength update does not run away', () => {
+  // goals feed back into λ (γ): without the cap a path could reach λ = ∞
+  const ids = [1, 2, 3, 4, 5, 6]
+  const remainingMatches: any[] = []
+  let id = 0
+  for (let round = 0; round < 20; round++)
+    for (const h of ids) for (const a of ids) if (h !== a) remainingMatches.push({ id: ++id, teamHomeId: h, teamAwayId: a, matchDayId: round + 1 })
+  const teamParams = Object.fromEntries(ids.map((i) => [i, { attack: 4, defense: 4 }]))
+  const res = simulateLeague({ teamParams, remainingMatches, leagueAvg: 1.5, venue, gamma: 0.3, nPaths: 20 }, rng(5))
+  const games = (2 * remainingMatches.length) / ids.length
+  for (const r of Object.values(res)) {
+    expect(Number.isFinite(r.avgPoints)).toBe(true)
+    // at most MAX_LAMBDA expected goals per match: the goal difference stays bounded
+    expect(Math.abs(r.avgGoalDiff)).toBeLessThan(games * MAX_LAMBDA)
+  }
 })

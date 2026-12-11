@@ -1,6 +1,6 @@
 import { aggregateSeasonInfo, calcStats, statsOutcomes } from '../model'
 import { hasResult } from './tournamentTable'
-import type { Match, TeamId, PredictParams } from '../model'
+import type { ExpectedGoals, Match, TeamId, PredictParams } from '../model'
 
 export type FormResult = 'W' | 'D' | 'L'
 export interface ExpectedPointsRow { xp: number; pts: number; n: number }
@@ -30,13 +30,33 @@ const points = (gf: number, ga: number) => (gf > ga ? 3 : gf === ga ? 1 : 0)
 // matchday (as the prediction looked at the time). xP = 3·P(win) + P(draw).
 // Returns { [teamId]: { xp, pts, n } } over the matches the model could rate,
 // so pts − xp compares like with like.
+// Every played match with the model's prediction before it: computed only
+// from the matches of earlier matchdays (as the prediction looked at the
+// time). Matches the model cannot rate (no data, no preset) are skipped.
+export function forEachRatedMatch(
+  matchs: Match[] | null | undefined,
+  modelKey: string,
+  params: PredictParams | null | undefined,
+  fn: (m: Match, stats: ExpectedGoals) => void
+): void {
+  const played = (matchs || []).filter(hasResult)
+  const days = [...new Set(played.map((m) => m.matchDayId))].sort((a, b) => a - b)
+  for (const day of days) {
+    const prev = played.filter((m) => m.matchDayId < day)
+    const seasonInfo = aggregateSeasonInfo(prev)
+    for (const m of played.filter((x) => x.matchDayId === day)) {
+      const s = calcStats(seasonInfo, m.teamHomeId, m.teamAwayId, modelKey, prev, params)
+      if (s.home == null || s.away == null) continue
+      fn(m, s)
+    }
+  }
+}
+
 export function computeExpectedPoints(
   matchs: Match[] | null | undefined,
   modelKey: string,
   params?: PredictParams | null
 ): Record<string, ExpectedPointsRow> {
-  const played = (matchs || []).filter(hasResult)
-  const days = [...new Set(played.map((m) => m.matchDayId))].sort((a, b) => a - b)
   const out: Record<string, ExpectedPointsRow> = {}
   const add = (team: TeamId, xp: number, pts: number) => {
     const r = (out[team] = out[team] || { xp: 0, pts: 0, n: 0 })
@@ -44,19 +64,13 @@ export function computeExpectedPoints(
     r.pts += pts
     r.n++
   }
-  for (const day of days) {
-    const prev = played.filter((m) => m.matchDayId < day)
-    const seasonInfo = aggregateSeasonInfo(prev)
-    for (const m of played.filter((x) => x.matchDayId === day)) {
-      const s = calcStats(seasonInfo, m.teamHomeId, m.teamAwayId, modelKey, prev, params)
-      if (s.home == null || s.away == null) continue
-      const p = statsOutcomes(s)
-      const hg = Number(m.fullTimeHome)
-      const ag = Number(m.fullTimeAway)
-      add(m.teamHomeId, 3 * p.win + p.tie, points(hg, ag))
-      add(m.teamAwayId, 3 * p.loss + p.tie, points(ag, hg))
-    }
-  }
+  forEachRatedMatch(matchs, modelKey, params, (m, s) => {
+    const p = statsOutcomes(s)
+    const hg = Number(m.fullTimeHome)
+    const ag = Number(m.fullTimeAway)
+    add(m.teamHomeId, 3 * p.win + p.tie, points(hg, ag))
+    add(m.teamAwayId, 3 * p.loss + p.tie, points(ag, hg))
+  })
   return out
 }
 
